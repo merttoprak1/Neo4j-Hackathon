@@ -1,0 +1,12 @@
+# Phase 9 is one story. It is the tracer for this epic.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Tell a judge how to reach a first verdict"
+description = "Rewrite README.md so the first line is # KITWISE and the first four ## headings are Use case, How it uses Relate, Setup and run, and Where the data lives. Keep the For coding agents section. Add See the graph with the two mermaid diagrams and scripts/serve_bolt.sh. scripts/check_readme.py prints README OK. scripts/smoke_fresh_clone.sh clones this checkout, installs requirements, runs the tests, and checks the fingerprint. The full unittest suite passes. data/kitwise.rl stays a clean tracked file. Owner steps for the public repo, topics, video, and Devpost are listed and not performed. This is the tracer."
+verify = "python scripts/check_readme.py prints README OK, python -m unittest discover -s tests passes, bash scripts/smoke_fresh_clone.sh matches the committed fingerprint, and git status --porcelain data/kitwise.rl prints nothing."
+covers = ["R1", "R2"]
+after = ["epic-agent-access"]
+hitl = false
+risk = "medium"

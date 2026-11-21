@@ -1,3 +1,221 @@
+# KITWISE
+Paste used-camera listings. KITWISE tells you, from a graph and not a guess, whether the parts form a working kit, what's missing, the cheapest fix, and what to ask the seller.
+
+## Use case
+
+A hobbyist is building one camera kit from several used listings (eBay, Facebook Marketplace, a local classified). The usual misses are a lens for the wrong mount, an adapter that drops autofocus, a battery from the wrong family, a body that cannot charge over USB sold without a charger, an SD card bundled with a camera that only takes XQD, or a "fast enough" card that is too slow for 4K. Listings are short: "A7III w/ 2 batts + chrgr, $1.1k obo", or a lens named only by its zoom range.
+
+KITWISE answers from typed relationships. It checks, for each body, a lens (including a multi-hop adapter path and sensor coverage), a battery, charging, and a memory card (including whether an SD card meets that body's standard 4K speed). When a mention does not resolve to exactly one catalog product, that mention stays unresolved and the report says what to ask the seller. Once a body is known, a missing part makes the kit NEEDS PARTS even if another mention is still unresolved.
+
+## How it uses Relate
+
+- Mode: single file (`data/kitwise.rl`)
+- Why this mode: one file a judge can clone and open with `relate --read-only`; the same artifact for the app, the CLI, and MCP; the app opens it read-only.
+- What the graph models: product labels Body, Lens, Adapter, Battery, Charger, and MemoryCard, plus Mount, SensorFormat, BatteryStandard, CardFormat, SpeedClass, Alias, Listing, and Kit. Fit is a path: a body and a lens share a mount, or an adapter sits between them (`FITS_BODY_MOUNT` / `ACCEPTS_LENS_MOUNT`) and the lens image circle covers the sensor. Battery family, charger, card format, and 4K speed class are relationships too. UNKNOWN is a first-class answer, not a guess.
+
+## Setup and run
+
+Python 3.9 or newer. The only runtime dependency is `relate-db==1.2.0`.
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+export DO_NOT_TRACK=1
+python -m kitwise evaluate --kit kit-b
+python -m kitwise serve
+```
+
+The web UI and API listen on http://127.0.0.1:8765. The store is already committed, so a first verdict does not need a rebuild. Stop `python -m kitwise serve` before rebuilding. Only `python scripts/build_graph.py --force` writes `data/kitwise.rl`.
+
+`DO_NOT_TRACK=1` matters once the relate CLI is on `PATH`. Without it, the CLI sends anonymous usage data.
+
+The relate CLI is optional. `python -m kitwise` and the tests do not need it. Neo4j Browser does (`bash scripts/serve_bolt.sh`). Install Relate CLI **v1.2.0**. The official `install.sh` installs the latest release, which this repo does not target. `relate --version` should print `Relate v1.2.0`. Without the CLI, `python -m kitwise query "CYPHER"` prints the same `{columns, rows}` envelope as `relate --database ./data/kitwise.rl --read-only --mode envelope`.
+
+## Where the data lives
+
+`data/kitwise.rl`: the committed single-file Relate store (564 nodes, 815 relationships), built by `python scripts/build_graph.py --force` from `data/seed/catalog.json` and `data/seed/listings.json`.
+
+The file is the catalog (105 products), 391 aliases, 14 demo listings, and 8 demo kits. Prices in the catalog are illustrative. Rebuilding changes the file bytes even when the content is the same. Compare `python -m kitwise stats` fingerprints, not a hash of the file. Do not commit a scratch store or `neo4j.env`.
+
+## Demo
+
+The demo video is not recorded yet. Recording it, and submitting the project, are owner steps listed under Owner steps. There is no graph screenshot in the repo.
+
+Until that video exists, this is a first verdict, offline:
+
+```bash
+export DO_NOT_TRACK=1
+python -m kitwise evaluate --kit kit-b
+```
+
+Kit-b is a Canon EOS R6 with a Canon EF 50mm f/1.8 STM. The verdict is `NEEDS_PARTS`. The lens needs the Canon Mount Adapter EF-EOS R, the cheapest fix at about $90, and the body still needs a memory card. The same path is the second diagram in See the graph.
+
+A kit that is already complete:
+
+```bash
+python -m kitwise evaluate --file examples/listings.txt
+```
+
+That file evaluates to `READY`. In the browser, `python -m kitwise serve` opens on kit-b, which is NEEDS PARTS. Choose Paste listings, then Load example, to see this file's READY verdict and its graph path.
+
+## See the graph
+
+Two diagrams of the same model the verdict uses. GitHub renders them. The web UI loads nothing from a CDN.
+
+```mermaid
+flowchart LR
+  Lens -- HAS_MOUNT --> Mount
+  Body -- HAS_MOUNT --> Mount
+  Adapter -- FITS_BODY_MOUNT --> Mount
+  Adapter -- ACCEPTS_LENS_MOUNT --> Mount
+  Lens -- COVERS --> SensorFormat
+  Body -- HAS_SENSOR --> SensorFormat
+  SensorFormat -- IMAGE_CIRCLE_COVERS --> SensorFormat
+  Body -- USES_BATTERY --> BatteryStandard
+  Battery -- IS_STANDARD --> BatteryStandard
+  Charger -- CHARGES --> BatteryStandard
+  Body -- ACCEPTS_CARD --> CardFormat
+  MemoryCard -- IS_FORMAT --> CardFormat
+  MemoryCard -- RATED --> SpeedClass
+  Body -- NEEDS_FOR_4K --> SpeedClass
+  SpeedClass -- MEETS --> SpeedClass
+  Kit -- INCLUDES --> Listing
+  Listing -- OFFERS --> Product
+  Alias -- ALIAS_OF --> Product
+```
+
+```mermaid
+flowchart LR
+  R6["Canon EOS R6"] -- HAS_MOUNT --> RF(["Canon RF"])
+  ADP["Canon Mount Adapter EF-EOS R<br/>cheapest fix, about $90"] -- FITS_BODY_MOUNT --> RF
+  ADP -- ACCEPTS_LENS_MOUNT --> EF(["Canon EF"])
+  L50["Canon EF 50mm f/1.8 STM"] -- HAS_MOUNT --> EF
+```
+
+### In the app
+
+`python -m kitwise serve` opens http://127.0.0.1:8765. After you evaluate a kit or paste listings, the page draws the nodes and edges for that answer. Picking a requirement highlights the path that decided it.
+
+### Neo4j Browser
+
+Relate speaks Bolt, so Neo4j Browser can draw `data/kitwise.rl` with nothing uploaded. Relate 1.2.0 agrees to Bolt 5.4. This needs the relate CLI on `PATH`. From the repo root:
+
+```bash
+export DO_NOT_TRACK=1
+bash scripts/serve_bolt.sh
+```
+
+The script listens on `127.0.0.1` only. Paste a query from `docs/browser-queries.cypher`. While it is running, `python scripts/check_bolt.py --port 7687` checks the handshake.
+
+- Connect with the URL `bolt://localhost:7687`, user `relate`, password `kitwise-demo`.
+- If the hosted Browser can't reach localhost in your web browser, use Neo4j Desktop's Browser instead.
+- If a strict tool rejects the server, add `--bolt-identity Neo4j/5.26.0` to the `relate serve` line. That's a documented Relate flag. Tools then accept the server without it claiming full Neo4j feature parity.
+- Without `--auth`, Relate generates a token and saves it as `<store>.auth-token`. The script always passes `--auth`, and `.gitignore` excludes `*.auth-token`.
+- Never pass `--host 0.0.0.0`: `serve` has no TLS.
+
+### Optional push to Neo4j
+
+The owner can copy the store to a Neo4j Sandbox or Aura instance. Copy `neo4j.env.example` to `neo4j.env` (mode 600, gitignored) and run `bash scripts/push_to_neo4j.sh`. It prints a dry-run plan and asks before a real push. Never commit `neo4j.env`. A Sandbox expires after a few days. Judges do not need it. This repository does not run a real push.
+
+### Optional NVL snapshot
+
+On Python 3.11 or newer, the owner can render one self-contained HTML file with NVL. Use a separate virtual environment, install `requirements-docs.txt`, and run `python scripts/render_graph_snapshot.py`. It writes `docs/kitwise-graph.html`. That package is not part of the demo install, and this repository does not install `neo4j-viz` or render the snapshot.
+
+## Explore the graph yourself
+
+No relate CLI required:
+
+```bash
+export DO_NOT_TRACK=1
+python -m kitwise stats
+python -m kitwise kits
+python -m kitwise query "MATCH (b:Body) RETURN b.name AS body ORDER BY body"
+```
+
+The same read, if `relate` v1.2.0 is installed:
+
+```bash
+export DO_NOT_TRACK=1
+relate --database ./data/kitwise.rl --read-only --mode envelope \
+  "MATCH (b:Body) RETURN b.name AS body ORDER BY body"
+```
+
+`docs/browser-queries.cypher` has seven saved drawings: one body and its edges, the kit-b adapter path, every adapter bridge, cards fast enough for the a7 III's 4K, one ambiguous lens name in two mounts, kit-b's listings, and the catalog by mount.
+
+An agent can open the same file over MCP. The configuration, the two tools (`read_cypher` and `get_schema`), and the Bolt login notes are in For coding agents. The graph can answer "Which adapters let Canon EF lenses work on mirrorless bodies?" and "Which bodies can use a Nikon AF 50mm f/1.8D, and do they autofocus?" The agent reads. It does not decide compatibility.
+
+## How KITWISE decides
+
+The graph decides. An LLM, if you turn one on, only extracts mentions from listing text. Every compatibility verdict, missing part, cheapest fix, cost, and UNKNOWN comes from the Cypher in `kitwise/queries.py`. Python builds the parameters, applies the precedence below, and fills fixed sentences. A mention that does not resolve to exactly one catalog product stays UNKNOWN, with an ask-the-seller line.
+
+Checked in this order:
+
+| Situation | Verdict |
+| --- | --- |
+| No resolved body, and a body mention did not resolve | `UNKNOWN` |
+| No resolved body, and no unresolved body mention | `NO_BODY` |
+| A body resolved, and any requirement is `MISSING` | `NEEDS_PARTS` |
+| A body resolved, and a requirement is `UNKNOWN` or a body mention is still unresolved | `UNKNOWN` |
+| Otherwise | `READY` |
+
+`MISSING` wins over `UNKNOWN` once a body is known. A `WARN` does not block `READY`: USB charging with no charger, or an SD card that works for photos but is slow for 4K. Requirements are lens, battery, charging, and memory card. The cheapest fix is the lowest catalog price that closes a `MISSING` requirement, not a live marketplace quote.
+
+## Optional LLM parsing
+
+The default parser is offline rules. Anthropic and OpenAI are opt-in extractors. They return mention JSON only. Alias resolution and Cypher still decide. A missing key, a timeout, bad JSON, or a schema error falls back to the rules parser, and the listing records that fallback.
+
+| Variable | Role |
+| --- | --- |
+| `KITWISE_LLM_PROVIDER` | `anthropic`, `openai`, or unset for rules only |
+| `ANTHROPIC_API_KEY` | required for Anthropic |
+| `KITWISE_ANTHROPIC_MODEL` | optional; default `claude-opus-5-5` |
+| `OPENAI_API_KEY` | required for OpenAI |
+| `KITWISE_OPENAI_MODEL` | required for OpenAI; there is no default |
+
+```bash
+python -m kitwise evaluate --file examples/listings.txt --parser anthropic
+```
+
+With no `ANTHROPIC_API_KEY`, that command still returns a rules verdict. Do not set a provider for the offline demo.
+
+## Tests
+
+From the repo root, with the virtual environment activated:
+
+```bash
+export DO_NOT_TRACK=1
+python -m unittest discover -s tests -v
+python scripts/check_readme.py
+bash scripts/smoke_fresh_clone.sh
+```
+
+`scripts/check_readme.py` prints `README OK` when this file has the required opening and a See the graph section. `scripts/smoke_fresh_clone.sh` clones this checkout into a temp directory, installs `requirements.txt` in a new virtual environment, runs the tests, builds a temporary store, and checks that its content fingerprint equals `python -m kitwise stats` on the committed `data/kitwise.rl`. It deletes the temp directory when it finishes.
+
+## Limitations
+
+- Batteries are modeled per family (for example LP-E6 / LP-E6N / LP-E6NH), because the members fit the listed bodies. USB charging is recorded per body. Some bodies charge in camera only with the newest family member.
+- `used_price_usd` values are illustrative estimates for the demo, not market data.
+- Generic cards (`generic: true`) mean "a card of this format, model unknown". They have no speed rating, so a 4K body flags them `speed_unknown`.
+- The Canon EOS RP and EOS R10 have unknown USB charging on purpose. Charging stays UNKNOWN unless a charger is in the kit.
+- 4K card speed is the minimum for each body's standard 4K recording (U3/V30 for every 4K body here). Higher-bitrate modes can need V60 or V90. The a6000 and a7 II record no 4K. The Z6 and Z7 take no SD cards, so they have no SD speed requirement.
+- The Sigma 30mm f/1.4 is sold in Sony E and Fujifilm X mounts, and the Tamron 28-75mm G2 in Sony E and Nikon Z. A mount hint in the same phrase picks one. A hint in another clause leaves the name ambiguous, and the answer is UNKNOWN.
+- The catalog is curated: 24 mirrorless bodies (Sony E, Canon RF, Nikon Z, Fujifilm X) and the lenses, adapters, batteries, chargers, and cards that go with them. No DSLR bodies, flashes, grips, or filters. Anything outside the catalog is UNKNOWN, with an ask-the-seller line and the closest catalog products.
+- No marketplace scraping, accounts, or logins. The app never writes the store.
+
+## License
+
+Apache License 2.0. See `LICENSE`.
+
+## Owner steps
+
+These are for the repository owner. They are not done. Nothing in this repository makes the GitHub repo public, adds topics, records a video, or submits the project.
+
+- Make the GitHub repository public.
+- Add the GitHub topics `relate` and `relate-neo4j-hackathon`.
+- Record the demo video (about 1:55) and add the link under Demo.
+- Submit the project on Devpost.
+
 ## For coding agents
 
 Owners paste this into their own Codex configuration file, as described in the Codex MCP documentation. Codex never edits configuration outside the repo (`AGENTS.md`, "Stay inside the repo").
