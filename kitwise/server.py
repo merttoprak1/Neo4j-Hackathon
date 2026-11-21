@@ -1,0 +1,333 @@
+"""Local read-only HTTP API.
+
+``handle`` is pure and is what the tests call. ``serve`` binds one
+single-threaded ``HTTPServer`` to ``127.0.0.1`` and uses the store that the
+caller already opened on this thread.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import socket
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
+from typing import Any
+
+from kitwise.engine import evaluate, kit_from_parsed, kit_from_store
+from kitwise.parser_llm import available_providers
+from kitwise.parser_rules import Vocabulary, parse_listing, split_listings
+from kitwise.queries import LIST_KITS
+
+# Copied exactly from CODEX_SPEC.md §10.
+LINK_ONLY_RE = re.compile(r"^\s*(?:(?:https?://|www\.)\S+\s*)+$", re.IGNORECASE)
+
+_LINK_ONLY_MESSAGE = (
+    "Paste the listing's text (title and description), not its link — KITWISE works offline."
+)
+_JSON = "application/json; charset=utf-8"
+_HTML = "text/html; charset=utf-8"
+_JS = "text/javascript; charset=utf-8"
+_CSS = "text/css; charset=utf-8"
+_MAX_BODY_BYTES = 64 * 1024
+_MAX_LISTINGS = 20
+_MAX_LISTING_CHARS = 5000
+_MAX_TOTAL_CHARS = 20000
+_PARSERS = {"rules", "anthropic", "openai"}
+_KIT_PATH = re.compile(r"^/api/kits/([a-z0-9-]{1,40})/evaluate$")
+_WEB = Path(__file__).resolve().parents[1] / "web"
+_PAGES = {
+    "/": (_WEB / "index.html", _HTML),
+    "/index.html": (_WEB / "index.html", _HTML),
+    "/static/app.js": (_WEB / "app.js", _JS),
+    "/static/graph.js": (_WEB / "graph.js", _JS),
+    "/static/styles.css": (_WEB / "styles.css", _CSS),
+}
+
+
+class KitwiseHTTPServer(HTTPServer):
+    """Loopback server. ``HTTPServer`` handles one request at a time."""
+
+    allow_reuse_address = True
+
+
+def handle(
+    store: Any,
+    method: str,
+    path: str,
+    body: bytes | None = None,
+) -> tuple[int, str, bytes]:
+    """Route one request. Return ``(status, content_type, body)``."""
+    if body is None:
+        payload = b""
+    elif isinstance(body, (bytes, bytearray)):
+        payload = bytes(body)
+    else:
+        return _error(400, "bad_json", "Request body is not JSON.")
+    try:
+        return _dispatch(store, str(method).upper(), path, payload)
+    except Exception as exc:
+        detail = " ".join(str(exc).split())
+        return _error(500, "internal", type(exc).__name__ + ": " + detail)
+
+
+def serve(store: Any, host: str = "127.0.0.1", port: int = 8765) -> None:
+    """Listen on ``127.0.0.1`` until interrupted.
+
+    ``store`` must already be open on this thread. A host other than
+    ``127.0.0.1`` is refused before the socket is bound.
+    """
+    if host != "127.0.0.1":
+        raise ValueError("host must be 127.0.0.1")
+    handler_cls = type("BoundHandler", (Handler,), {"store": store})
+    httpd = KitwiseHTTPServer((host, port), handler_cls)
+    try:
+        print("http://%s:%s" % (host, httpd.server_address[1]), flush=True)
+        httpd.serve_forever()
+    except KeyboardInterrupt:
+        return
+    finally:
+        httpd.server_close()
+
+
+class Handler(BaseHTTPRequestHandler):
+    """Dispatch every method through ``handle``. ``serve`` sets ``store``."""
+
+    store: Any = None
+    protocol_version = "HTTP/1.1"
+
+    def handle_one_request(self) -> None:
+        try:
+            self.raw_requestline = self.rfile.readline(65537)
+            if len(self.raw_requestline) > 65536:
+                self.requestline = ""
+                self.request_version = "HTTP/1.1"
+                self.command = ""
+                self.send_error(414, "Request line is too long.")
+                return
+            if not self.raw_requestline:
+                self.close_connection = True
+                return
+            if not self.parse_request():
+                return
+            self._respond()
+            self.wfile.flush()
+        except (TimeoutError, socket.timeout):
+            self.close_connection = True
+
+    def send_error(
+        self,
+        code: int,
+        message: str | None = None,
+        explain: str | None = None,
+    ) -> None:
+        """Answer a framing error with the same JSON shape as ``handle``."""
+        self.log_error("code %s, message %s", code, message)
+        if code in (413, 414):
+            status, content_type, payload = _error(
+                413, "too_large", message or "Request line is too long."
+            )
+        elif code == 405:
+            status, content_type, payload = _method_not_allowed()
+        elif code == 404:
+            status, content_type, payload = _not_found()
+        else:
+            status, content_type, payload = _error(400, "bad_json", message or "Bad request.")
+        self.close_connection = True
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(payload)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Connection", "close")
+        self.end_headers()
+        self.wfile.write(payload)
+
+    def _respond(self) -> None:
+        status, content_type, payload = handle(
+            self.store, self.command, self.path, self._body()
+        )
+        self.close_connection = True
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(payload)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Connection", "close")
+        self.end_headers()
+        self.wfile.write(payload)
+
+    def _body(self) -> bytes:
+        raw_length = self.headers.get("Content-Length")
+        if not raw_length:
+            return b""
+        try:
+            length = int(raw_length)
+        except ValueError:
+            return b""
+        if length <= 0:
+            return b""
+        if length > _MAX_BODY_BYTES:
+            self.close_connection = True
+        return self.rfile.read(min(length, _MAX_BODY_BYTES + 1))
+
+
+def _dispatch(store: Any, method: str, path: str, body: bytes) -> tuple[int, str, bytes]:
+    route = path.split("?", 1)[0]
+    if route in _PAGES:
+        if method != "GET":
+            return _method_not_allowed()
+        return _read_page(*_PAGES[route])
+    if route.startswith("/static/"):
+        return _not_found()
+    if route in ("/api/health", "/api/stats", "/api/parsers", "/api/kits"):
+        if method != "GET":
+            return _method_not_allowed()
+        if route == "/api/health":
+            return _health(store)
+        if route == "/api/stats":
+            return _stats(store)
+        if route == "/api/parsers":
+            return _ok(available_providers())
+        return _ok(store.run(LIST_KITS))
+    kit_match = _KIT_PATH.match(route)
+    if kit_match:
+        if method != "GET":
+            return _method_not_allowed()
+        return _evaluate_kit(store, kit_match.group(1))
+    if route == "/api/evaluate":
+        if method != "POST":
+            return _method_not_allowed()
+        return _evaluate_pasted(store, body)
+    return _not_found()
+
+
+def _health(store: Any) -> tuple[int, str, bytes]:
+    stats = store.stats()
+    version = ""
+    relate_version = getattr(store, "relate_version", None)
+    if callable(relate_version):
+        version = str(relate_version())
+    return _ok(
+        {
+            "ok": True,
+            "store": _store_label(store),
+            "relate_version": version,
+            "nodes": stats["nodes"],
+            "relationships": stats["relationships"],
+        }
+    )
+
+
+def _stats(store: Any) -> tuple[int, str, bytes]:
+    payload = store.stats()
+    payload["fingerprint"] = store.fingerprint()
+    return _ok(payload)
+
+
+def _evaluate_kit(store: Any, kit_id: str) -> tuple[int, str, bytes]:
+    try:
+        kit = kit_from_store(store, kit_id)
+    except KeyError:
+        return _error(404, "unknown_kit", "Unknown kit: " + kit_id + ".")
+    return _ok(evaluate(store, kit))
+
+
+def _evaluate_pasted(store: Any, body: bytes) -> tuple[int, str, bytes]:
+    if len(body) > _MAX_BODY_BYTES:
+        return _error(413, "too_large", "Request body is larger than 64 KiB.")
+    try:
+        data = json.loads(body.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return _error(400, "bad_json", "Request body is not JSON.")
+    if not isinstance(data, dict):
+        return _error(400, "bad_json", "Request body must be a JSON object.")
+    texts, error = _listing_texts(data)
+    if error is not None:
+        return error
+    if not _allowed_parser(data.get("parser", "rules")):
+        return _error(400, "bad_parser", "parser must be rules, anthropic, or openai.")
+    if len(texts) > _MAX_LISTINGS:
+        return _error(413, "too_many_listings", "At most 20 listings.")
+    if any(len(text) > _MAX_LISTING_CHARS for text in texts):
+        return _error(413, "too_large", "A listing is longer than 5,000 characters.")
+    if sum(len(text) for text in texts) > _MAX_TOTAL_CHARS:
+        return _error(413, "too_large", "Total listing text is longer than 20,000 characters.")
+    for index, text in enumerate(texts, start=1):
+        if text.strip() and LINK_ONLY_RE.match(text):
+            return _error(400, "link_only", _LINK_ONLY_MESSAGE + " Listing %s." % index)
+    # Legal LLM names are accepted and ignored. Rules output does not claim one ran.
+    vocab = Vocabulary.from_store(store)
+    parsed = [
+        parse_listing("P" + str(index), text, vocab)
+        for index, text in enumerate(texts, start=1)
+    ]
+    return _ok({"parsed": parsed, "report": evaluate(store, kit_from_parsed(parsed))})
+
+
+def _listing_texts(data: dict) -> tuple[list[str], tuple[int, str, bytes] | None]:
+    has_listings = "listings" in data
+    has_text = "text" in data
+    if has_listings == has_text:
+        return [], _missing_text()
+    if has_listings:
+        listings = data["listings"]
+        if not isinstance(listings, list) or not listings:
+            return [], _missing_text()
+        texts = []
+        for entry in listings:
+            if not isinstance(entry, str) or entry == "":
+                return [], _missing_text()
+            texts.append(entry)
+        return texts, None
+    text = data["text"]
+    if not isinstance(text, str) or text.strip() == "":
+        return [], _missing_text()
+    texts = [block["raw_text"] for block in split_listings(text)]
+    if not texts:
+        return [], _missing_text()
+    return texts, None
+
+
+def _allowed_parser(parser_name: object) -> bool:
+    return isinstance(parser_name, str) and parser_name in _PARSERS
+
+
+def _read_page(path: Path, content_type: str) -> tuple[int, str, bytes]:
+    if not path.is_file():
+        return _not_found()
+    return 200, content_type, path.read_bytes()
+
+
+def _store_label(store: Any) -> str:
+    path = str(getattr(store, "path", "data/kitwise.rl")).replace("\\", "/")
+    suffix = "data/kitwise.rl"
+    if path.endswith(suffix):
+        return suffix
+    return path
+
+
+def _missing_text() -> tuple[int, str, bytes]:
+    return _error(
+        400,
+        "missing_text",
+        "Send exactly one of listings or text. Each listing must be a non-empty string.",
+    )
+
+
+def _method_not_allowed() -> tuple[int, str, bytes]:
+    return _error(405, "method_not_allowed", "Method not allowed.")
+
+
+def _not_found() -> tuple[int, str, bytes]:
+    return _error(404, "not_found", "Not found.")
+
+
+def _ok(payload: Any) -> tuple[int, str, bytes]:
+    return 200, _JSON, _dump(payload)
+
+
+def _error(status: int, code: str, message: str) -> tuple[int, str, bytes]:
+    return status, _JSON, _dump({"error": {"code": code, "message": message}})
+
+
+def _dump(payload: Any) -> bytes:
+    return json.dumps(payload, ensure_ascii=False).encode("utf-8")

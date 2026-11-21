@@ -162,9 +162,15 @@ class CliTests(unittest.TestCase):
         result = run_cli(["evaluate"])
         self.assertEqual(result.returncode, 2)
 
-    def test_serve_is_not_a_command(self) -> None:
-        result = run_cli(["serve"])
-        self.assertEqual(result.returncode, 2)
+    def test_serve_rejects_other_hosts(self) -> None:
+        refused = run_cli(["serve", "--host", "0.0.0.0"])
+        self.assertEqual(refused.returncode, 2)
+        self.assertIn("127.0.0.1", refused.stderr)
+        self.assertEqual(refused.stdout, "")
+
+        local = run_cli(["serve", "--host", "localhost"])
+        self.assertEqual(local.returncode, 2)
+        self.assertEqual(local.stdout, "")
 
     def test_kits_and_parse(self) -> None:
         kits = run_cli(["kits"])

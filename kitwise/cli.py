@@ -8,6 +8,7 @@ from pathlib import Path
 from kitwise.engine import evaluate, kit_from_parsed, kit_from_store
 from kitwise.parser_rules import Vocabulary, parse_listing, split_listings
 from kitwise.queries import LIST_KITS
+from kitwise.server import serve
 from kitwise.store import Store
 
 _STATUS_WORDS = {
@@ -230,6 +231,10 @@ def _parser() -> argparse.ArgumentParser:
         default="rules",
         help="listing parser (rules only)",
     )
+
+    serve_command = commands.add_parser("serve", help="serve the local API on 127.0.0.1")
+    serve_command.add_argument("--host", default="127.0.0.1", help="must be 127.0.0.1")
+    serve_command.add_argument("--port", type=int, default=8765, help="port (default 8765)")
     return parser
 
 
@@ -272,6 +277,11 @@ def _evaluate_command(store: Store, args: argparse.Namespace) -> int:
     return 0
 
 
+def _serve_command(store: Store, args: argparse.Namespace) -> int:
+    serve(store, host=args.host, port=args.port)
+    return 0
+
+
 def _run(store: Store, args: argparse.Namespace) -> int:
     if args.command == "stats":
         payload = store.stats()
@@ -292,6 +302,8 @@ def _run(store: Store, args: argparse.Namespace) -> int:
         return _parse_command(store, args)
     if args.command == "evaluate":
         return _evaluate_command(store, args)
+    if args.command == "serve":
+        return _serve_command(store, args)
     print(f"error: unknown command {args.command}", file=sys.stderr)
     return 2
 
@@ -300,6 +312,9 @@ def main(argv: list[str] | None = None) -> int:
     """Run a kitwise command. Return a process exit code."""
     args = _parser().parse_args(argv)
     if _reject_parser(args):
+        return 2
+    if args.command == "serve" and args.host != "127.0.0.1":
+        print("error: --host must be 127.0.0.1", file=sys.stderr)
         return 2
     try:
         store = Store()
