@@ -1,0 +1,12 @@
+# Phase 2 is one story. It is the tracer for this epic.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Make the 26 listing goldens pass"
+description = "tests/golden/parsed_listings.json is the §15.1 fence, copied exactly. parser_rules.py gains split_listings from §7.5 and any fix the 26 cases need, without rewriting the §7.1 constants. tests/test_parser.py checks those cases, parse_price, suggestion_tokens, split_listings, and normalize. The ask-the-seller sentences stay with epic-engine. This is the tracer."
+verify = "python -m unittest tests.test_parser -v passes. parse_price(\"$1.1k obo\") is 1100.0, suggestion_tokens(\"a 16-50mm kit lens\") is [\"16-50\"], and normalize(\"Sony α6400 f/1.8 50 mm\") is \"sony a6400 f1.8 50mm\"."
+covers = ["R1"]
+after = ["epic-store"]
+hitl = false
+risk = "high"
