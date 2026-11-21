@@ -210,3 +210,21 @@ FINGERPRINT_RELATIONSHIPS = """// FINGERPRINT_RELATIONSHIPS
 MATCH (a)-[r]->(b)
 RETURN coalesce(a.id, a.text) AS from_key, type(r) AS type, properties(r) AS props, coalesce(b.id, b.text) AS to_key
 """
+
+ALIAS_VOCABULARY = """// ALIAS_VOCABULARY
+MATCH (a:Alias)-[:ALIAS_OF]->(p:Product)
+OPTIONAL MATCH (p)-[:HAS_MOUNT]->(m:Mount)
+WITH a, p, coalesce(m.keywords, []) AS mount_keywords
+ORDER BY p.id
+WITH a, collect(p.id) AS product_ids, collect(DISTINCT p.kind) AS kinds,
+     collect(p.generic) AS generic_flags, collect(mount_keywords) AS mount_keywords
+RETURN a.text AS alias, product_ids, kinds, all(g IN generic_flags WHERE g = true) AS generic, mount_keywords
+ORDER BY size(a.text) DESC, alias ASC
+"""
+
+BRAND_KEYWORDS = """// BRAND_KEYWORDS
+MATCH (b:Brand)
+UNWIND b.keywords AS keyword
+RETURN keyword, b.id AS brand_id
+ORDER BY size(keyword) DESC, keyword ASC
+"""
