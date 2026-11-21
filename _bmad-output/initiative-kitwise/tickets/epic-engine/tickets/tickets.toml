@@ -1,0 +1,12 @@
+# Phase 3 is one story. It is the tracer for this epic.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Return the kit verdict and the cheapest fix"
+description = "Add the remaining §8.3 Cypher to queries.py without rewriting the constants already there. engine.py implements §8.1 through §8.6. The §15.2–§15.5 goldens are copied exactly. tests/test_engine.py checks the eight kits, the evidence golden, the pasted-text cases, and the kit-b graph. The adapter query returns the two EF-EOS R adapters, cheapest first. The CLI report stays with epic-cli. This is the tracer."
+verify = "python -m unittest tests.test_engine -v passes, and the phase 3 adapter query returns the EF-EOS R adapter at 90 then the Control Ring adapter at 180."
+covers = ["R1", "R2"]
+after = ["epic-parser"]
+hitl = false
+risk = "high"
