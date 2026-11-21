@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "kitwise-graph": {
+      "command": "relate",
+      "args": ["serve", "--database", "./data/kitwise.rl", "--read-only", "--mcp", "stdio"],
+      "env": {"DO_NOT_TRACK": "1"}
+    }
+  }
+}
