@@ -1,0 +1,12 @@
+# Phase 4 is one story. It is the tracer for this epic.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Print the verdict from the command line"
+description = "Add kits, evaluate, and parse to the CLI. evaluate prints the §9.2 text report, or the full report with --json. --file splits pasted text. --listing does not split. An unknown kit exits 4. A missing store exits 3. tests/test_cli.py checks the exit codes, the text lines, and the JSON shapes. The example files already match §9.3 and are not rewritten. serve stays with the API epic. This is the tracer."
+verify = "The phase 4 gate prints kit-b ok, messy ok, example ok, unknown ok, listing flags ok, and exit 4 ok, and python -m unittest tests.test_cli -v passes."
+covers = ["R1"]
+after = ["epic-engine"]
+hitl = false
+risk = "medium"
