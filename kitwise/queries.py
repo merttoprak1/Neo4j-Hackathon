@@ -228,3 +228,393 @@ UNWIND b.keywords AS keyword
 RETURN keyword, b.id AS brand_id
 ORDER BY size(keyword) DESC, keyword ASC
 """
+
+LIST_KITS = """// LIST_KITS
+MATCH (k:Kit)
+RETURN k.id AS kit_id, k.name AS name, k.blurb AS blurb, COUNT { (k)-[:INCLUDES]->(:Listing) } AS listings
+ORDER BY kit_id
+"""
+
+KIT_LISTINGS = """// KIT_LISTINGS
+MATCH (k:Kit {id: $kit_id})-[inc:INCLUDES]->(l:Listing)
+CALL (l) {
+  OPTIONAL MATCH (l)-[o:OFFERS]->(p:Product)
+  WITH o, p ORDER BY o.position
+  RETURN collect(CASE WHEN p IS NULL THEN null ELSE {product_id: p.id, includes: o.includes} END) AS offers
+}
+CALL (l) {
+  OPTIONAL MATCH (l)-[:HAS_UNRESOLVED]->(u:UnresolvedMention)
+  WITH u ORDER BY u.id
+  RETURN collect(CASE WHEN u IS NULL THEN null ELSE {
+           id: u.id, text: u.text, kind_hint: u.kind_hint, reason: u.reason,
+           candidates: COLLECT { MATCH (u)-[:CANDIDATE]->(c:Product) RETURN c.id ORDER BY c.id },
+           suggestions: COLLECT { MATCH (u)-[s:SUGGESTED]->(c:Product) RETURN c.id ORDER BY s.rank }
+         } END) AS unresolved
+}
+RETURN k.name AS kit_name, l.id AS listing_id, l.title AS title, l.raw_text AS raw_text,
+       l.price_usd AS price_usd, l.parser AS parser, l.excluded AS excluded, offers, unresolved
+ORDER BY inc.position
+"""
+
+KIT_PRODUCTS = """// KIT_PRODUCTS
+UNWIND range(0, size($product_ids) - 1) AS i
+MATCH (p:Product {id: $product_ids[i]})
+RETURN p.id AS product_id, p.kind AS kind, p.name AS name, p.used_price_usd AS used_price_usd
+ORDER BY i
+"""
+
+LENS_REQUIREMENT = """// LENS_REQUIREMENT
+UNWIND $body_ids AS body_id
+MATCH (b:Body {id: body_id})
+CALL (b) {
+  OPTIONAL MATCH (l:Lens) WHERE l.id IN $product_ids
+  CALL (b, l) {
+    OPTIONAL MATCH p = (b)-[:HAS_MOUNT]->(:Mount)<-[:HAS_MOUNT]-(l)
+    RETURN p AS direct_path LIMIT 1
+  }
+  CALL (b, l) {
+    OPTIONAL MATCH p = (b)-[:HAS_MOUNT]->(:Mount)<-[:FITS_BODY_MOUNT]-(a:Adapter)-[:ACCEPTS_LENS_MOUNT]->(:Mount)<-[:HAS_MOUNT]-(l)
+    WHERE a.id IN $product_ids
+    RETURN p AS kit_adapter_path, a AS kit_adapter ORDER BY a.id LIMIT 1
+  }
+  CALL (b, l) {
+    OPTIONAL MATCH p = (b)-[:HAS_MOUNT]->(:Mount)<-[:FITS_BODY_MOUNT]-(a:Adapter)-[:ACCEPTS_LENS_MOUNT]->(:Mount)<-[:HAS_MOUNT]-(l)
+    RETURN p AS catalog_adapter_path, a AS catalog_adapter ORDER BY a.used_price_usd, a.id LIMIT 1
+  }
+  CALL (b, l) {
+    OPTIONAL MATCH p = (l)-[:COVERS]->(:SensorFormat)-[:IMAGE_CIRCLE_COVERS]->(:SensorFormat)<-[:HAS_SENSOR]-(b)
+    RETURN p AS coverage_path LIMIT 1
+  }
+  WITH b, l, direct_path, kit_adapter_path, kit_adapter, catalog_adapter_path, catalog_adapter, coverage_path,
+       CASE WHEN direct_path IS NOT NULL THEN 'direct'
+            WHEN kit_adapter_path IS NOT NULL THEN 'adapter_in_kit'
+            WHEN catalog_adapter_path IS NOT NULL THEN 'adapter_needed'
+            ELSE 'none' END AS route
+  WITH b, l, route, kit_adapter, catalog_adapter, coverage_path,
+       CASE route WHEN 'direct' THEN direct_path
+                  WHEN 'adapter_in_kit' THEN kit_adapter_path
+                  WHEN 'adapter_needed' THEN catalog_adapter_path
+                  ELSE null END AS route_path,
+       [c IN [CASE WHEN coverage_path IS NULL THEN 'crop_mode' END,
+              CASE WHEN route = 'adapter_in_kit' AND kit_adapter.af_support = 'limited' THEN 'af_limited' END,
+              CASE WHEN route = 'adapter_in_kit' AND kit_adapter.af_support = 'in_lens_motor_only'
+                        AND l.focus_motor = 'screw_drive' THEN 'manual_focus_only' END]
+        WHERE c IS NOT NULL] AS caveats
+  WITH b, l, route, caveats, kit_adapter, catalog_adapter,
+       CASE WHEN route IN ['direct', 'adapter_in_kit'] AND size(caveats) = 0 THEN 'OK'
+            WHEN route IN ['direct', 'adapter_in_kit'] THEN 'WARN'
+            WHEN route = 'adapter_needed' THEN 'NEEDS_ADAPTER'
+            ELSE 'INCOMPATIBLE' END AS pair_status,
+       CASE WHEN route_path IS NULL THEN [] ELSE [{
+              nodes: [n IN nodes(route_path) | {name: n.name, label: labels(n)[-1]}],
+              rels: [i IN range(0, size(relationships(route_path)) - 1) |
+                     {type: type(relationships(route_path)[i]),
+                      forward: startNode(relationships(route_path)[i]) = nodes(route_path)[i]}]
+            }] END
+       + CASE WHEN coverage_path IS NOT NULL THEN [{
+              nodes: [n IN nodes(coverage_path) | {name: n.name, label: labels(n)[-1]}],
+              rels: [i IN range(0, size(relationships(coverage_path)) - 1) |
+                     {type: type(relationships(coverage_path)[i]),
+                      forward: startNode(relationships(coverage_path)[i]) = nodes(coverage_path)[i]}]
+            }]
+              WHEN l IS NULL THEN []
+              ELSE [(l)-[r:COVERS]->(x:SensorFormat) |
+                      {nodes: [{name: l.name, label: 'Lens'}, {name: x.name, label: 'SensorFormat'}],
+                       rels: [{type: type(r), forward: true}]}]
+                 + [(b)-[r:HAS_SENSOR]->(x:SensorFormat) |
+                      {nodes: [{name: b.name, label: 'Body'}, {name: x.name, label: 'SensorFormat'}],
+                       rels: [{type: type(r), forward: true}]}]
+         END AS evidence
+  ORDER BY CASE pair_status WHEN 'OK' THEN 0 WHEN 'WARN' THEN 1 WHEN 'NEEDS_ADAPTER' THEN 2 ELSE 3 END, l.id
+  RETURN collect(CASE WHEN l IS NULL THEN null ELSE {
+           lens_id: l.id, lens_name: l.name, route: route, status: pair_status, caveats: caveats,
+           adapter_id: kit_adapter.id, adapter_name: kit_adapter.name,
+           needed_adapter_id: CASE WHEN route = 'adapter_needed' THEN catalog_adapter.id END,
+           needed_adapter_name: CASE WHEN route = 'adapter_needed' THEN catalog_adapter.name END,
+           needed_adapter_price_usd: CASE WHEN route = 'adapter_needed' THEN catalog_adapter.used_price_usd END,
+           evidence: evidence
+         } END) AS pairs
+}
+WITH b, pairs, [x IN pairs WHERE x.status IN ['OK', 'WARN']] AS usable
+RETURN b.id AS body_id, b.name AS body_name,
+       [(b)-[:HAS_MOUNT]->(m:Mount) | m.name][0] AS mount_name,
+       pairs,
+       CASE WHEN size([x IN usable WHERE x.status = 'OK']) > 0 THEN 'OK'
+            WHEN size(usable) > 0 THEN 'WARN'
+            WHEN 'lens' IN $unresolved_kinds THEN 'UNKNOWN'
+            WHEN 'adapter' IN $unresolved_kinds AND size([x IN pairs WHERE x.status = 'NEEDS_ADAPTER']) > 0 THEN 'UNKNOWN'
+            ELSE 'MISSING' END AS status,
+       CASE WHEN size(usable) > 0 THEN usable[0] ELSE null END AS best
+ORDER BY body_id
+"""
+
+BATTERY_REQUIREMENT = """// BATTERY_REQUIREMENT
+UNWIND $body_ids AS body_id
+MATCH (b:Body {id: body_id})-[:USES_BATTERY]->(s:BatteryStandard)
+CALL (b, s) {
+  OPTIONAL MATCH p = (b)-[:USES_BATTERY]->(s)<-[:IS_STANDARD]-(x:Battery)
+  WHERE x.id IN $product_ids
+  RETURN p AS kit_path, x AS kit_item ORDER BY x.id LIMIT 1
+}
+WITH b, s, kit_path, kit_item,
+     size([i IN $included WHERE i.body_id = b.id AND i.kind = 'battery']) > 0 AS included
+RETURN b.id AS body_id, b.name AS body_name, s.name AS standard_name,
+       kit_item.id AS item_id, kit_item.name AS item_name, included,
+       CASE WHEN kit_item IS NOT NULL OR included THEN 'OK'
+            WHEN 'battery' IN $unresolved_kinds THEN 'UNKNOWN'
+            ELSE 'MISSING' END AS status,
+       CASE WHEN kit_item IS NOT NULL THEN 'kit_item'
+            WHEN included THEN 'included_with_body'
+            WHEN 'battery' IN $unresolved_kinds THEN 'unresolved_mention'
+            ELSE 'none_in_kit' END AS reason,
+       CASE WHEN kit_path IS NOT NULL THEN [{
+              nodes: [n IN nodes(kit_path) | {name: n.name, label: labels(n)[-1]}],
+              rels: [i IN range(0, size(relationships(kit_path)) - 1) |
+                     {type: type(relationships(kit_path)[i]),
+                      forward: startNode(relationships(kit_path)[i]) = nodes(kit_path)[i]}]
+            }]
+            ELSE [(b)-[r:USES_BATTERY]->(x:BatteryStandard) |
+                    {nodes: [{name: b.name, label: 'Body'}, {name: x.name, label: 'BatteryStandard'}],
+                     rels: [{type: type(r), forward: true}]}]
+       END AS evidence
+ORDER BY body_id
+"""
+
+CHARGING_REQUIREMENT = """// CHARGING_REQUIREMENT
+UNWIND $body_ids AS body_id
+MATCH (b:Body {id: body_id})-[:USES_BATTERY]->(s:BatteryStandard)
+CALL (b, s) {
+  OPTIONAL MATCH p = (b)-[:USES_BATTERY]->(s)<-[:CHARGES]-(x:Charger)
+  WHERE x.id IN $product_ids
+  RETURN p AS kit_path, x AS kit_item ORDER BY x.id LIMIT 1
+}
+WITH b, s, kit_path, kit_item,
+     size([i IN $included WHERE i.body_id = b.id AND i.kind = 'charger']) > 0 AS included
+RETURN b.id AS body_id, b.name AS body_name, s.name AS standard_name,
+       kit_item.id AS item_id, kit_item.name AS item_name, included, b.usb_charging AS usb_charging,
+       CASE WHEN kit_item IS NOT NULL OR included THEN 'OK'
+            WHEN b.usb_charging = true THEN 'WARN'
+            WHEN 'charger' IN $unresolved_kinds OR b.usb_charging IS NULL THEN 'UNKNOWN'
+            ELSE 'MISSING' END AS status,
+       CASE WHEN kit_item IS NOT NULL THEN 'kit_item'
+            WHEN included THEN 'included_with_body'
+            WHEN b.usb_charging = true THEN 'usb_in_camera_only'
+            WHEN 'charger' IN $unresolved_kinds THEN 'unresolved_mention'
+            WHEN b.usb_charging IS NULL THEN 'usb_charging_unknown'
+            ELSE 'none_in_kit' END AS reason,
+       CASE WHEN kit_path IS NOT NULL THEN [{
+              nodes: [n IN nodes(kit_path) | {name: n.name, label: labels(n)[-1]}],
+              rels: [i IN range(0, size(relationships(kit_path)) - 1) |
+                     {type: type(relationships(kit_path)[i]),
+                      forward: startNode(relationships(kit_path)[i]) = nodes(kit_path)[i]}]
+            }]
+            ELSE [(b)-[r:USES_BATTERY]->(x:BatteryStandard) |
+                    {nodes: [{name: b.name, label: 'Body'}, {name: x.name, label: 'BatteryStandard'}],
+                     rels: [{type: type(r), forward: true}]}]
+       END AS evidence
+ORDER BY body_id
+"""
+
+MEMORY_CARD_REQUIREMENT = """// MEMORY_CARD_REQUIREMENT
+UNWIND $body_ids AS body_id
+MATCH (b:Body {id: body_id})
+OPTIONAL MATCH (b)-[:NEEDS_FOR_4K]->(req:SpeedClass)
+CALL (b, req) {
+  OPTIONAL MATCH p = (b)-[:ACCEPTS_CARD]->(f:CardFormat)<-[:IS_FORMAT]-(x:MemoryCard)
+  WHERE x.id IN $product_ids
+  WITH p, x,
+       CASE WHEN x IS NULL THEN null
+            WHEN req IS NULL OR f.id <> 'sd' THEN 'ok'
+            WHEN EXISTS { (x)-[:RATED]->(:SpeedClass)-[:MEETS*0..3]->(req) } THEN 'ok'
+            WHEN EXISTS { (x)-[:RATED]->(:SpeedClass) } THEN 'too_slow_for_4k'
+            ELSE 'speed_unknown' END AS speed
+  RETURN p AS kit_path, x AS kit_item, speed
+  ORDER BY CASE speed WHEN 'ok' THEN 0 WHEN 'speed_unknown' THEN 1 ELSE 2 END, x.id
+  LIMIT 1
+}
+CALL (b, req, kit_item) {
+  OPTIONAL MATCH sp = (kit_item)-[:RATED]->(:SpeedClass)-[:MEETS*0..3]->(req)<-[:NEEDS_FOR_4K]-(b)
+  RETURN sp AS speed_path LIMIT 1
+}
+WITH b, req, kit_path, kit_item, speed, speed_path,
+     size([i IN $included WHERE i.body_id = b.id AND i.kind = 'memory_card']) > 0 AS included
+WITH b, req, kit_path, kit_item, speed, speed_path, included,
+     CASE WHEN kit_item IS NOT NULL AND speed <> 'ok' THEN [speed]
+          WHEN kit_item IS NULL AND included AND req IS NOT NULL THEN ['speed_unknown']
+          ELSE [] END AS caveats
+RETURN b.id AS body_id, b.name AS body_name, kit_item.id AS item_id, kit_item.name AS item_name, included,
+       req.name AS required_speed_4k, caveats,
+       COLLECT { MATCH (b)-[:ACCEPTS_CARD]->(f:CardFormat) RETURN f.name ORDER BY f.name } AS accepted_formats,
+       CASE WHEN (kit_item IS NOT NULL OR included) AND size(caveats) = 0 THEN 'OK'
+            WHEN kit_item IS NOT NULL OR included THEN 'WARN'
+            WHEN 'memory_card' IN $unresolved_kinds THEN 'UNKNOWN'
+            ELSE 'MISSING' END AS status,
+       CASE WHEN kit_item IS NOT NULL THEN 'kit_item'
+            WHEN included THEN 'included_with_body'
+            WHEN 'memory_card' IN $unresolved_kinds THEN 'unresolved_mention'
+            ELSE 'none_in_kit' END AS reason,
+       CASE WHEN kit_path IS NOT NULL THEN [{
+              nodes: [n IN nodes(kit_path) | {name: n.name, label: labels(n)[-1]}],
+              rels: [i IN range(0, size(relationships(kit_path)) - 1) |
+                     {type: type(relationships(kit_path)[i]),
+                      forward: startNode(relationships(kit_path)[i]) = nodes(kit_path)[i]}]
+            }]
+            ELSE [(b)-[r:ACCEPTS_CARD]->(x:CardFormat) |
+                    {nodes: [{name: b.name, label: 'Body'}, {name: x.name, label: 'CardFormat'}],
+                     rels: [{type: type(r), forward: true}]}]
+       END
+       + CASE WHEN speed_path IS NOT NULL THEN [{
+              nodes: [n IN nodes(speed_path) | {name: n.name, label: labels(n)[-1]}],
+              rels: [i IN range(0, size(relationships(speed_path)) - 1) |
+                     {type: type(relationships(speed_path)[i]),
+                      forward: startNode(relationships(speed_path)[i]) = nodes(speed_path)[i]}]
+            }]
+              WHEN kit_item IS NOT NULL AND req IS NOT NULL THEN
+                   [(kit_item)-[r:RATED]->(x:SpeedClass) |
+                      {nodes: [{name: kit_item.name, label: 'MemoryCard'}, {name: x.name, label: 'SpeedClass'}],
+                       rels: [{type: type(r), forward: true}]}]
+                 + [(b)-[r:NEEDS_FOR_4K]->(x:SpeedClass) |
+                      {nodes: [{name: b.name, label: 'Body'}, {name: x.name, label: 'SpeedClass'}],
+                       rels: [{type: type(r), forward: true}]}]
+              ELSE [] END AS evidence
+ORDER BY body_id
+"""
+
+CHEAPEST_FIXES = """// CHEAPEST_FIXES   ($needs: list<{body_id, requirement}>)
+UNWIND $needs AS need
+MATCH (b:Body {id: need.body_id})
+CALL (b, need) {
+  MATCH (b)-[:HAS_MOUNT]->(:Mount)<-[:HAS_MOUNT]-(x:Lens)
+  WHERE need.requirement = 'lens'
+    AND EXISTS { (x)-[:COVERS]->(:SensorFormat)-[:IMAGE_CIRCLE_COVERS]->(:SensorFormat)<-[:HAS_SENSOR]-(b) }
+  RETURN x AS option, 'buy_lens' AS action, null AS for_product_id
+  UNION
+  MATCH (b)-[:HAS_MOUNT]->(:Mount)<-[:FITS_BODY_MOUNT]-(x:Adapter)-[:ACCEPTS_LENS_MOUNT]->(:Mount)<-[:HAS_MOUNT]-(kl:Lens)
+  WHERE need.requirement = 'lens' AND kl.id IN $product_ids
+  RETURN x AS option, 'buy_adapter' AS action, kl.id AS for_product_id
+  UNION
+  MATCH (b)-[:USES_BATTERY]->(:BatteryStandard)<-[:IS_STANDARD]-(x:Battery)
+  WHERE need.requirement = 'battery'
+  RETURN x AS option, 'buy_battery' AS action, null AS for_product_id
+  UNION
+  MATCH (b)-[:USES_BATTERY]->(:BatteryStandard)<-[:CHARGES]-(x:Charger)
+  WHERE need.requirement = 'charging'
+  RETURN x AS option, 'buy_charger' AS action, null AS for_product_id
+  UNION
+  MATCH (b)-[:ACCEPTS_CARD]->(f:CardFormat)<-[:IS_FORMAT]-(x:MemoryCard)
+  WHERE need.requirement = 'memory_card'
+    AND (f.id <> 'sd'
+         OR NOT EXISTS { (b)-[:NEEDS_FOR_4K]->(:SpeedClass) }
+         OR EXISTS { (x)-[:RATED]->(:SpeedClass)-[:MEETS*0..3]->(:SpeedClass)<-[:NEEDS_FOR_4K]-(b) })
+  RETURN x AS option, 'buy_memory_card' AS action, null AS for_product_id
+}
+WITH need, option, action, for_product_id
+ORDER BY option.used_price_usd ASC, option.id ASC
+WITH need, collect({product_id: option.id, name: option.name, kind: option.kind,
+                    used_price_usd: option.used_price_usd, action: action,
+                    for_product_id: for_product_id})[0] AS fix
+RETURN need.body_id AS body_id, need.requirement AS requirement, fix
+ORDER BY body_id, requirement
+"""
+
+INCOMPATIBLE_ITEMS = """// INCOMPATIBLE_ITEMS
+UNWIND $product_ids AS product_id
+MATCH (p:Product {id: product_id})
+WHERE p.kind <> 'body'
+WITH p,
+  CASE p.kind
+    WHEN 'lens' THEN
+         EXISTS { MATCH (p)-[:HAS_MOUNT]->(:Mount)<-[:HAS_MOUNT]-(b:Body) WHERE b.id IN $body_ids }
+      OR EXISTS { MATCH (p)-[:HAS_MOUNT]->(:Mount)<-[:ACCEPTS_LENS_MOUNT]-(:Adapter)-[:FITS_BODY_MOUNT]->(:Mount)<-[:HAS_MOUNT]-(b:Body)
+                  WHERE b.id IN $body_ids }
+    WHEN 'adapter' THEN
+         EXISTS { MATCH (p)-[:FITS_BODY_MOUNT]->(:Mount)<-[:HAS_MOUNT]-(b:Body) WHERE b.id IN $body_ids }
+    WHEN 'battery' THEN
+         EXISTS { MATCH (p)-[:IS_STANDARD]->(:BatteryStandard)<-[:USES_BATTERY]-(b:Body) WHERE b.id IN $body_ids }
+    WHEN 'charger' THEN
+         EXISTS { MATCH (p)-[:CHARGES]->(:BatteryStandard)<-[:USES_BATTERY]-(b:Body) WHERE b.id IN $body_ids }
+    WHEN 'memory_card' THEN
+         EXISTS { MATCH (p)-[:IS_FORMAT]->(:CardFormat)<-[:ACCEPTS_CARD]-(b:Body) WHERE b.id IN $body_ids }
+    ELSE false
+  END AS fits_a_kit_body
+WHERE NOT fits_a_kit_body
+RETURN p.id AS product_id, p.name AS name, p.kind AS kind,
+       [(p)-[r:HAS_MOUNT|FITS_BODY_MOUNT|IS_STANDARD|CHARGES|IS_FORMAT]->(x) |
+          {nodes: [{name: p.name, label: labels(p)[-1]}, {name: x.name, label: labels(x)[-1]}],
+           rels: [{type: type(r), forward: true}]}] AS evidence
+ORDER BY product_id
+"""
+
+CANDIDATE_FIT = """// CANDIDATE_FIT   (what-if for an ambiguous mention)
+UNWIND $candidate_ids AS candidate_id
+MATCH (c:Product {id: candidate_id})
+UNWIND $body_ids AS body_id
+MATCH (b:Body {id: body_id})
+RETURN c.id AS product_id, c.name AS name, b.id AS body_id, b.name AS body_name,
+  CASE c.kind
+    WHEN 'lens' THEN CASE
+      WHEN EXISTS { (c)-[:HAS_MOUNT]->(:Mount)<-[:HAS_MOUNT]-(b) } THEN 'fits'
+      WHEN EXISTS { MATCH (c)-[:HAS_MOUNT]->(:Mount)<-[:ACCEPTS_LENS_MOUNT]-(a:Adapter)-[:FITS_BODY_MOUNT]->(:Mount)<-[:HAS_MOUNT]-(b)
+                    WHERE a.id IN $product_ids } THEN 'fits_with_kit_adapter'
+      WHEN EXISTS { (c)-[:HAS_MOUNT]->(:Mount)<-[:ACCEPTS_LENS_MOUNT]-(:Adapter)-[:FITS_BODY_MOUNT]->(:Mount)<-[:HAS_MOUNT]-(b) }
+           THEN 'needs_adapter'
+      ELSE 'incompatible' END
+    WHEN 'body' THEN 'is_a_body'
+    WHEN 'adapter' THEN CASE WHEN EXISTS { (c)-[:FITS_BODY_MOUNT]->(:Mount)<-[:HAS_MOUNT]-(b) } THEN 'fits' ELSE 'incompatible' END
+    WHEN 'battery' THEN CASE WHEN EXISTS { (c)-[:IS_STANDARD]->(:BatteryStandard)<-[:USES_BATTERY]-(b) } THEN 'fits' ELSE 'incompatible' END
+    WHEN 'charger' THEN CASE WHEN EXISTS { (c)-[:CHARGES]->(:BatteryStandard)<-[:USES_BATTERY]-(b) } THEN 'fits' ELSE 'incompatible' END
+    WHEN 'memory_card' THEN CASE WHEN EXISTS { (c)-[:IS_FORMAT]->(:CardFormat)<-[:ACCEPTS_CARD]-(b) } THEN 'fits' ELSE 'incompatible' END
+  END AS outcome
+ORDER BY product_id, body_id
+"""
+
+BODY_SUGGESTIONS = """// BODY_SUGGESTIONS   (no body in the kit)
+MATCH (b:Body)-[:HAS_MOUNT]->(bm:Mount)
+WITH b, bm,
+  COLLECT { MATCH (l:Lens)-[:HAS_MOUNT]->(bm) WHERE l.id IN $product_ids RETURN l.id ORDER BY l.id } AS direct_lens_ids,
+  COLLECT { MATCH (l:Lens)-[:HAS_MOUNT]->(:Mount)<-[:ACCEPTS_LENS_MOUNT]-(:Adapter)-[:FITS_BODY_MOUNT]->(bm)
+            WHERE l.id IN $product_ids RETURN DISTINCT l.id ORDER BY l.id } AS adaptable_lens_ids
+WITH b, direct_lens_ids, [x IN adaptable_lens_ids WHERE NOT x IN direct_lens_ids] AS adapter_lens_ids
+WITH b, direct_lens_ids, adapter_lens_ids, size(direct_lens_ids) + size(adapter_lens_ids) AS usable_lenses
+WHERE usable_lenses > 0
+RETURN b.id AS body_id, b.name AS body_name, b.used_price_usd AS used_price_usd,
+       direct_lens_ids, adapter_lens_ids, usable_lenses
+ORDER BY usable_lenses DESC, size(direct_lens_ids) DESC, used_price_usd ASC, body_id ASC
+LIMIT 3
+"""
+
+KIT_COST = """// KIT_COST   ($listings: list<{listing_id, price_usd, product_ids, unresolved_count}>)
+CALL () {
+  UNWIND $fix_product_ids AS fix_id
+  MATCH (p:Product {id: fix_id})
+  RETURN sum(p.used_price_usd) AS fixes_total_usd
+}
+WITH fixes_total_usd,
+  reduce(t = 0.0, l IN [x IN $listings WHERE x.price_usd IS NOT NULL] | t + l.price_usd) AS listed_total_usd,
+  size([x IN $listings WHERE x.price_usd IS NULL]) AS unpriced_listings,
+  reduce(t = 0.0, l IN [x IN $listings WHERE x.price_usd IS NOT NULL AND size(x.product_ids) > 0
+                        AND x.unresolved_count = 0
+                        AND all(pid IN x.product_ids WHERE pid IN $incompatible_ids)] | t + l.price_usd)
+    AS avoidable_spend_usd
+RETURN listed_total_usd, unpriced_listings, toFloat(fixes_total_usd) AS fixes_total_usd,
+       listed_total_usd + toFloat(fixes_total_usd) AS estimated_total_usd, avoidable_spend_usd
+"""
+
+KIT_SUBGRAPH = """// KIT_SUBGRAPH   ($items: list<{id, role}>, role 'kit' or 'fix'; node keys are '<Label>:<id>')
+UNWIND $items AS item
+MATCH (p:Product {id: item.id})
+OPTIONAL MATCH (p)-[r:HAS_MOUNT|HAS_SENSOR|COVERS|USES_BATTERY|IS_STANDARD|CHARGES|ACCEPTS_CARD|IS_FORMAT|FITS_BODY_MOUNT|ACCEPTS_LENS_MOUNT|NEEDS_FOR_4K|RATED]->(x)
+WITH collect(DISTINCT {key: labels(p)[-1] + ':' + p.id, name: p.name, label: labels(p)[-1], role: item.role}) AS product_nodes,
+     collect(DISTINCT CASE WHEN x IS NULL THEN null
+                           ELSE {key: labels(x)[-1] + ':' + x.id, name: x.name, label: labels(x)[-1], role: 'reference'} END) AS reference_nodes,
+     collect(DISTINCT CASE WHEN x IS NULL THEN null
+                           ELSE {source: labels(p)[-1] + ':' + p.id, target: labels(x)[-1] + ':' + x.id, type: type(r)} END) AS product_edges,
+     collect(DISTINCT x) AS reference_list
+CALL (reference_list) {
+  UNWIND reference_list AS a
+  MATCH (a)-[r:IMAGE_CIRCLE_COVERS|MEETS]->(b)
+  WHERE b IN reference_list AND a <> b
+  RETURN collect(DISTINCT {source: labels(a)[-1] + ':' + a.id, target: labels(b)[-1] + ':' + b.id, type: type(r)}) AS reference_edges
+}
+RETURN product_nodes + reference_nodes AS nodes, product_edges + reference_edges AS edges
+"""
