@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 from kitwise.engine import evaluate, kit_from_parsed, kit_from_store
+from kitwise.parser_llm import parse_listing_llm
 from kitwise.parser_rules import Vocabulary, parse_listing, split_listings
 from kitwise.queries import LIST_KITS
 from kitwise.server import serve
@@ -72,9 +73,16 @@ def _blocks_from_listings(listings: list[str]) -> list[dict]:
     ]
 
 
-def _parse_blocks(store: Store, blocks: list[dict]) -> list[dict]:
+def _parse_blocks(store: Store, blocks: list[dict], parser_name: str) -> list[dict]:
+    """Parse each block with the rules parser or one LLM provider."""
     vocab = Vocabulary.from_store(store)
-    return [parse_listing(block["id"], block["raw_text"], vocab) for block in blocks]
+    parsed: list[dict] = []
+    for block in blocks:
+        if parser_name == "rules":
+            parsed.append(parse_listing(block["id"], block["raw_text"], vocab))
+        else:
+            parsed.append(parse_listing_llm(block["id"], block["raw_text"], vocab, parser_name))
+    return parsed
 
 
 def _path_text(segment: dict) -> str:
@@ -220,7 +228,8 @@ def _parser() -> argparse.ArgumentParser:
         "--parser",
         dest="parser_name",
         default="rules",
-        help="listing parser (rules only)",
+        choices=("rules", "anthropic", "openai"),
+        help="listing parser: rules, anthropic, or openai",
     )
 
     parse_command = commands.add_parser("parse", help="parse pasted listings and print JSON")
@@ -229,7 +238,8 @@ def _parser() -> argparse.ArgumentParser:
         "--parser",
         dest="parser_name",
         default="rules",
-        help="listing parser (rules only)",
+        choices=("rules", "anthropic", "openai"),
+        help="listing parser: rules, anthropic, or openai",
     )
 
     serve_command = commands.add_parser("serve", help="serve the local API on 127.0.0.1")
@@ -238,19 +248,11 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _reject_parser(args: argparse.Namespace) -> bool:
-    chosen = getattr(args, "parser_name", "rules")
-    if chosen == "rules":
-        return False
-    print("error: --parser accepts rules only", file=sys.stderr)
-    return True
-
-
 def _parse_command(store: Store, args: argparse.Namespace) -> int:
     blocks = _blocks_from_file(args.file)
     if blocks is None:
         return 2
-    _dump(_parse_blocks(store, blocks))
+    _dump(_parse_blocks(store, blocks, args.parser_name))
     return 0
 
 
@@ -268,7 +270,7 @@ def _evaluate_command(store: Store, args: argparse.Namespace) -> int:
                 return 2
         else:
             blocks = _blocks_from_listings(args.listing)
-        kit = kit_from_parsed(_parse_blocks(store, blocks))
+        kit = kit_from_parsed(_parse_blocks(store, blocks, args.parser_name))
     report = evaluate(store, kit)
     if args.json:
         _dump(report)
@@ -311,8 +313,6 @@ def _run(store: Store, args: argparse.Namespace) -> int:
 def main(argv: list[str] | None = None) -> int:
     """Run a kitwise command. Return a process exit code."""
     args = _parser().parse_args(argv)
-    if _reject_parser(args):
-        return 2
     if args.command == "serve" and args.host != "127.0.0.1":
         print("error: --host must be 127.0.0.1", file=sys.stderr)
         return 2

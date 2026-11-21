@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from kitwise.engine import evaluate, kit_from_parsed, kit_from_store
-from kitwise.parser_llm import available_providers
+from kitwise.parser_llm import available_providers, parse_listing_llm
 from kitwise.parser_rules import Vocabulary, parse_listing, split_listings
 from kitwise.queries import LIST_KITS
 
@@ -243,7 +243,8 @@ def _evaluate_pasted(store: Any, body: bytes) -> tuple[int, str, bytes]:
     texts, error = _listing_texts(data)
     if error is not None:
         return error
-    if not _allowed_parser(data.get("parser", "rules")):
+    parser_name = data.get("parser", "rules")
+    if not _allowed_parser(parser_name):
         return _error(400, "bad_parser", "parser must be rules, anthropic, or openai.")
     if len(texts) > _MAX_LISTINGS:
         return _error(413, "too_many_listings", "At most 20 listings.")
@@ -254,10 +255,9 @@ def _evaluate_pasted(store: Any, body: bytes) -> tuple[int, str, bytes]:
     for index, text in enumerate(texts, start=1):
         if text.strip() and LINK_ONLY_RE.match(text):
             return _error(400, "link_only", _LINK_ONLY_MESSAGE + " Listing %s." % index)
-    # Legal LLM names are accepted and ignored. Rules output does not claim one ran.
     vocab = Vocabulary.from_store(store)
     parsed = [
-        parse_listing("P" + str(index), text, vocab)
+        _parse_text("P" + str(index), text, vocab, parser_name)
         for index, text in enumerate(texts, start=1)
     ]
     return _ok({"parsed": parsed, "report": evaluate(store, kit_from_parsed(parsed))})
@@ -289,6 +289,13 @@ def _listing_texts(data: dict) -> tuple[list[str], tuple[int, str, bytes] | None
 
 def _allowed_parser(parser_name: object) -> bool:
     return isinstance(parser_name, str) and parser_name in _PARSERS
+
+
+def _parse_text(listing_id: str, text: str, vocab: Vocabulary, parser_name: str) -> dict:
+    """Parse one listing. LLM providers use the same fallback strings as the CLI."""
+    if parser_name == "rules":
+        return parse_listing(listing_id, text, vocab)
+    return parse_listing_llm(listing_id, text, vocab, parser_name)
 
 
 def _read_page(path: Path, content_type: str) -> tuple[int, str, bytes]:

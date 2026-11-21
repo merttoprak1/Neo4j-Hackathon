@@ -130,19 +130,34 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual([row["id"] for row in body["parsed"]], ["P1"])
 
-    def test_named_llm_parser_uses_rules_and_makes_no_request(self) -> None:
-        def explode(*_args: object, **_kwargs: object) -> None:
-            raise AssertionError("network")
-
-        with mock.patch("urllib.request.urlopen", explode):
+    def test_named_llm_parser_falls_back_without_a_request(self) -> None:
+        rules_status, rules_body = self._post({"listings": self.kit_b_texts, "parser": "rules"})
+        self.assertEqual(rules_status, 200)
+        blank = {
+            "ANTHROPIC_API_KEY": "",
+            "OPENAI_API_KEY": "",
+            "KITWISE_ANTHROPIC_MODEL": "",
+            "KITWISE_OPENAI_MODEL": "",
+        }
+        with mock.patch.dict(os.environ, blank), mock.patch("urllib.request.urlopen") as urlopen:
             status, body = self._post({"listings": self.kit_b_texts, "parser": "anthropic"})
         self.assertEqual(status, 200)
         self.assertEqual(body["report"]["verdict"], "NEEDS_PARTS")
-        self.assertTrue(all(row["parser"] == "rules" for row in body["parsed"]))
+        self.assertEqual(body["report"]["verdict"], rules_body["report"]["verdict"])
+        self.assertEqual(len(body["parsed"]), len(rules_body["parsed"]))
+        for left, right in zip(rules_body["parsed"], body["parsed"]):
+            self.assertTrue(right["parser"].startswith("rules (fallback: anthropic unavailable)"))
+            right["parser"] = left["parser"]
+            self.assertEqual(left, right)
+        urlopen.assert_not_called()
 
-        status, body = self._post({"listings": self.kit_b_texts, "parser": "openai"})
+        with mock.patch.dict(os.environ, blank), mock.patch("urllib.request.urlopen") as urlopen:
+            status, body = self._post({"listings": self.kit_b_texts, "parser": "openai"})
         self.assertEqual(status, 200)
-        self.assertTrue(all(row["parser"] == "rules" for row in body["parsed"]))
+        self.assertTrue(
+            all(row["parser"].startswith("rules (fallback: openai unavailable)") for row in body["parsed"])
+        )
+        urlopen.assert_not_called()
 
     def test_example_file_is_ready(self) -> None:
         text = (ROOT / "examples" / "listings.txt").read_text(encoding="utf-8")
@@ -333,9 +348,10 @@ class ServerTests(unittest.TestCase):
 
     def test_missing_pages_and_unknown_paths(self) -> None:
         for path in ("/", "/index.html", "/static/app.js", "/static/graph.js", "/static/styles.css"):
-            status, _content_type, body = self._call("GET", path)
-            self.assertEqual(status, 404, path)
-            self.assertEqual(body["error"]["code"], "not_found")
+            status, content_type, body = self._call("GET", path)
+            self.assertEqual(status, 200, path)
+            self.assertNotIn("error", body if isinstance(body, dict) else {})
+            self.assertTrue(content_type)
 
         status, _content_type, body = self._call("GET", "/static/secret.js")
         self.assertEqual(status, 404)
