@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.venv/
+.venv-docs/
+data/.building-*.rl
+*.auth-token
+neo4j.env
+.DS_Store

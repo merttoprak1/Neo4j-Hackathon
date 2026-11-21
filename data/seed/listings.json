@@ -1,0 +1,28 @@
+{
+  "listings": [
+    {"id": "L01", "source": "demo", "raw_text": "Sony a7 III body - low shutter count (~8k)\nComes with 1 battery and charger. No lens.\nAsking $950"},
+    {"id": "L02", "source": "demo", "raw_text": "Sony FE 50mm f/1.8 prime lens, great condition, caps included. $140"},
+    {"id": "L03", "source": "demo", "raw_text": "SanDisk Extreme PRO 128GB SDXC card - barely used - $22"},
+    {"id": "L04", "source": "demo", "raw_text": "Canon EOS R6 body only, battery included, NO charger. $1,150 firm"},
+    {"id": "L05", "source": "demo", "raw_text": "Canon EF 50mm f/1.8 STM - $85"},
+    {"id": "L06", "source": "demo", "raw_text": "Genuine Canon LP-E17 battery, $30"},
+    {"id": "L07", "source": "demo", "raw_text": "Nikon Z6 + FTZ adapter + Nikon AF 50mm f/1.8D\nIncludes 64GB SD card. $1,000"},
+    {"id": "L08", "source": "demo", "raw_text": "Fujifilm X-T2 body w/ 2 batteries, no charger\nAlso have a 16-50 kit lens if you want it\n$430"},
+    {"id": "L09", "source": "demo", "raw_text": "Fujifilm X-T3 body, battery, charger and 64GB SD card included. $600"},
+    {"id": "L10", "source": "demo", "raw_text": "Sigma 30mm f/1.4 DC DN Contemporary, mint, with hood. $210"},
+    {"id": "L11", "source": "demo", "raw_text": "🔥 SONY A7III w/ 28-70 kit lens + 2 batts + chrgr!! $1.1k obo"},
+    {"id": "L12", "source": "demo", "raw_text": "Kingston Canvas Select Plus 64GB SD card, $8 - fast enough for anything!!"},
+    {"id": "L13", "source": "demo", "raw_text": "Nikon Z6 II body, 2x EN-EL15c, MH-25a charger. $1,150"},
+    {"id": "L14", "source": "demo", "raw_text": "Tamron 28-75mm f/2.8 G2 for Nikon Z mount, $600"}
+  ],
+  "kits": [
+    {"id": "kit-a", "name": "Sony a7 III starter", "listing_ids": ["L01", "L02", "L03"], "blurb": "Body, lens and card from three sellers. Does it all work together?"},
+    {"id": "kit-b", "name": "Canon R6 with an EF lens", "listing_ids": ["L04", "L05", "L06"], "blurb": "A full-frame Canon body, a cheap EF lens and a spare battery."},
+    {"id": "kit-c", "name": "Nikon Z6 adapter bundle", "listing_ids": ["L07"], "blurb": "A Z6 bundle with an adapter, an older lens and an SD card."},
+    {"id": "kit-d", "name": "Fujifilm X-T3 and a Sigma prime", "listing_ids": ["L09", "L10"], "blurb": "An X-T3 with everything included, plus a Sigma prime of unstated mount."},
+    {"id": "kit-e", "name": "Fujifilm X-T2 body deal", "listing_ids": ["L08"], "blurb": "An older Fujifilm body without a charger and a vague kit lens."},
+    {"id": "kit-f", "name": "Two lenses, no body yet", "listing_ids": ["L02", "L05"], "blurb": "Two 50mm lenses for different systems and no camera yet."},
+    {"id": "kit-g", "name": "Messy real-world listings", "listing_ids": ["L11", "L12"], "blurb": "Shorthand, emoji and a seller who says the card is fast enough."},
+    {"id": "kit-h", "name": "Nikon Z6 II with a third-party zoom", "listing_ids": ["L13", "L14"], "blurb": "A Tamron zoom sold in two mounts; the listing names the mount."}
+  ]
+}

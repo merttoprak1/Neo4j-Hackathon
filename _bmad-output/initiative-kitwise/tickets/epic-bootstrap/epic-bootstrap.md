@@ -6,7 +6,7 @@ covers: ["R9"]
 sources: []
 companions: ["CODEX_SPEC.md"]
 after: []
-refined: false
+refined: true
 risk: low
 ---
 
@@ -20,6 +20,14 @@ The repo has a kitwise package, requirements.txt pinned to relate-db==1.2.0, an 
 
 A developer on Python 3.9 or newer can import Relate 1.2.0 and run RETURN 1 in memory.
 
+## Requirements
+
+- R1 (parent R9): On Python 3.9 or newer, relate-db 1.2.0 imports and RETURN 1 runs in memory.
+
+## Constraints
+
+- C1 (parent C2): The only dependency is relate-db==1.2.0. Package modules start with `from __future__ import annotations` and stay on Python 3.9.
+
 ## Done when
 
 - `python -c "import relate; print(relate.__version__)"` prints 1.2.0.
@@ -28,10 +36,15 @@ A developer on Python 3.9 or newer can import Relate 1.2.0 and run RETURN 1 in m
 
 ## Boundaries
 
-- Does not build the store, the parser, or any product behavior. Those belong to the later epics.
-- The relate CLI may be absent. The gate records that and later epics use `python -m kitwise query`.
+- Does not build the store, the parser, the evaluation engine, or cli.py. Those belong to the later epics.
+- `__main__.py` must not import cli.py. That import arrives with epic-cli. Importing the kitwise package must succeed without it.
+- The relate CLI may be absent. The gate records that. epic-store adds `python -m kitwise query`.
 
 ## References
 
 - parent — _bmad-output/initiative-kitwise/initiative-kitwise.md, Requirements R9
-- spec — CODEX_SPEC.md §14 Phase 0
+- spec — CODEX_SPEC.md §3 and §14 Phase 0
+
+## Notes
+
+- Decision: 2026-11-21 — One story, and it is the tracer. The epic is one session: the pin, the license, the ignore file, and the package skeleton. Splitting those was declined. No refactor sweep: there is one story.
