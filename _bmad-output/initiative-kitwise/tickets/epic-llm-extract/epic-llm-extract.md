@@ -1,0 +1,37 @@
+---
+type: epic
+title: "LLM extraction falls back to the rules parser"
+parent: initiative-kitwise
+covers: ["R10"]
+sources: []
+companions: ["CODEX_SPEC.md"]
+after: []
+refined: false
+risk: low
+---
+
+# LLM extraction falls back to the rules parser
+
+## Description
+
+Thin slice of §14. Requirements are filled when this epic is refined. Parent: `_bmad-output/initiative-kitwise/initiative-kitwise.md`.
+
+## Outcome
+
+With no API key, asking for the Anthropic parser still returns the rules verdict and says the LLM path fell back.
+
+## Done when
+
+- tests/test_llm.py passes with no network calls.
+- The phase 7 gate prints fallback ok.
+- A failed or missing LLM never changes a compatibility verdict.
+
+## Boundaries
+
+- Does not let the model decide compatibility, price, or missing parts.
+- Does not require an API key to pass the gate.
+
+## References
+
+- parent — _bmad-output/initiative-kitwise/initiative-kitwise.md, Requirements
+- spec — CODEX_SPEC.md §7.4 and §14 Phase 7

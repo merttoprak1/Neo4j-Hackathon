@@ -1,0 +1,80 @@
+# KITWISE epics in §14 build order. One epic per phase, by the 2026-11-21 decision.
+
+[[epic]]
+id = 1
+slug = "epic-bootstrap"
+title = "Package boots on Relate 1.2.0"
+description = "Python 3.9 or newer imports relate-db 1.2.0 and RETURN 1 runs in memory. This is the platform baseline."
+covers = ["R9"]
+
+[[epic]]
+id = 2
+slug = "epic-store"
+title = "The committed store matches a fresh build"
+description = "Story 2.3 creates data/kitwise.rl with 564 nodes and 815 relationships, and a fresh build has the same fingerprint. Committing that file is the git commit of that story. The seed JSON and the §6.2 and §6.3 Cypher are their own stories. The gate story also implements enough of the rules parser for build step 12 to parse the 14 seed listings. epic-parser adds the §15.1 tests and must not rewrite the build Cypher."
+covers = ["R4"]
+after = [{ epic = 1, needs = "the kitwise package imports and relate-db==1.2.0 is pinned" }]
+
+[[epic]]
+id = 3
+slug = "epic-parser"
+title = "Listing text resolves or stays UNKNOWN"
+description = "Rules parsing matches the §15.1 goldens. Mentions resolve through the aliases epic-store loaded, or become UNKNOWN with an ask-the-seller line and did-you-mean suggestions. epic-store already parses the 14 seed listings at build step 12; this epic keeps that behavior and adds the tests. It hands epic-engine a ParsedListing."
+covers = ["R2"]
+after = [{ epic = 2, needs = "seed aliases in the store and a rules parser that already parses the 14 seed listings" }]
+
+[[epic]]
+id = 4
+slug = "epic-engine"
+title = "Cypher returns the kit verdict and the cheapest fix"
+description = "Each body is checked for lens, battery, charging, and memory card, including 4K card speed. The kit verdict, missing parts, and cheapest fix come from the §8.3 Cypher, which this epic adds to kitwise/queries.py without rewriting the §6.2 and §6.3 text epic-store copied. Input is the ParsedListing epic-parser produces. The CLI, API, and web later show this same verdict; they do not recompute it."
+covers = ["R1", "R3"]
+after = [{ epic = 3, needs = "a ParsedListing from the rules parser" }]
+
+[[epic]]
+id = 5
+slug = "epic-cli"
+title = "The CLI prints the verdict"
+description = "python -m kitwise evaluate prints the text report and the JSON report for the demo kits and the example files. This epic adds examples/listings.txt, examples/messy.txt, and examples/unknown.txt, and the remaining CLI commands. epic-store already owns stats and query. This is the CLI part of R5."
+covers = ["R5"]
+after = [{ epic = 4, needs = "the evaluate() report and the §8.6 sentence templates" }]
+
+[[epic]]
+id = 6
+slug = "epic-api"
+title = "The local API returns the same verdict"
+description = "This epic adds the single-threaded HTTP server, its routes, and the static-file whitelist. It returns the evaluate report, the kit routes, and the §10 error codes, using examples/listings.txt from epic-cli. This is the API part of R5. epic-web adds the page files to that whitelist."
+covers = ["R5"]
+after = [{ epic = 5, needs = "examples/listings.txt and a passing evaluate() the handlers return" }]
+
+[[epic]]
+id = 7
+slug = "epic-web"
+title = "The web UI shows the verdict and the graph path"
+description = "The offline web UI shows the verdict and lights the graph path for a requirement. This is the UI part of R5. It adds index.html, app.js, graph.js, and styles.css to the static whitelist epic-api created."
+covers = ["R5"]
+after = [{ epic = 6, needs = "the HTTP server and its static-file whitelist" }]
+
+[[epic]]
+id = 8
+slug = "epic-llm-extract"
+title = "LLM extraction falls back to the rules parser"
+description = "With no API key, evaluate --parser anthropic still returns the rules verdict and says the LLM path fell back. Tests make no network calls. §14 starts this only after the phase 6 gate."
+covers = ["R10"]
+after = [{ epic = 7, needs = "the phase 6 gate recorded; the rules parser to fall back to is already on the chain" }]
+
+[[epic]]
+id = 9
+slug = "epic-agent-access"
+title = "Judges can open the store over MCP and Bolt"
+description = "MCP exposes read_cypher on the committed store, and Bolt answers a 5.4 handshake on 127.0.0.1. This epic also writes the README MCP section that epic-readme-submit must keep when it writes README.md. Push and NVL scripts are syntax-checked only. §14 starts this only after the phase 7 gate."
+covers = ["R6"]
+after = [{ epic = 8, needs = "the phase 7 gate recorded, and the committed data/kitwise.rl" }]
+
+[[epic]]
+id = 10
+slug = "epic-readme-submit"
+title = "A fresh clone passes and the README tells a judge how to run it"
+description = "This epic writes README.md, keeping the MCP section epic-agent-access added, and check_readme.py passes. The full unittest suite passes, and a fresh clone rebuilds to the same fingerprint. data/kitwise.rl must already be a tracked file from the epic-store commit. Owner steps for the public repo, topics, video, and Devpost are documented and not performed here."
+covers = ["R7", "R8"]
+after = [{ epic = 9, needs = "every earlier phase gate, so the fresh-clone suite has something to run" }]
