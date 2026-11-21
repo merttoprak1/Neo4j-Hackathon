@@ -6,7 +6,7 @@ covers: ["R6"]
 sources: []
 companions: ["CODEX_SPEC.md"]
 after: []
-refined: false
+refined: true
 risk: medium
 ---
 
@@ -18,7 +18,15 @@ Thin slice of §14. Requirements are filled when this epic is refined. Parent: `
 
 ## Outcome
 
-A judge with the relate CLI can query the committed store over MCP and see Bolt 5.4 on localhost.
+A judge with the relate CLI can query the committed store over MCP and see Bolt 5.4 on localhost. Without that CLI, the saved Browser queries still run through the app's read-only store.
+
+## Requirements
+
+- R1 (parent R6): A judge can inspect the committed store read-only with the relate CLI, over MCP, and in Neo4j Browser over Bolt on 127.0.0.1.
+
+## Constraints
+
+- C1 (parent C2): Bolt and MCP listen on 127.0.0.1 only. No real Neo4j push is run. neo4j-viz is not installed. neo4j.env is not committed.
 
 ## Done when
 
@@ -36,3 +44,7 @@ A judge with the relate CLI can query the committed store over MCP and see Bolt 
 - parent — _bmad-output/initiative-kitwise/initiative-kitwise.md, Requirements
 - spec — CODEX_SPEC.md §12 and §14 Phase 8
 - spec — CODEX_SPEC.md §15.6
+
+## Notes
+
+- Decision: 2026-11-21 — One story, and it is the tracer. The scripts, the saved queries, and the dry-run fixture are one gate. The relate CLI is not installed here, so the MCP, Bolt, and dry-run lines are skipped and recorded. The seven Browser queries still run through Store. The README MCP section is written here and phase 9 must keep it. No refactor sweep: there is one story.
