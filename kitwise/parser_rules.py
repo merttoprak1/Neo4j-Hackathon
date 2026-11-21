@@ -504,3 +504,21 @@ def parse_listing(listing_id: str, raw_text: str, vocab: Vocabulary) -> dict:
         excluded,
         vocab,
     )
+
+
+_LISTING_SPLIT_RE = re.compile(r"^\s*-{3,}\s*$", re.MULTILINE)
+
+
+def split_listings(text: str) -> list[dict]:
+    """Split pasted text into listings on lines of three or more dashes.
+
+    A block is dropped when it is empty after stripping. The rest keep their
+    order and ids ``P1``, ``P2``, and so on.
+    """
+    listings: list[dict] = []
+    for block in _LISTING_SPLIT_RE.split(text):
+        raw_text = block.strip()
+        if raw_text == "":
+            continue
+        listings.append({"id": "P" + str(len(listings) + 1), "raw_text": raw_text})
+    return listings
