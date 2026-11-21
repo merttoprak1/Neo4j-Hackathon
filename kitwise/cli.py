@@ -3,8 +3,19 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from pathlib import Path
 
+from kitwise.engine import evaluate, kit_from_parsed, kit_from_store
+from kitwise.parser_rules import Vocabulary, parse_listing, split_listings
+from kitwise.queries import LIST_KITS
 from kitwise.store import Store
+
+_STATUS_WORDS = {
+    "OK": "ok",
+    "WARN": "warn",
+    "MISSING": "MISSING",
+    "UNKNOWN": "UNKNOWN",
+}
 
 
 def _params(items: list[str]) -> dict | None:
@@ -24,39 +35,281 @@ def _params(items: list[str]) -> dict | None:
     return params
 
 
-def _dump(payload: dict) -> None:
+def _dump(payload: object) -> None:
     json.dump(payload, sys.stdout, indent=2, sort_keys=True)
     sys.stdout.write("\n")
 
 
-def main(argv: list[str] | None = None) -> int:
-    """Run the ``stats`` and ``query`` commands. Return a process exit code."""
+def _money(amount: float) -> str:
+    """Render a dollar amount as ``$1,234`` with no decimals."""
+    return "$" + format(int(round(float(amount))), ",")
+
+
+def _read_text(path: str) -> str | None:
+    """Read pasted listings from ``path``, or stdin when ``path`` is ``-``."""
+    try:
+        if path == "-":
+            return sys.stdin.read()
+        return Path(path).read_text(encoding="utf-8")
+    except OSError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return None
+
+
+def _blocks_from_file(path: str) -> list[dict] | None:
+    text = _read_text(path)
+    if text is None:
+        return None
+    return split_listings(text)
+
+
+def _blocks_from_listings(listings: list[str]) -> list[dict]:
+    # Each --listing is one listing. Do not split it on dashed lines.
+    return [
+        {"id": "P" + str(index + 1), "raw_text": raw_text}
+        for index, raw_text in enumerate(listings)
+    ]
+
+
+def _parse_blocks(store: Store, blocks: list[dict]) -> list[dict]:
+    vocab = Vocabulary.from_store(store)
+    return [parse_listing(block["id"], block["raw_text"], vocab) for block in blocks]
+
+
+def _path_text(segment: dict) -> str:
+    nodes = [node for node in (segment.get("nodes") or []) if node]
+    rels = [rel for rel in (segment.get("rels") or []) if rel]
+    if not nodes:
+        return ""
+    parts = [str(nodes[0].get("name") or "")]
+    for index, rel in enumerate(rels):
+        target = ""
+        if index + 1 < len(nodes):
+            target = str(nodes[index + 1].get("name") or "")
+        if rel.get("forward"):
+            parts.append(f"-{rel.get('type')}-> {target}")
+        else:
+            parts.append(f"<-{rel.get('type')}- {target}")
+    return " ".join(parts)
+
+
+def _requirement_lines(requirement: dict) -> list[str]:
+    name = str(requirement.get("requirement") or "")
+    status = str(requirement.get("status") or "")
+    word = _STATUS_WORDS.get(status, status)
+    prefix = f"  {name:<12} {word:<8} "
+    lines = [prefix + str(requirement.get("detail") or "")]
+    indent = " " * len(prefix)
+    for segment in requirement.get("evidence") or []:
+        if not segment:
+            continue
+        path = _path_text(segment)
+        if path:
+            lines.append(indent + "path: " + path)
+    return lines
+
+
+def _append_block(lines: list[str], block: list[str]) -> None:
+    if not block:
+        return
+    lines.append("")
+    lines.extend(block)
+
+
+def _unknown_lines(item: dict) -> list[str]:
+    lines = [f"  ? {item.get('ask_seller') or ''}"]
+    for guess in item.get("what_if") or []:
+        lines.append(
+            f"      if it is {guess.get('name')}: {guess.get('outcome')} on {guess.get('body_name')}"
+        )
+    for suggestion in item.get("did_you_mean") or []:
+        fits = [fit for fit in (suggestion.get("fit") or []) if fit]
+        if not fits:
+            lines.append(f"      did you mean {suggestion.get('name')}?")
+            continue
+        for fit in fits:
+            lines.append(
+                f"      did you mean {suggestion.get('name')}? {fit.get('outcome')} on {fit.get('body_name')}"
+            )
+    return lines
+
+
+def _suggestion_line(suggestion: dict) -> str:
+    count = int(suggestion.get("usable_lenses") or 0)
+    noun = "lens" if count == 1 else "lenses"
+    price = _money(float(suggestion.get("used_price_usd") or 0.0))
+    return f"  * {suggestion.get('body_name')} (~{price}): {count} usable {noun}"
+
+
+def _cost_line(cost: dict) -> str:
+    line = (
+        f"Cost: listed {_money(float(cost.get('listed_total_usd') or 0.0))}"
+        f" | to complete +{_money(float(cost.get('fixes_total_usd') or 0.0))}"
+        f" | estimated {_money(float(cost.get('estimated_total_usd') or 0.0))}"
+        f" | avoidable {_money(float(cost.get('avoidable_spend_usd') or 0.0))}"
+    )
+    if not cost.get("complete"):
+        line += " | not final: unknowns or unpriced listings"
+    return line
+
+
+def _render_text_report(report: dict) -> str:
+    """Render an engine report in the §9.2 text layout."""
+    kit = report.get("kit") or {}
+    lines = [
+        f"KITWISE | {kit.get('name')} | {report.get('verdict')}",
+        str(report.get("headline") or ""),
+    ]
+    body_lines: list[str] = []
+    for index, body in enumerate(report.get("bodies") or []):
+        if index:
+            body_lines.append("")
+        body_lines.append(str(body.get("name") or ""))
+        for requirement in body.get("requirements") or []:
+            body_lines.extend(_requirement_lines(requirement))
+    _append_block(lines, body_lines)
+
+    fixes = [f"  + {fix.get('label')}" for fix in (report.get("fixes") or [])]
+    if fixes:
+        _append_block(lines, ["Cheapest fixes", *fixes])
+
+    incompatible = [
+        f"  ! {item.get('detail')}" for item in (report.get("incompatible_items") or [])
+    ]
+    if incompatible:
+        _append_block(lines, ["Won't work", *incompatible])
+
+    unknowns: list[str] = []
+    for item in report.get("unknowns") or []:
+        unknowns.extend(_unknown_lines(item))
+    if unknowns:
+        _append_block(lines, ["Ask the seller", *unknowns])
+
+    suggestions = [_suggestion_line(item) for item in (report.get("body_suggestions") or [])]
+    if suggestions:
+        _append_block(lines, ["Bodies that would use these lenses", *suggestions])
+
+    _append_block(lines, [_cost_line(report.get("cost") or {})])
+    return "\n".join(lines)
+
+
+def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="kitwise")
     commands = parser.add_subparsers(dest="command", required=True)
+
     commands.add_parser("stats", help="print store counts and the content fingerprint")
+
     query = commands.add_parser("query", help="run a read-only Cypher query")
     query.add_argument("cypher")
     query.add_argument("--param", action="append", default=[])
-    args = parser.parse_args(argv)
+
+    commands.add_parser("kits", help="print the demo kits stored in the graph")
+
+    evaluate_command = commands.add_parser("evaluate", help="score a demo kit or pasted listings")
+    source = evaluate_command.add_mutually_exclusive_group(required=True)
+    source.add_argument("--kit", help="demo kit id")
+    source.add_argument("--file", help="pasted listings file, or - for stdin")
+    source.add_argument(
+        "--listing",
+        action="append",
+        help="one whole listing, never split; repeat to add another",
+    )
+    evaluate_command.add_argument("--json", action="store_true", help="print the engine report as JSON")
+    evaluate_command.add_argument(
+        "--parser",
+        dest="parser_name",
+        default="rules",
+        help="listing parser (rules only)",
+    )
+
+    parse_command = commands.add_parser("parse", help="parse pasted listings and print JSON")
+    parse_command.add_argument("--file", required=True, help="pasted listings file, or - for stdin")
+    parse_command.add_argument(
+        "--parser",
+        dest="parser_name",
+        default="rules",
+        help="listing parser (rules only)",
+    )
+    return parser
+
+
+def _reject_parser(args: argparse.Namespace) -> bool:
+    chosen = getattr(args, "parser_name", "rules")
+    if chosen == "rules":
+        return False
+    print("error: --parser accepts rules only", file=sys.stderr)
+    return True
+
+
+def _parse_command(store: Store, args: argparse.Namespace) -> int:
+    blocks = _blocks_from_file(args.file)
+    if blocks is None:
+        return 2
+    _dump(_parse_blocks(store, blocks))
+    return 0
+
+
+def _evaluate_command(store: Store, args: argparse.Namespace) -> int:
+    if args.kit is not None:
+        try:
+            kit = kit_from_store(store, args.kit)
+        except KeyError:
+            print(f"unknown kit: {args.kit}", file=sys.stderr)
+            return 4
+    else:
+        if args.file is not None:
+            blocks = _blocks_from_file(args.file)
+            if blocks is None:
+                return 2
+        else:
+            blocks = _blocks_from_listings(args.listing)
+        kit = kit_from_parsed(_parse_blocks(store, blocks))
+    report = evaluate(store, kit)
+    if args.json:
+        _dump(report)
+    else:
+        print(_render_text_report(report))
+    return 0
+
+
+def _run(store: Store, args: argparse.Namespace) -> int:
+    if args.command == "stats":
+        payload = store.stats()
+        payload["store"] = store.path
+        payload["fingerprint"] = store.fingerprint()
+        _dump(payload)
+        return 0
+    if args.command == "query":
+        params = _params(args.param)
+        if params is None:
+            return 2
+        _dump(store.envelope(args.cypher, params))
+        return 0
+    if args.command == "kits":
+        _dump(store.run(LIST_KITS))
+        return 0
+    if args.command == "parse":
+        return _parse_command(store, args)
+    if args.command == "evaluate":
+        return _evaluate_command(store, args)
+    print(f"error: unknown command {args.command}", file=sys.stderr)
+    return 2
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Run a kitwise command. Return a process exit code."""
+    args = _parser().parse_args(argv)
+    if _reject_parser(args):
+        return 2
     try:
         store = Store()
     except FileNotFoundError as exc:
         print(exc, file=sys.stderr)
         return 3
     try:
-        if args.command == "stats":
-            payload = store.stats()
-            payload["store"] = store.path
-            payload["fingerprint"] = store.fingerprint()
-            _dump(payload)
-        else:
-            params = _params(args.param)
-            if params is None:
-                return 2
-            _dump(store.envelope(args.cypher, params))
+        return _run(store, args)
     except Exception as exc:
         print(exc, file=sys.stderr)
         return 1
     finally:
         store.close()
-    return 0
