@@ -1,0 +1,506 @@
+from __future__ import annotations
+
+import re
+from typing import Any
+
+from kitwise.queries import ALIAS_VOCABULARY, BRAND_KEYWORDS
+
+CLAUSE_SPLIT_RE = re.compile(r"[\n,;!?()]|(?<!\d)\.(?!\d)|\s-\s")
+PRICE_RE = re.compile(
+    r"\$\s?(?P<k>\d+(?:\.\d+)?)\s?k\b"
+    r"|\$\s?(?P<d>\d{1,3}(?:,\d{3})+|\d+)(?:\.(?P<dc>\d{1,2}))?"
+    r"|(?P<u>\d{1,3}(?:,\d{3})+|\d+)(?:\.(?P<uc>\d{1,2}))?\s?(?:usd|dollars)\b",
+    re.IGNORECASE,
+)
+GENERATION_SUFFIX_RE = re.compile(
+    r"^\s*(?:(?:mark|mk)\.?\s*(?:ii|iii|iv|v|2|3|4|5)|ii|iii|iv|m[2-5])(?![a-z0-9])"
+)
+LENS_LIKE_RE = re.compile(
+    r"(?<![a-z0-9.])\d{1,3}(?:-\d{1,3})?mm(?![a-z0-9])|(?<![a-z0-9.])\d{2,3}-\d{2,3}(?![a-z0-9])"
+)
+GENERIC_KEYWORD_RES = (
+    ("battery", re.compile(r"(?<![a-z0-9])(?:batter(?:y|ies)|batts?)(?![a-z0-9])")),
+    ("charger", re.compile(r"(?<![a-z0-9])(?:chargers?|chrgr|chgr)(?![a-z0-9])")),
+    ("memory_card", re.compile(r"(?<![a-z0-9])(?:memory cards?|\d+\s?gb cards?)(?![a-z0-9])")),
+    ("adapter", re.compile(r"(?<![a-z0-9])adapters?(?![a-z0-9])")),
+)
+NEGATION_TOKENS = frozenset({"no", "without", "w/o", "missing", "minus"})
+EXCLUDES_LENS_RE = re.compile(
+    r"(?<![a-z0-9])(?:body only|no lens|no lenses|without lens|without a lens)(?![a-z0-9])"
+)
+BODY_WORD_RE = re.compile(r"(?<![a-z0-9])(?:body|camera)(?![a-z0-9])")
+LENS_WORD_RE = re.compile(r"(?<![a-z0-9])lens(?![a-z0-9])")
+ACCESSORY_KINDS = ("battery", "charger", "memory_card")
+LLM_KINDS = ("body", "lens", "adapter", "battery", "charger", "memory_card", "other")
+SUGGEST_STOPWORDS = frozenset({
+    "a", "an", "the", "and", "with", "w/", "for", "kit", "lens", "body", "camera", "only", "new", "used",
+    "mint", "mount", "adapter", "battery", "batteries", "charger", "card", "also", "have", "if", "you",
+    "want", "it", "is", "in", "of",
+})
+SUGGEST_LIMIT = 3
+
+
+def normalize(text: str) -> str:
+    """Return the catalog form of ``text``."""
+    normalized = text.replace("\u03b1", "a").replace("\u0391", "a").lower()
+    normalized = re.sub(r"\bf/\s*(?=\d)", "f", normalized)
+    normalized = re.sub(r"(\d)\s+mm\b", r"\1mm", normalized)
+    normalized = re.sub(r"[^a-z0-9./+\-]+", " ", normalized)
+    return re.sub(r"\s+", " ", normalized).strip()
+
+
+def suggestion_tokens(text: str) -> list[str]:
+    """Return ordered tokens used for "Did you mean …?" matching."""
+    seen: set[str] = set()
+    tokens: list[str] = []
+    for token in normalize(text).split(" "):
+        if len(token) > 2 and token.endswith("mm"):
+            token = token[:-2]
+        if len(token) < 2 or token in SUGGEST_STOPWORDS or token in seen:
+            continue
+        seen.add(token)
+        tokens.append(token)
+    return tokens
+
+
+def parse_price(raw_text: str) -> float | None:
+    """Return the last price in ``raw_text``, or None when there is none."""
+    found = list(PRICE_RE.finditer(raw_text))
+    if not found:
+        return None
+    match = found[-1]
+    thousands = match.group("k")
+    if thousands is not None:
+        return round(float(thousands) * 1000, 2)
+    whole = match.group("d")
+    fraction = match.group("dc")
+    if whole is None:
+        whole = match.group("u")
+        fraction = match.group("uc")
+    digits = whole.replace(",", "")
+    if fraction is None:
+        return float(digits)
+    return float(digits + "." + fraction)
+
+
+def _phrase_pattern(phrase: str) -> re.Pattern[str]:
+    return re.compile("(?<![a-z0-9])" + re.escape(phrase) + "(?![a-z0-9])")
+
+
+class AliasEntry:
+    """One vocabulary alias, already ordered longest-first by the query."""
+
+    def __init__(
+        self,
+        alias: str,
+        product_ids: list[str],
+        kinds: list[str],
+        generic: bool,
+        tokens: set[str],
+        pattern: re.Pattern[str],
+        mount_patterns: list[list[re.Pattern[str]]],
+    ) -> None:
+        self.alias = alias
+        self.product_ids = product_ids
+        self.kinds = kinds
+        self.generic = generic
+        self.tokens = tokens
+        self.pattern = pattern
+        self.mount_patterns = mount_patterns
+
+    @property
+    def kind(self) -> str | None:
+        if len(self.kinds) == 1:
+            return self.kinds[0]
+        return None
+
+
+class Vocabulary:
+    """Alias and brand phrases loaded from the graph."""
+
+    def __init__(self, aliases: list[AliasEntry], brand_keywords: list[tuple[str, str, re.Pattern[str]]]) -> None:
+        self.aliases = aliases
+        self.brand_keywords = brand_keywords
+
+    @classmethod
+    def from_store(cls, store: Any) -> Vocabulary:
+        """Load ``ALIAS_VOCABULARY`` and ``BRAND_KEYWORDS`` from ``store``."""
+        aliases: list[AliasEntry] = []
+        for row in store.run(ALIAS_VOCABULARY):
+            product_ids = [str(product_id) for product_id in row["product_ids"]]
+            mount_keywords = [list(words or []) for words in (row["mount_keywords"] or [])]
+            paired = sorted(zip(product_ids, mount_keywords), key=lambda item: item[0])
+            if paired:
+                product_ids = [product_id for product_id, _words in paired]
+                mount_keywords = [words for _product_id, words in paired]
+            alias = str(row["alias"])
+            aliases.append(
+                AliasEntry(
+                    alias=alias,
+                    product_ids=product_ids,
+                    kinds=[str(kind) for kind in row["kinds"]],
+                    generic=bool(row["generic"]),
+                    tokens=set(suggestion_tokens(alias)),
+                    pattern=_phrase_pattern(alias),
+                    mount_patterns=[
+                        [_phrase_pattern(word) for word in words if word]
+                        for words in mount_keywords
+                    ],
+                )
+            )
+        brands: list[tuple[str, str, re.Pattern[str]]] = []
+        for row in store.run(BRAND_KEYWORDS):
+            keyword = str(row["keyword"])
+            if keyword:
+                brands.append((keyword, str(row["brand_id"]), _phrase_pattern(keyword)))
+        return cls(aliases, brands)
+
+    def suggest(self, text: str, kind_hint: str | None) -> list[str]:
+        """Return up to ``SUGGEST_LIMIT`` product ids for an unresolved mention."""
+        mention = set(suggestion_tokens(text))
+        scores: dict[str, int] = {}
+        for row in self.aliases:
+            if row.generic:
+                continue
+            if kind_hint is not None and kind_hint not in row.kinds:
+                continue
+            hits = mention & row.tokens
+            if not any(any(character.isdigit() for character in hit) for hit in hits):
+                continue
+            score = len(hits)
+            for product_id in row.product_ids:
+                if score > scores.get(product_id, 0):
+                    scores[product_id] = score
+        ranked = sorted(scores, key=lambda product_id: (-scores[product_id], product_id))
+        return ranked[:SUGGEST_LIMIT]
+
+
+def _clauses(raw_text: str) -> list[str]:
+    clauses: list[str] = []
+    for part in CLAUSE_SPLIT_RE.split(raw_text):
+        clause = normalize(part)
+        if clause:
+            clauses.append(clause)
+    return clauses
+
+
+def _title(raw_text: str) -> str:
+    for line in raw_text.splitlines():
+        stripped = line.strip()
+        if stripped:
+            return stripped[:80]
+    return ""
+
+
+def _token_spans(clause: str) -> list[tuple[str, int, int]]:
+    return [(match.group(0), match.start(), match.end()) for match in re.finditer(r"\S+", clause)]
+
+
+def _overlaps(span: tuple[int, int], spans: list[tuple[int, int]]) -> bool:
+    start, end = span
+    for other_start, other_end in spans:
+        if start < other_end and other_start < end:
+            return True
+    return False
+
+
+def _add_unique(items: list[str], value: str) -> None:
+    if value not in items:
+        items.append(value)
+
+
+def _context(
+    tokens: list[tuple[str, int, int]],
+    span: tuple[int, int],
+    matched: str,
+    before: int,
+    after: int,
+) -> str:
+    start, end = span
+    previous = [token for token, token_start, token_end in tokens if token_end <= start]
+    following = [token for token, token_start, token_end in tokens if token_start >= end]
+    parts: list[str] = []
+    if before and previous:
+        parts.append(previous[-1])
+    parts.append(matched)
+    if after:
+        parts.extend(following[:after])
+    return " ".join(parts)
+
+
+def _negated(tokens: list[tuple[str, int, int]], span: tuple[int, int]) -> bool:
+    start, end = span
+    previous = [token for token, _token_start, token_end in tokens if token_end <= start][-3:]
+    if any(token in NEGATION_TOKENS for token in previous):
+        return True
+    following = [token for token, token_start, _token_end in tokens if token_start >= end]
+    if following and following[0] == "missing":
+        return True
+    return len(following) >= 2 and following[0] == "not" and following[1] == "included"
+
+
+def _collect(
+    rows: list[AliasEntry],
+    clause: str,
+    spans: list[tuple[int, int]],
+) -> list[tuple[int, int, AliasEntry]]:
+    found: list[tuple[int, int, AliasEntry]] = []
+    for row in rows:
+        for match in row.pattern.finditer(clause):
+            span = (match.start(), match.end())
+            if _overlaps(span, spans):
+                continue
+            spans.append(span)
+            found.append((span[0], span[1], row))
+    found.sort(key=lambda item: (item[0], item[1]))
+    return found
+
+
+def _note_offer(
+    row: AliasEntry,
+    kind: str | None,
+    nongeneric_kinds: set[str],
+    unambiguous_kinds: set[str],
+) -> None:
+    if kind is None:
+        return
+    unambiguous_kinds.add(kind)
+    if not row.generic:
+        nongeneric_kinds.add(kind)
+
+
+def _apply_matches(
+    matches: list[tuple[int, int, AliasEntry]],
+    clause: str,
+    offers: list[dict],
+    unresolved: list[dict],
+    nongeneric_kinds: set[str],
+    unambiguous_kinds: set[str],
+) -> None:
+    for start, end, row in matches:
+        kind = row.kind
+        suffix = GENERATION_SUFFIX_RE.match(clause[end:])
+        if suffix:
+            unresolved.append({
+                "text": (row.alias + suffix.group(0)).strip(),
+                "kind_hint": kind,
+                "reason": "unknown_variant",
+                "candidates": [],
+            })
+            continue
+        if len(row.product_ids) > 1:
+            kept = [
+                product_id
+                for product_id, patterns in zip(row.product_ids, row.mount_patterns)
+                if any(pattern.search(clause) for pattern in patterns)
+            ]
+            if len(kept) == 1:
+                offers.append({"product_id": kept[0], "kind": kind})
+                _note_offer(row, kind, nongeneric_kinds, unambiguous_kinds)
+            else:
+                unresolved.append({
+                    "text": row.alias,
+                    "kind_hint": kind,
+                    "reason": "ambiguous",
+                    "candidates": list(row.product_ids),
+                })
+            continue
+        offers.append({"product_id": row.product_ids[0], "kind": kind})
+        _note_offer(row, kind, nongeneric_kinds, unambiguous_kinds)
+
+
+def _generic_keywords(
+    clause: str,
+    spans: list[tuple[int, int]],
+    unambiguous_kinds: set[str],
+    hits: list[dict],
+    tokens: list[tuple[str, int, int]],
+) -> None:
+    for kind, pattern in GENERIC_KEYWORD_RES:
+        if kind in unambiguous_kinds:
+            continue
+        for match in pattern.finditer(clause):
+            span = (match.start(), match.end())
+            if _overlaps(span, spans):
+                continue
+            hits.append({
+                "kind": kind,
+                "negated": _negated(tokens, span),
+                "text": _context(tokens, span, match.group(0), before=1, after=0),
+            })
+            spans.append(span)
+
+
+def _unknown_lenses(
+    clause: str,
+    spans: list[tuple[int, int]],
+    unresolved: list[dict],
+    tokens: list[tuple[str, int, int]],
+) -> bool:
+    found = False
+    for match in LENS_LIKE_RE.finditer(clause):
+        found = True
+        span = (match.start(), match.end())
+        if _overlaps(span, spans):
+            continue
+        unresolved.append({
+            "text": _context(tokens, span, match.group(0), before=1, after=2),
+            "kind_hint": "lens",
+            "reason": "no_match",
+            "candidates": [],
+        })
+        spans.append(span)
+    return found
+
+
+def _brand_rule(clause: str, vocab: Vocabulary, unresolved: list[dict]) -> None:
+    if not any(pattern.search(clause) for _keyword, _brand_id, pattern in vocab.brand_keywords):
+        return
+    if BODY_WORD_RE.search(clause):
+        kind_hint = "body"
+    elif LENS_WORD_RE.search(clause):
+        kind_hint = "lens"
+    else:
+        return
+    unresolved.append({
+        "text": clause[:80],
+        "kind_hint": kind_hint,
+        "reason": "no_match",
+        "candidates": [],
+    })
+
+
+def _finalize(
+    listing_id: str,
+    title: str,
+    raw_text: str,
+    price: float | None,
+    offers: list[dict],
+    unresolved: list[dict],
+    generic_hits: list[dict],
+    excluded: list[str],
+    vocab: Vocabulary,
+) -> dict:
+    deduped: list[dict] = []
+    seen_products: set[str] = set()
+    for offer in offers:
+        if offer["product_id"] in seen_products:
+            continue
+        seen_products.add(offer["product_id"])
+        deduped.append(offer)
+    body_ids = [offer["product_id"] for offer in deduped if offer["kind"] == "body"]
+    includes: list[str] = []
+    has_adapter = any(offer["kind"] == "adapter" for offer in deduped)
+    for hit in generic_hits:
+        kind = hit["kind"]
+        if hit["negated"]:
+            _add_unique(excluded, kind)
+            continue
+        if kind in ACCESSORY_KINDS and len(body_ids) == 1:
+            _add_unique(includes, kind)
+            continue
+        if kind == "adapter":
+            if has_adapter:
+                continue
+            unresolved.append({
+                "text": hit["text"],
+                "kind_hint": "adapter",
+                "reason": "no_match",
+                "candidates": [],
+            })
+            continue
+        unresolved.append({
+            "text": hit["text"],
+            "kind_hint": kind,
+            "reason": "generic_without_body",
+            "candidates": [],
+        })
+    final_offers = []
+    for position, offer in enumerate(deduped):
+        offer_includes = (
+            list(includes)
+            if len(body_ids) == 1 and offer["product_id"] == body_ids[0]
+            else []
+        )
+        final_offers.append({
+            "product_id": offer["product_id"],
+            "position": position,
+            "includes": offer_includes,
+        })
+    kept: list[dict] = []
+    seen_mentions: set[tuple[str, str | None, str]] = set()
+    for item in unresolved:
+        key = (item["text"], item["kind_hint"], item["reason"])
+        if key in seen_mentions:
+            continue
+        seen_mentions.add(key)
+        kept.append(item)
+    final_unresolved = []
+    for number, item in enumerate(kept, start=1):
+        reason = item["reason"]
+        if reason in ("no_match", "unknown_variant"):
+            suggestions = vocab.suggest(item["text"], item["kind_hint"])
+        else:
+            suggestions = []
+        final_unresolved.append({
+            "id": listing_id + "-U" + str(number),
+            "text": item["text"],
+            "kind_hint": item["kind_hint"],
+            "reason": reason,
+            "candidates": sorted(item["candidates"]),
+            "suggestions": suggestions,
+        })
+    return {
+        "id": listing_id,
+        "title": title,
+        "raw_text": raw_text,
+        "price_usd": price,
+        "parser": "rules",
+        "excluded": excluded,
+        "offers": final_offers,
+        "unresolved": final_unresolved,
+    }
+
+
+def parse_listing(listing_id: str, raw_text: str, vocab: Vocabulary) -> dict:
+    """Parse one listing into offers, exclusions and unresolved mentions."""
+    offers: list[dict] = []
+    unresolved: list[dict] = []
+    generic_hits: list[dict] = []
+    excluded: list[str] = []
+    for clause in _clauses(raw_text):
+        spans: list[tuple[int, int]] = []
+        nongeneric_kinds: set[str] = set()
+        unambiguous_kinds: set[str] = set()
+        tokens = _token_spans(clause)
+        specific = [row for row in vocab.aliases if not row.generic]
+        specific_matches = _collect(specific, clause, spans)
+        _apply_matches(
+            specific_matches, clause, offers, unresolved, nongeneric_kinds, unambiguous_kinds
+        )
+        generic_rows = [
+            row
+            for row in vocab.aliases
+            if row.generic and not any(kind in nongeneric_kinds for kind in row.kinds)
+        ]
+        generic_matches = _collect(generic_rows, clause, spans)
+        _apply_matches(
+            generic_matches, clause, offers, unresolved, nongeneric_kinds, unambiguous_kinds
+        )
+        _generic_keywords(clause, spans, unambiguous_kinds, generic_hits, tokens)
+        if EXCLUDES_LENS_RE.search(clause):
+            _add_unique(excluded, "lens")
+        had_lens = _unknown_lenses(clause, spans, unresolved, tokens)
+        if not specific_matches and not generic_matches and not had_lens:
+            _brand_rule(clause, vocab, unresolved)
+    return _finalize(
+        listing_id,
+        _title(raw_text),
+        raw_text,
+        parse_price(raw_text),
+        offers,
+        unresolved,
+        generic_hits,
+        excluded,
+        vocab,
+    )
