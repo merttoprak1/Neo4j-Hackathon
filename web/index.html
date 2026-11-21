@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KITWISE</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header>
+    <h1>KITWISE</h1>
+    <p class="tagline">Will these used camera parts work together? Answers from a graph, not a guess.</p>
+    <p id="store-badge" class="store-badge">Reading the local store…</p>
+  </header>
+  <main>
+    <section class="panel" aria-label="Listings">
+      <div class="tablist" role="tablist" aria-label="Listing source">
+        <button type="button" role="tab" id="tab-kits" aria-selected="true" aria-controls="panel-kits" tabindex="0">Demo kits</button>
+        <button type="button" role="tab" id="tab-paste" aria-selected="false" aria-controls="panel-paste" tabindex="-1">Paste listings</button>
+      </div>
+      <div id="panel-kits" role="tabpanel" aria-labelledby="tab-kits">
+        <div id="kit-list" class="kit-list"></div>
+      </div>
+      <div id="panel-paste" role="tabpanel" aria-labelledby="tab-paste" hidden>
+        <label for="listings-input">Paste listings</label>
+        <textarea id="listings-input" rows="6" placeholder="Paste a listing here — the whole thing, as it is. Paste the next one when you're ready."></textarea>
+        <p class="helper">Title, description, price: copy everything. Messy is fine.</p>
+        <p id="link-only" class="link-only" role="alert" hidden>Paste the listing's text (title and description), not its link — KITWISE works offline.</p>
+        <div id="listing-cards"></div>
+        <div class="actions">
+          <button type="button" id="add-listing" data-lock="1">Add listing</button>
+          <button type="button" id="check-kit" class="primary" data-lock="1">Check kit</button>
+          <button type="button" id="clear-all" data-lock="1">Clear all</button>
+          <button type="button" id="load-example" data-lock="1">Load example</button>
+        </div>
+        <div class="stack parser-field">
+          <label for="parser-select">Parser</label>
+          <select id="parser-select" data-lock="1"></select>
+          <p id="privacy-note" class="privacy" hidden></p>
+        </div>
+      </div>
+    </section>
+    <section class="panel results" id="results">
+      <p id="empty-state">Pick a demo kit or paste listings.</p>
+      <div id="loading" hidden>
+        <p class="visually-hidden">Checking the kit.</p>
+        <div class="skeleton" aria-hidden="true">
+          <div class="skeleton-bar wide"></div>
+          <div class="skeleton-bar mid"></div>
+          <div class="skeleton-bar short"></div>
+          <div class="skeleton-bar wide"></div>
+        </div>
+      </div>
+      <p id="error-alert" class="error-alert" role="alert" hidden></p>
+      <div id="report" hidden>
+        <article id="verdict" class="verdict-card"></article>
+        <div id="bodies"></div>
+        <section id="graph-view" aria-labelledby="graph-heading">
+          <h2 id="graph-heading">Graph</h2>
+          <p id="graph-count" class="section-note"></p>
+          <p id="graph-empty" hidden>Nothing to draw yet.</p>
+          <svg id="graph-svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Kit graph" width="100%"></svg>
+          <p id="graph-detail" aria-live="polite"></p>
+          <button type="button" id="show-whole-kit">Show whole kit</button>
+          <ul id="graph-edge-list" class="visually-hidden"></ul>
+          <ul class="legend">
+            <li><span class="swatch swatch-body" aria-hidden="true"></span>Body</li>
+            <li><span class="swatch swatch-lens" aria-hidden="true"></span>Lens</li>
+            <li><span class="swatch swatch-adapter" aria-hidden="true"></span>Adapter</li>
+            <li><span class="swatch swatch-mount" aria-hidden="true"></span>Mount</li>
+            <li><span class="swatch swatch-sensor" aria-hidden="true"></span>Sensor format</li>
+            <li><span class="swatch swatch-battery-standard" aria-hidden="true"></span>Battery standard</li>
+            <li><span class="swatch swatch-card" aria-hidden="true"></span>Card format</li>
+            <li><span class="swatch swatch-battery" aria-hidden="true"></span>Battery</li>
+            <li><span class="swatch swatch-charger" aria-hidden="true"></span>Charger</li>
+            <li><span class="swatch swatch-memory" aria-hidden="true"></span>Memory card</li>
+            <li><span class="swatch swatch-speed" aria-hidden="true"></span>Speed class</li>
+            <li><span class="role-sample" aria-hidden="true"></span>In kit</li>
+            <li><span class="role-sample fix" aria-hidden="true"></span>To buy</li>
+            <li><span class="role-sample reference" aria-hidden="true"></span>Reference</li>
+          </ul>
+        </section>
+        <section id="fixes" hidden></section>
+        <section id="wont-work" hidden></section>
+        <section id="ask-seller" hidden></section>
+        <section id="suggestions" hidden></section>
+        <details id="what-read">
+          <summary>What KITWISE read</summary>
+          <div id="what-read-body"></div>
+        </details>
+        <section id="explore" aria-labelledby="explore-heading">
+          <h2 id="explore-heading">Explore it in Relate</h2>
+          <h3>Phase 1 count</h3>
+          <div class="command">
+            <pre id="cmd-count">relate --database ./data/kitwise.rl --read-only --mode envelope "CALL () { MATCH (n) RETURN count(n) AS nodes } CALL () { MATCH ()-[r]-&gt;() RETURN count(r) AS relationships } RETURN nodes, relationships"</pre>
+            <button type="button" data-copy-target="cmd-count">Copy</button>
+          </div>
+          <h3>Phase 3 adapter path</h3>
+          <div class="command">
+            <pre id="cmd-adapter">relate --database ./data/kitwise.rl --read-only --mode envelope --param 'body="canon-eos-r6"' --param 'lens="canon-ef-50-f18-stm"' 'MATCH p = (b:Body {id: $body})-[:HAS_MOUNT]->(:Mount)<-[:FITS_BODY_MOUNT]-(a:Adapter)-[:ACCEPTS_LENS_MOUNT]->(:Mount)<-[:HAS_MOUNT]-(l:Lens {id: $lens}) RETURN a.name AS adapter, a.used_price_usd AS price_usd, size(relationships(p)) AS hops ORDER BY price_usd, adapter'</pre>
+            <button type="button" data-copy-target="cmd-adapter">Copy</button>
+          </div>
+          <h3>Relate MCP</h3>
+          <div class="command">
+            <pre id="cmd-mcp">relate serve --database ./data/kitwise.rl --read-only --mcp stdio</pre>
+            <button type="button" data-copy-target="cmd-mcp">Copy</button>
+          </div>
+          <h3>Open in Neo4j Browser</h3>
+          <p class="section-note">Local only. Connect to bolt://localhost:7687 as relate / kitwise-demo, then paste query 2 or query 3.</p>
+          <div class="command">
+            <pre id="cmd-bolt">bash scripts/serve_bolt.sh</pre>
+            <button type="button" data-copy-target="cmd-bolt">Copy</button>
+          </div>
+          <div class="command">
+            <pre id="cmd-bolt-login">bolt://localhost:7687
+relate / kitwise-demo</pre>
+            <button type="button" data-copy-target="cmd-bolt-login">Copy</button>
+          </div>
+          <h3>Query 2</h3>
+          <div class="command">
+            <pre id="cmd-q2">MATCH p = (:Body {id: 'canon-eos-r6'})-[:HAS_MOUNT]-&gt;(:Mount)&lt;-[:FITS_BODY_MOUNT]-(:Adapter)-[:ACCEPTS_LENS_MOUNT]-&gt;(:Mount)&lt;-[:HAS_MOUNT]-(:Lens {id: 'canon-ef-50-f18-stm'}) RETURN p;</pre>
+            <button type="button" data-copy-target="cmd-q2">Copy</button>
+          </div>
+          <h3>Query 3</h3>
+          <div class="command">
+            <pre id="cmd-q3">MATCH p = (:Mount)&lt;-[:ACCEPTS_LENS_MOUNT]-(:Adapter)-[:FITS_BODY_MOUNT]-&gt;(:Mount) RETURN p;</pre>
+            <button type="button" data-copy-target="cmd-q3">Copy</button>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <p>Prices are illustrative estimates. Camera facts are curated for this demo; verify before buying.</p>
+  </footer>
+  <script src="/static/graph.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
