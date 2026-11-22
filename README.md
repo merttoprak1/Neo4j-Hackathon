@@ -177,7 +177,7 @@ Checked in this order:
 
 ## Optional LLM parsing
 
-The default parser is offline rules. Anthropic and OpenAI are opt-in extractors. They return mention JSON only. Alias resolution and Cypher still decide. A missing key, a timeout, bad JSON, or a schema error falls back to the rules parser, and the listing records that fallback.
+The default parser is offline rules. Anthropic, OpenAI, and a local Ollama server are opt-in extractors. They return mention JSON only. Alias resolution and Cypher still decide. A missing key, a missing Ollama model, a non-loopback Ollama URL, a timeout, bad JSON, or a schema error falls back to the rules parser, and the listing records that fallback.
 
 | Variable | Role |
 | --- | --- |
@@ -186,12 +186,15 @@ The default parser is offline rules. Anthropic and OpenAI are opt-in extractors.
 | `KITWISE_ANTHROPIC_MODEL` | optional; default `claude-opus-5-5` |
 | `OPENAI_API_KEY` | required for OpenAI |
 | `KITWISE_OPENAI_MODEL` | required for OpenAI; there is no default |
+| `KITWISE_OLLAMA_MODEL` | required for Ollama; there is no default model |
+| `KITWISE_OLLAMA_URL` | optional origin; default `http://127.0.0.1:11434`. Only `http` or `https` on `localhost`, `127.0.0.1`, or `::1` |
 
 ```bash
 python -m kitwise evaluate --file examples/listings.txt --parser anthropic
+python -m kitwise evaluate --file examples/listings.txt --parser ollama
 ```
 
-With no `ANTHROPIC_API_KEY`, that command still returns a rules verdict. Do not set a provider for the offline demo.
+With no `ANTHROPIC_API_KEY`, the Anthropic command still returns a rules verdict. With no `KITWISE_OLLAMA_MODEL`, `--parser ollama` does the same and does not contact the network. Ollama listing text stays on this machine. Do not set a provider for the offline demo.
 
 ## Tests
 

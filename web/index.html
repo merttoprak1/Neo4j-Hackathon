@@ -154,7 +154,7 @@
             <article class="feature"><span class="tile-icon"><svg class="icon"><use href="#i-cart"></use></svg></span><h3>The cheapest fix</h3><p>When a part is missing, the lowest-priced catalog item that closes the gap.</p></article>
             <article class="feature"><span class="tile-icon"><svg class="icon"><use href="#i-message"></use></svg></span><h3>Questions for the seller</h3><p>When a listing is vague, you get the exact question to ask instead of a guess.</p></article>
             <article class="feature"><span class="tile-icon"><svg class="icon"><use href="#i-route"></use></svg></span><h3>Proof for every answer</h3><p>Each check opens into the graph path that decided it. Nothing is hidden.</p></article>
-            <article class="feature"><span class="tile-icon"><svg class="icon"><use href="#i-lock"></use></svg></span><h3>Private by default</h3><p>Everything runs on your computer. Listings stay local unless you turn on an AI reading mode.</p></article>
+            <article class="feature"><span class="tile-icon"><svg class="icon"><use href="#i-lock"></use></svg></span><h3>Private by default</h3><p>Everything runs on your computer. Listings stay local unless you choose a cloud AI reading mode (Anthropic or OpenAI).</p></article>
             <article class="feature"><span class="tile-icon"><svg class="icon"><use href="#i-help"></use></svg></span><h3>Honest about limits</h3><p>Anything that isn't exactly one known product stays UNKNOWN. No guesses, ever.</p></article>
           </div>
         </section>
@@ -497,7 +497,7 @@ relate / kitwise-demo</pre>
               <li><span class="tile-icon"><svg class="icon"><use href="#i-database"></use></svg></span><strong>Relate 1.2.0</strong><span>An embedded graph database: one file, queried with Cypher.</span></li>
               <li><span class="tile-icon"><svg class="icon"><use href="#i-terminal"></use></svg></span><strong>Python standard library</strong><span>A small local web server, with no frameworks.</span></li>
               <li><span class="tile-icon"><svg class="icon"><use href="#i-code"></use></svg></span><strong>Plain JavaScript and SVG</strong><span>No libraries and no CDNs, so it works offline.</span></li>
-              <li><span class="tile-icon"><svg class="icon"><use href="#i-sparkles"></use></svg></span><strong>Optional AI extraction</strong><span>Anthropic or OpenAI, off by default, used only to read text.</span></li>
+              <li><span class="tile-icon"><svg class="icon"><use href="#i-sparkles"></use></svg></span><strong>Optional AI extraction</strong><span>Anthropic, OpenAI or a local Ollama model, off by default, used only to read text.</span></li>
             </ul>
           </section>
 
@@ -512,7 +512,7 @@ relate / kitwise-demo</pre>
               <details><summary>Can I paste a link to a listing?<svg class="icon chev"><use href="#i-chevron"></use></svg></summary><p>No. KITWISE works offline and never visits marketplaces. Copy the listing's text (title, description and price) and paste that instead.</p></details>
               <details><summary>What if it doesn't recognize something?<svg class="icon chev"><use href="#i-chevron"></use></svg></summary><p>It says so. The item stays UNKNOWN, KITWISE suggests the closest catalog products, and it gives you the question to ask the seller.</p></details>
               <details><summary>Are the prices real?<svg class="icon chev"><use href="#i-chevron"></use></svg></summary><p>No. Prices are illustrative estimates for this demo, not live market data. Always check the actual price with the seller.</p></details>
-              <details><summary>Does it use AI?<svg class="icon chev"><use href="#i-chevron"></use></svg></summary><p>Not by default. The standard reading mode is an offline rules parser. You can switch to an Anthropic or OpenAI reading mode with your own API key, but even then the AI only extracts mentions. The graph makes every decision.</p></details>
+              <details><summary>Does it use AI?<svg class="icon chev"><use href="#i-chevron"></use></svg></summary><p>Not by default. The standard reading mode is an offline rules parser. You can switch to an Anthropic or OpenAI reading mode with your own API key, or to a model that runs on your own computer through Ollama, but even then the AI only extracts mentions. The graph makes every decision.</p></details>
               <details><summary>Is my data stored or shared?<svg class="icon chev"><use href="#i-chevron"></use></svg></summary><p>No. There's no account, no cookies and no analytics, and the page loads nothing from the internet. See <a href="#/legal">Disclaimer &amp; privacy</a> for details.</p></details>
               <details><summary>Can I trust the verdict for a purchase?<svg class="icon chev"><use href="#i-chevron"></use></svg></summary><p>Treat it as a well-informed second opinion. The catalog is curated for this demo and can be incomplete, so confirm with the seller or the manufacturer before you buy.</p></details>
             </div>
@@ -575,7 +575,7 @@ relate / kitwise-demo</pre>
             </section>
             <section id="legal-ai" class="legal-section">
               <h2><svg class="icon"><use href="#i-sparkles"></use></svg>AI reading modes</h2>
-              <p>The default reading mode is fully offline. If you choose the Anthropic or OpenAI reading mode (it needs your own API key), the text of your listings is sent to that provider to extract mentions, under that provider's terms. The page shows a notice whenever such a mode is on.</p>
+              <p>The default reading mode is fully offline. If you choose the Anthropic or OpenAI reading mode (it needs your own API key), the text of your listings is sent to that provider to extract mentions, under that provider's terms. The Ollama reading mode instead runs a model on your own computer (set <code>KITWISE_OLLAMA_MODEL</code>), so the listing text stays on this machine. The page shows a notice whenever an AI reading mode is on.</p>
             </section>
             <section id="legal-warranty" class="legal-section">
               <h2><svg class="icon"><use href="#i-scale"></use></svg>No warranty</h2>
