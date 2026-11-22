@@ -175,6 +175,31 @@ class CliTests(unittest.TestCase):
         self.assertTrue(rows)
         self.assertTrue(all(row["parser"].startswith("rules (fallback: openai unavailable)") for row in rows))
 
+    def test_ollama_without_a_model_matches_the_rules_verdict(self) -> None:
+        blank = {
+            "ANTHROPIC_API_KEY": "",
+            "OPENAI_API_KEY": "",
+            "KITWISE_ANTHROPIC_MODEL": "",
+            "KITWISE_OPENAI_MODEL": "",
+            "KITWISE_OLLAMA_MODEL": "",
+            "KITWISE_OLLAMA_URL": "",
+        }
+        rules = run_cli(["evaluate", "--file", "examples/listings.txt", "--parser", "rules", "--json"])
+        fallback = run_cli(
+            ["evaluate", "--file", "examples/listings.txt", "--parser", "ollama", "--json"],
+            blank,
+        )
+        self.assertEqual(rules.returncode, 0, rules.stderr)
+        self.assertEqual(fallback.returncode, 0, fallback.stderr)
+        rules_report = json.loads(rules.stdout)
+        fallback_report = json.loads(fallback.stdout)
+        self.assertEqual(fallback_report["verdict"], rules_report["verdict"])
+        self.assertEqual(len(fallback_report["listings"]), len(rules_report["listings"]))
+        for left, right in zip(rules_report["listings"], fallback_report["listings"]):
+            self.assertTrue(right["parser"].startswith("rules (fallback: ollama unavailable)"))
+            right["parser"] = left["parser"]
+        self.assertEqual(fallback_report, rules_report)
+
     def test_unknown_parser_is_a_usage_error(self) -> None:
         result = run_cli(["evaluate", "--file", "examples/listings.txt", "--parser", "llm"])
         self.assertEqual(result.returncode, 2)

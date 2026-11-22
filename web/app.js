@@ -13,7 +13,7 @@
     charging: "Charging",
     memory_card: "Memory card"
   };
-  var PARSER_LABELS = { rules: "Rules", anthropic: "Anthropic", openai: "OpenAI" };
+  var PARSER_LABELS = { rules: "Rules", anthropic: "Anthropic", openai: "OpenAI", ollama: "Ollama" };
   var LINK_ONLY_MESSAGE = "Paste the listing's text (title and description), not its link — KITWISE works offline.";
 
   var state = {
@@ -197,7 +197,10 @@
   function updatePrivacy() {
     var note = document.getElementById("privacy-note");
     var name = state.parser;
-    if (name === "anthropic" || name === "openai") {
+    if (name === "ollama") {
+      note.hidden = false;
+      note.textContent = "Listing text stays on this machine and is sent only to local Ollama.";
+    } else if (name === "anthropic" || name === "openai") {
       note.hidden = false;
       note.textContent = "Listing text will be sent to " + PARSER_LABELS[name] + ".";
     } else {

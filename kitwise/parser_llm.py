@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import os
 import urllib.request
+from urllib.parse import urlparse
 
 from kitwise.parser_rules import (
     ACCESSORY_KINDS,
@@ -41,19 +42,23 @@ _ANTHROPIC_URL = "https://api.anthropic.com/v1/messages"
 _OPENAI_URL = "https://api.openai.com/v1/chat/completions"
 _ANTHROPIC_VERSION = "2023-06-01"
 _DEFAULT_ANTHROPIC_MODEL = "claude-opus-5-5"
-_LLM_PROVIDERS = ("anthropic", "openai")
+_DEFAULT_OLLAMA_ORIGIN = "http://127.0.0.1:11434"
+_LOOPBACK_HOSTS = ("localhost", "127.0.0.1", "::1")
+_OLLAMA_URL_REASON = "KITWISE_OLLAMA_URL must be http or https on localhost"
+_LLM_PROVIDERS = ("anthropic", "openai", "ollama")
 
 
 def available_providers() -> dict:
-    """Return availability for ``rules``, ``anthropic``, and ``openai``.
+    """Return availability for ``rules``, ``anthropic``, ``openai``, and ``ollama``.
 
-    An unavailable provider's ``reason`` names the missing environment
-    variable. This function does not make a network call.
+    An unavailable provider's ``reason`` names the environment variable
+    that blocks it. This function does not make a network call.
     """
     return {
         "rules": {"available": True, "reason": "offline, deterministic"},
         "anthropic": _named("ANTHROPIC_API_KEY"),
         "openai": _openai(),
+        "ollama": _ollama(),
     }
 
 
@@ -88,7 +93,8 @@ def parse_listing_from_items(
     """Resolve model mentions through the catalog.
 
     Price always comes from ``PRICE_RE`` on ``raw_text``. ``parser_name`` is
-    stored as given, usually ``anthropic:<model>`` or ``openai:<model>``.
+    stored as given, usually ``anthropic:<model>``, ``openai:<model>``, or
+    ``ollama:<model>``.
     """
     offers: list[dict] = []
     unresolved: list[dict] = []
@@ -166,6 +172,41 @@ def _openai() -> dict:
     if not _present("KITWISE_OPENAI_MODEL"):
         return _missing("KITWISE_OPENAI_MODEL")
     return {"available": True, "reason": ""}
+
+
+def _ollama() -> dict:
+    # No default model: a hidden name would pretend a local server exists.
+    if not _present("KITWISE_OLLAMA_MODEL"):
+        return _missing("KITWISE_OLLAMA_MODEL")
+    if _ollama_chat_url() is None:
+        return {"available": False, "reason": _OLLAMA_URL_REASON}
+    return {"available": True, "reason": ""}
+
+
+def _ollama_chat_url() -> str | None:
+    """Return the loopback ``/api/chat`` URL, or None when it is not local."""
+    raw = os.environ.get("KITWISE_OLLAMA_URL", "").strip() or _DEFAULT_OLLAMA_ORIGIN
+    try:
+        parsed = urlparse(raw)
+        host = parsed.hostname
+        port = parsed.port
+    except ValueError:
+        # urlparse("http://[::1") raises. available_providers() must not.
+        return None
+    if parsed.scheme not in ("http", "https") or not isinstance(host, str):
+        return None
+    if host not in _LOOPBACK_HOSTS:
+        return None
+    if parsed.username is not None or parsed.password is not None:
+        return None
+    if parsed.params or parsed.query or parsed.fragment:
+        return None
+    if parsed.path not in ("", "/"):
+        return None
+    authority = "[" + host + "]" if host == "::1" else host
+    if port is not None:
+        authority = authority + ":" + str(port)
+    return parsed.scheme + "://" + authority + "/api/chat"
 
 
 def _provider_available(provider: str) -> bool:
@@ -320,6 +361,8 @@ def _model(provider: str) -> str:
     if provider == "anthropic":
         chosen = os.environ.get("KITWISE_ANTHROPIC_MODEL", "").strip()
         return chosen or _DEFAULT_ANTHROPIC_MODEL
+    if provider == "ollama":
+        return os.environ.get("KITWISE_OLLAMA_MODEL", "").strip()
     return os.environ.get("KITWISE_OPENAI_MODEL", "").strip()
 
 
@@ -338,6 +381,21 @@ def _complete(provider: str, raw_text: str) -> tuple[str, str]:
             "system": SYSTEM_PROMPT,
             "messages": [{"role": "user", "content": raw_text}],
         }
+        data = _post_json(url, headers, payload)
+    elif provider == "ollama":
+        url = _ollama_chat_url()
+        if url is None:
+            raise ValueError("ollama_url")
+        payload = {
+            "model": model,
+            "stream": False,
+            "format": "json",
+            "messages": [
+                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "user", "content": raw_text},
+            ],
+        }
+        data = _post_ollama(url, payload)
     else:
         url = _OPENAI_URL
         headers = {
@@ -352,8 +410,8 @@ def _complete(provider: str, raw_text: str) -> tuple[str, str]:
                 {"role": "user", "content": raw_text},
             ],
         }
-    answer = _answer(provider, _post_json(url, headers, payload))
-    return model, answer
+        data = _post_json(url, headers, payload)
+    return model, _answer(provider, data)
 
 
 def _post_json(url: str, headers: dict[str, str], payload: dict) -> dict:
@@ -371,10 +429,39 @@ def _post_json(url: str, headers: dict[str, str], payload: dict) -> dict:
     return data
 
 
+def _post_ollama(url: str, payload: dict) -> dict:
+    # ProxyHandler({}) ignores http_proxy. urlopen would send the listing away.
+    request = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"content-type": "application/json"},
+        method="POST",
+    )
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    with opener.open(request, timeout=_TIMEOUT_SECONDS) as response:
+        body = response.read()
+    data = json.loads(body.decode("utf-8"))
+    if not isinstance(data, dict):
+        raise ValueError("response")
+    return data
+
+
 def _answer(provider: str, payload: dict) -> str:
     if provider == "anthropic":
         return _anthropic_text(payload)
+    if provider == "ollama":
+        return _ollama_text(payload)
     return _openai_text(payload)
+
+
+def _ollama_text(payload: dict) -> str:
+    message = payload.get("message")
+    if not isinstance(message, dict):
+        raise ValueError("message")
+    text = message.get("content")
+    if not isinstance(text, str):
+        raise ValueError("content")
+    return text
 
 
 def _anthropic_text(payload: dict) -> str:

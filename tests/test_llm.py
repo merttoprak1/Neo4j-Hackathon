@@ -43,7 +43,10 @@ _BLANK_LLM = {
     "OPENAI_API_KEY": "",
     "KITWISE_ANTHROPIC_MODEL": "",
     "KITWISE_OPENAI_MODEL": "",
+    "KITWISE_OLLAMA_MODEL": "",
+    "KITWISE_OLLAMA_URL": "",
 }
+_OLLAMA_URL_REASON = "KITWISE_OLLAMA_URL must be http or https on localhost"
 
 
 class _Response:
@@ -343,3 +346,173 @@ class LlmTests(unittest.TestCase):
         self.assertEqual(left_out["offers"], [])
         self.assertEqual(left_out["unresolved"], [])
         self.assertEqual(left_out["excluded"], ["lens"])
+
+    def _ollama_env(self, **extra: str) -> dict[str, str]:
+        env = dict(_BLANK_LLM)
+        env.update(extra)
+        return env
+
+    def _parse_ollama_quietly(self, env: dict[str, str]) -> tuple[dict, dict]:
+        with mock.patch.dict(os.environ, env), mock.patch("urllib.request.urlopen") as urlopen, mock.patch(
+            "urllib.request.build_opener"
+        ) as build_opener:
+            info = available_providers()["ollama"]
+            parsed = parse_listing_llm("P1", _LISTING, self.vocab, "ollama")
+        urlopen.assert_not_called()
+        build_opener.assert_not_called()
+        return info, parsed
+
+    def _parse_ollama_stub(self, env: dict[str, str], payload: object) -> tuple[dict, list, list]:
+        calls: list[tuple[object, object]] = []
+        built: list[tuple[object, ...]] = []
+        real_build = urllib.request.build_opener
+
+        def build_opener(*args: object) -> object:
+            built.append(args)
+            return real_build(*args)
+
+        def open_stub(
+            opener: object,
+            request: object,
+            data: object = None,
+            timeout: object = None,
+        ) -> _Response:
+            del opener, data
+            calls.append((request, timeout))
+            if isinstance(payload, Exception):
+                raise payload
+            return _Response(payload)
+
+        with mock.patch.dict(os.environ, env), mock.patch(
+            "urllib.request.build_opener", build_opener
+        ), mock.patch("urllib.request.urlopen") as urlopen, mock.patch.object(
+            urllib.request.OpenerDirector, "open", open_stub
+        ):
+            parsed = parse_listing_llm("P1", _LISTING, self.vocab, "ollama")
+        urlopen.assert_not_called()
+        return parsed, calls, built
+
+    def _assert_empty_proxy(self, built: list) -> None:
+        self.assertEqual(len(built), 1)
+        self.assertEqual(len(built[0]), 1)
+        handler = built[0][0]
+        self.assertIsInstance(handler, urllib.request.ProxyHandler)
+        self.assertEqual(handler.proxies, {})
+
+    def test_ollama_without_a_model_makes_no_request(self) -> None:
+        info, parsed = self._parse_ollama_quietly(self._ollama_env())
+        self.assertEqual(info, {"available": False, "reason": "set KITWISE_OLLAMA_MODEL"})
+        self._fallback(parsed, "P1", _LISTING, "ollama unavailable")
+
+    def test_ollama_refuses_a_url_that_leaves_the_machine(self) -> None:
+        rejected = (
+            "http://example.com",
+            "http://[::1",
+            "http://127.0.0.1:99999",
+            "http://user@127.0.0.1:11434",
+            "http://127.0.0.1:11434/api/chat",
+            "http://127.0.0.1:11434?x=1",
+            "http://127.0.0.1:11434#frag",
+            "ftp://127.0.0.1:11434",
+            "http://10.0.0.1:11434",
+            "http://127.0.0.1:11434/;extra",
+        )
+        for url in rejected:
+            with self.subTest(url=url):
+                info, parsed = self._parse_ollama_quietly(
+                    self._ollama_env(KITWISE_OLLAMA_MODEL="llama-demo", KITWISE_OLLAMA_URL=url)
+                )
+                self.assertFalse(info["available"])
+                self.assertEqual(info["reason"], _OLLAMA_URL_REASON)
+                self.assertIn("KITWISE_OLLAMA_URL", info["reason"])
+                self.assertIn("localhost", info["reason"])
+                self._fallback(parsed, "P1", _LISTING, "ollama unavailable")
+
+    def test_ollama_success_posts_to_the_loopback_chat_api(self) -> None:
+        env = self._ollama_env(
+            KITWISE_OLLAMA_MODEL="llama-demo",
+            http_proxy="http://10.1.2.3:8888",
+            https_proxy="http://10.1.2.3:8888",
+        )
+        with mock.patch.dict(os.environ, env), mock.patch("urllib.request.urlopen") as urlopen:
+            info = available_providers()["ollama"]
+        urlopen.assert_not_called()
+        self.assertEqual(info, {"available": True, "reason": ""})
+
+        parsed, calls, built = self._parse_ollama_stub(
+            env,
+            {"message": {"content": json.dumps(_ITEMS)}},
+        )
+        self._assert_empty_proxy(built)
+        self.assertEqual(len(calls), 1)
+        request, timeout = calls[0]
+        self.assertIsInstance(request, urllib.request.Request)
+        self.assertEqual(timeout, 30)
+        self.assertEqual(request.full_url, "http://127.0.0.1:11434/api/chat")
+        self.assertEqual(request.get_method(), "POST")
+        headers = _headers(request)
+        self.assertNotIn("authorization", headers)
+        self.assertNotIn("x-api-key", headers)
+        self.assertEqual(headers["content-type"], "application/json")
+        body = json.loads(request.data.decode("utf-8"))
+        self.assertEqual(body["model"], "llama-demo")
+        self.assertIs(body["stream"], False)
+        self.assertEqual(body["format"], "json")
+        self.assertEqual(
+            body["messages"],
+            [
+                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "user", "content": _LISTING},
+            ],
+        )
+        expected = parse_listing("P1", _LISTING, self.vocab)
+        self.assertEqual(parsed["parser"], "ollama:llama-demo")
+        self.assertEqual(parsed["price_usd"], expected["price_usd"])
+        self.assertEqual(parsed["offers"], expected["offers"])
+        self.assertEqual(parsed["offers"][0]["product_id"], "canon-eos-r6")
+        self.assertEqual(parsed["excluded"], expected["excluded"])
+        self.assertEqual(parsed["unresolved"], expected["unresolved"])
+
+    def test_ollama_custom_loopback_origin(self) -> None:
+        cases = (
+            ("http://localhost:11435", "http://localhost:11435/api/chat"),
+            ("http://127.0.0.1:11434/", "http://127.0.0.1:11434/api/chat"),
+            ("https://[::1]:11434", "https://[::1]:11434/api/chat"),
+        )
+        payload = {"message": {"content": json.dumps({"items": []})}}
+        for origin, chat_url in cases:
+            with self.subTest(origin=origin):
+                parsed, calls, built = self._parse_ollama_stub(
+                    self._ollama_env(KITWISE_OLLAMA_MODEL="llama-demo", KITWISE_OLLAMA_URL=origin),
+                    payload,
+                )
+                self._assert_empty_proxy(built)
+                self.assertEqual(len(calls), 1)
+                request, _timeout = calls[0]
+                self.assertEqual(request.full_url, chat_url)
+                self.assertEqual(parsed["parser"], "ollama:llama-demo")
+
+    def test_ollama_bad_output_falls_back(self) -> None:
+        bad_kind = json.dumps({"items": [{"text": "tripod", "kind": "stand", "included": True}]})
+        cases = (
+            (socket.timeout("timed out"), "ollama failed: " + socket.timeout.__name__),
+            (
+                urllib.error.HTTPError(
+                    "http://127.0.0.1:11434/api/chat",
+                    503,
+                    "unavailable",
+                    http.client.HTTPMessage(),
+                    io.BytesIO(b"no"),
+                ),
+                "ollama failed: HTTPError",
+            ),
+            (b"not json", "ollama failed: JSONDecodeError"),
+            ({"message": {"content": "not json"}}, "ollama failed: JSONDecodeError"),
+            ({"message": {"content": bad_kind}}, "ollama failed: ValueError"),
+        )
+        env = self._ollama_env(KITWISE_OLLAMA_MODEL="llama-demo")
+        for payload, label in cases:
+            with self.subTest(label=label):
+                parsed, calls, _built = self._parse_ollama_stub(env, payload)
+                self.assertEqual(len(calls), 1)
+                self._fallback(parsed, "P1", _LISTING, label)
