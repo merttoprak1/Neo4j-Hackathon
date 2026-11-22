@@ -15,7 +15,21 @@ KITWISE answers from typed relationships. It checks, for each body, a lens (incl
 
 ## Setup and run
 
-Python 3.9 or newer. The only runtime dependency is `relate-db==1.2.0`.
+Python 3.9 or newer (64-bit on Windows). The only runtime dependency is `relate-db==1.2.0`.
+
+**Quickest way: one command.** From the project folder:
+
+| System | Run this, or double-click |
+| --- | --- |
+| macOS | `python3 start.py`, or double-click `start.command` |
+| Windows | `py start.py`, or double-click `start.bat` |
+| Linux | `python3 start.py` |
+
+The first run creates `.venv` and installs `requirements.txt`, which needs internet once. Every run starts KITWISE on http://127.0.0.1:8765 and opens your browser. Keep the window open while you use it; press Ctrl+C or close the window to stop. If KITWISE is already running, the launcher only opens the browser. If port 8765 is taken by something else, it picks the next free port. Options: `--port 8800`, `--no-browser`.
+
+On macOS, a `start.command` from a downloaded ZIP may be blocked the first time: right-click it, choose Open, then confirm.
+
+**Step by step**, if you prefer to do it yourself:
 
 ```bash
 python3 -m venv .venv
@@ -34,9 +48,9 @@ The relate CLI is optional. `python -m kitwise` and the tests do not need it. Ne
 
 ## Where the data lives
 
-`data/kitwise.rl`: the committed single-file Relate store (564 nodes, 815 relationships), built by `python scripts/build_graph.py --force` from `data/seed/catalog.json` and `data/seed/listings.json`.
+`data/kitwise.rl`: the committed single-file Relate store (1,204 nodes, 1,851 relationships), built by `python scripts/build_graph.py --force` from `data/seed/catalog.json` and `data/seed/listings.json`.
 
-The file is the catalog (105 products), 391 aliases, 14 demo listings, and 8 demo kits. Prices in the catalog are illustrative. Rebuilding changes the file bytes even when the content is the same. Compare `python -m kitwise stats` fingerprints, not a hash of the file. Do not commit a scratch store or `neo4j.env`.
+The file is the catalog (219 products), 914 aliases, 14 demo listings, and 8 demo kits. Prices in the catalog are illustrative. Rebuilding changes the file bytes even when the content is the same. Compare `python -m kitwise stats` fingerprints, not a hash of the file. Do not commit a scratch store or `neo4j.env`.
 
 ## Demo
 
@@ -57,7 +71,7 @@ A kit that is already complete:
 python -m kitwise evaluate --file examples/listings.txt
 ```
 
-That file evaluates to `READY`. In the browser, `python -m kitwise serve` opens on kit-b, which is NEEDS PARTS. Choose Paste listings, then Load example, to see this file's READY verdict and its graph path.
+That file evaluates to `READY`. In the browser, the site opens on its home page. Choose Check a kit to see kit-b, which is NEEDS PARTS, or choose Paste listings, then Try an example, to see this file's READY verdict and its graph path.
 
 ## See the graph
 
@@ -163,7 +177,7 @@ Checked in this order:
 
 ## Optional LLM parsing
 
-The default parser is offline rules. Anthropic and OpenAI are opt-in extractors. They return mention JSON only. Alias resolution and Cypher still decide. A missing key, a timeout, bad JSON, or a schema error falls back to the rules parser, and the listing records that fallback.
+The default parser is offline rules. Anthropic, OpenAI, and a local Ollama server are opt-in extractors. They return mention JSON only. Alias resolution and Cypher still decide. A missing key, a missing Ollama model, a non-loopback Ollama URL, a timeout, bad JSON, or a schema error falls back to the rules parser, and the listing records that fallback.
 
 | Variable | Role |
 | --- | --- |
@@ -172,12 +186,15 @@ The default parser is offline rules. Anthropic and OpenAI are opt-in extractors.
 | `KITWISE_ANTHROPIC_MODEL` | optional; default `claude-opus-5-5` |
 | `OPENAI_API_KEY` | required for OpenAI |
 | `KITWISE_OPENAI_MODEL` | required for OpenAI; there is no default |
+| `KITWISE_OLLAMA_MODEL` | required for Ollama; there is no default model |
+| `KITWISE_OLLAMA_URL` | optional origin; default `http://127.0.0.1:11434`. Only `http` or `https` on `localhost`, `127.0.0.1`, or `::1` |
 
 ```bash
 python -m kitwise evaluate --file examples/listings.txt --parser anthropic
+python -m kitwise evaluate --file examples/listings.txt --parser ollama
 ```
 
-With no `ANTHROPIC_API_KEY`, that command still returns a rules verdict. Do not set a provider for the offline demo.
+With no `ANTHROPIC_API_KEY`, the Anthropic command still returns a rules verdict. With no `KITWISE_OLLAMA_MODEL`, `--parser ollama` does the same and does not contact the network. Ollama listing text stays on this machine. Do not set a provider for the offline demo.
 
 ## Tests
 
@@ -197,10 +214,11 @@ bash scripts/smoke_fresh_clone.sh
 - Batteries are modeled per family (for example LP-E6 / LP-E6N / LP-E6NH), because the members fit the listed bodies. USB charging is recorded per body. Some bodies charge in camera only with the newest family member.
 - `used_price_usd` values are illustrative estimates for the demo, not market data.
 - Generic cards (`generic: true`) mean "a card of this format, model unknown". They have no speed rating, so a 4K body flags them `speed_unknown`.
-- The Canon EOS RP and EOS R10 have unknown USB charging on purpose. Charging stays UNKNOWN unless a charger is in the kit.
-- 4K card speed is the minimum for each body's standard 4K recording (U3/V30 for every 4K body here). Higher-bitrate modes can need V60 or V90. The a6000 and a7 II record no 4K. The Z6 and Z7 take no SD cards, so they have no SD speed requirement.
+- USB charging is unknown on purpose where the maker does not clearly document it: the Canon EOS RP, EOS R10, EOS R3 and EOS R1, and the Fujifilm X-H1. Charging stays UNKNOWN unless a charger is in the kit. The Canon EOS R100 cannot charge over USB.
+- The Canon EOS R5 Mark II and R6 Mark III ship with the LP-E6P and are modeled on the LP-E6 family. Canon rates the older LP-E6N and LP-E6NH as working with limits on them, and the R5 Mark II does not accept the original LP-E6.
+- 4K card speed is the minimum for each body's standard 4K recording (U3/V30 for every 4K body here). Higher-bitrate modes can need V60 or V90. The a6000 and a7 II record no 4K. The Nikon Z6, Z7 and Z9 and the Canon EOS R1 take no SD cards, so they have no SD speed requirement. The Nikon Zf's second slot is microSD, which the catalog does not model.
 - The Sigma 30mm f/1.4 is sold in Sony E and Fujifilm X mounts, and the Tamron 28-75mm G2 in Sony E and Nikon Z. A mount hint in the same phrase picks one. A hint in another clause leaves the name ambiguous, and the answer is UNKNOWN.
-- The catalog is curated: 24 mirrorless bodies (Sony E, Canon RF, Nikon Z, Fujifilm X) and the lenses, adapters, batteries, chargers, and cards that go with them. No DSLR bodies, flashes, grips, or filters. Anything outside the catalog is UNKNOWN, with an ask-the-seller line and the closest catalog products.
+- The catalog is curated: 72 mirrorless bodies (Sony E, Canon RF, Nikon Z, Fujifilm X, covering the current generations from 2018 to the Sony a7R VI of May 2026) and 104 lenses, plus the adapters, batteries, chargers, and cards that go with them. No DSLR bodies, Canon EF-M bodies, Fujifilm GFX, cinema-only bodies such as the Nikon ZR, flashes, grips, or filters. Anything outside the catalog is UNKNOWN, with an ask-the-seller line and the closest catalog products.
 - No marketplace scraping, accounts, or logins. The app never writes the store.
 
 ## License

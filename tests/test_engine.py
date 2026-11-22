@@ -392,9 +392,9 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(unknown["bodies"], [])
         self.assertEqual(
             [row["product_id"] for item in unknown["unknowns"] for row in item["did_you_mean"]],
-            ["canon-eos-r6-ii", "canon-eos-r6"],
+            ["sony-a7r-iv", "sony-a7r-v", "sony-a7r-vi"],
         )
-        self.assertEqual(unknown["unknowns"][0]["reason"], "unknown_variant")
+        self.assertEqual(unknown["unknowns"][0]["reason"], "no_match")
         offered = [
             offer["product_id"]
             for listing in unknown["listings"]

@@ -60,7 +60,7 @@
     "incompatible": [],
     "unknowns": [["L08", "a 16-50 kit lens", "no_match"]],
     "what_if": [],
-    "did_you_mean": [["fujifilm-xc-16-50", ["fits"]], ["nikon-z-dx-16-50", ["incompatible"]], ["sony-e-pz-16-50", ["incompatible"]]],
+    "did_you_mean": [["fujifilm-xc-16-50", ["fits"]], ["fujifilm-xf-16-50", ["fits"]], ["nikon-z-dx-16-50", ["incompatible"]]],
     "suggestions": [],
     "cost": [430.0, 42.0, 472.0, 0.0, 0, false]
   },
@@ -86,7 +86,7 @@
     "incompatible": [],
     "unknowns": [["L11", "w/ 28-70 kit lens", "no_match"]],
     "what_if": [],
-    "did_you_mean": [["sony-fe-28-70", ["fits"]]],
+    "did_you_mean": [["sony-fe-28-70", ["fits"]], ["sony-fe-28-70-ii", ["fits"]]],
     "suggestions": [],
     "cost": [1108.0, 0.0, 1108.0, 0.0, 0, false]
   },

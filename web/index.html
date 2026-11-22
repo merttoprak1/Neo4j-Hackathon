@@ -3,137 +3,625 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>KITWISE</title>
+  <meta name="color-scheme" content="light dark">
+  <title>KITWISE · Will these camera parts work together?</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
-  <header>
-    <h1>KITWISE</h1>
-    <p class="tagline">Will these used camera parts work together? Answers from a graph, not a guess.</p>
-    <p id="store-badge" class="store-badge">Reading the local store…</p>
-  </header>
-  <main>
-    <section class="panel" aria-label="Listings">
-      <div class="tablist" role="tablist" aria-label="Listing source">
-        <button type="button" role="tab" id="tab-kits" aria-selected="true" aria-controls="panel-kits" tabindex="0">Demo kits</button>
-        <button type="button" role="tab" id="tab-paste" aria-selected="false" aria-controls="panel-paste" tabindex="-1">Paste listings</button>
+  <!-- Icon set: drawn for KITWISE, inline so the page works offline. -->
+  <svg class="icon-sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-logo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3l3.2 5.6M21 12h-6.4M16.5 19.8L13.3 14.2M7.5 19.8l3.2-5.6M3 12h6.4M7.5 4.2l3.2 5.6"/></symbol>
+    <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.4l2.7 2.7L16.2 9.5"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5l9.2 16H2.8z"/><path d="M12 10v4.2M12 17.2v.1"/></symbol>
+    <symbol id="i-x-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.2 9.2l5.6 5.6M14.8 9.2l-5.6 5.6"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.7M12 17.2v.1"/></symbol>
+    <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.2 5.2L4 17v3h3l5.5-5.5a4 4 0 0 0 5.2-5.2l-2.6 2.6-2.4-.6-.6-2.4z"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3.2l1.6-2.5h6.4L16.8 8H20a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.2" r="3.6"/></symbol>
+    <symbol id="i-lens" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><path d="M12 3.5v3M12 17.5v3"/></symbol>
+    <symbol id="i-battery" viewBox="0 0 24 24"><rect x="3" y="7.5" width="16" height="9" rx="2"/><path d="M21 10.5v3M6.5 10.5v3M9.5 10.5v3"/></symbol>
+    <symbol id="i-plug" viewBox="0 0 24 24"><path d="M13 2.8L5.5 13.2h5.8l-1 8 7.7-10.6h-5.8z"/></symbol>
+    <symbol id="i-card" viewBox="0 0 24 24"><path d="M7 3h7.5L18 6.5V20a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M9.5 6.5v2.5M12 6.5v2.5M14.5 6.5v2.5"/></symbol>
+    <symbol id="i-cart" viewBox="0 0 24 24"><path d="M3 4h2.2l2.3 10.6a1 1 0 0 0 1 .8h8.4a1 1 0 0 0 1-.8L19.6 8H6.4"/><circle cx="9.5" cy="19" r="1.3"/><circle cx="16.5" cy="19" r="1.3"/></symbol>
+    <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.4"/><circle cx="18" cy="18" r="2.4"/><path d="M8.4 6H15a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h6.6"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.6l4.4 4.4L19 7.4"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M15.2 4.8l4 4L8.5 19.5H4.5v-4z"/><path d="M12.8 7.2l4 4"/></symbol>
+    <symbol id="i-clipboard" viewBox="0 0 24 24"><rect x="5" y="4.5" width="14" height="16.5" rx="2"/><path d="M9 4.5V3.8A1 1 0 0 1 10 2.8h4a1 1 0 0 1 1 1v.7"/><path d="M8.5 11h7M8.5 14.5h7M8.5 18h4"/></symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M11 3.5l1.6 4.4 4.4 1.6-4.4 1.6L11 15.5l-1.6-4.4L5 9.5l4.4-1.6zM18 14l.8 2.2 2.2.8-2.2.8L18 20l-.8-2.2-2.2-.8 2.2-.8z"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.9 12.2a1 1 0 0 0 1 .8h7.2a1 1 0 0 0 1-.8L17.5 7"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 11a7.5 7.5 0 0 0-13.6-3.6L4 9.5M4.5 13a7.5 7.5 0 0 0 13.6 3.6L20 14.5"/><path d="M4 4.5v5h5M20 19.5v-5h-5"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M7 9.5l5 5 5-5"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.1"/></symbol>
+    <symbol id="i-message" viewBox="0 0 24 24"><path d="M4.5 5.5h15a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H10l-4.5 3.5v-3.5h-1a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1z"/><path d="M8 10h8M8 13h5"/></symbol>
+    <symbol id="i-graph" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="2.5"/><circle cx="18.5" cy="5.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/><path d="M7.8 11l8.4-4.4M7.8 13l8.4 4.4"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M14.5 4.5h5v5M19.5 4.5L13.5 10.5M9.5 19.5h-5v-5M4.5 19.5l6-6"/></symbol>
+    <symbol id="i-collapse" viewBox="0 0 24 24"><path d="M19.5 9.5h-5v-5M14.5 9.5l6-6M4.5 14.5h5v5M9.5 14.5l-6 6"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M7 9.5l3 2.5-3 2.5M12.5 15h4.5"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7.5" ry="2.8"/><path d="M4.5 6v12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8V6M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.3-7.5 9.5-4.3-1.2-7.5-4.9-7.5-9.5V6z"/><path d="M8.8 12.2l2.2 2.2 4.2-4.4"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5zM20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5z"/></symbol>
+    <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 4v16M7.5 20h9M5 7h14M5 7l-2.5 6a2.6 2.6 0 0 0 5 0zM19 7l-2.5 6a2.6 2.6 0 0 0 5 0z"/></symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4.5h11.5l-2.2 3.7 2.2 3.8H5"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="M8.5 7L3.5 12l5 5M15.5 7l5 5-5 5"/></symbol>
+  </svg>
+
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="app">
+    <header class="topbar" id="topbar">
+      <a class="brand" href="#/" aria-label="KITWISE home">
+        <span class="brand-mark" aria-hidden="true"><svg class="icon"><use href="#i-logo"></use></svg></span>
+        <span class="brand-word">KITWISE</span>
+      </a>
+      <nav class="site-nav" id="site-nav" aria-label="Main">
+        <a class="nav-link" href="#/" data-nav="home">Home</a>
+        <a class="nav-link mobile-only" href="#/check" data-nav="check">Check a kit</a>
+        <a class="nav-link" href="#/how" data-nav="how">How it works</a>
+        <a class="nav-link" href="#/about" data-nav="about">About</a>
+        <a class="nav-link" href="#/legal" data-nav="legal">Disclaimer</a>
+      </nav>
+      <div class="topbar-tools">
+        <button type="button" id="theme-toggle" class="icon-btn" aria-label="Switch color theme">
+          <svg class="icon icon-sun"><use href="#i-sun"></use></svg>
+          <svg class="icon icon-moon"><use href="#i-moon"></use></svg>
+        </button>
+        <a class="btn btn-primary btn-sm nav-cta" href="#/check" data-nav="check">Check a kit<svg class="icon"><use href="#i-arrow-right"></use></svg></a>
+        <button type="button" id="menu-toggle" class="icon-btn menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="site-nav">
+          <svg class="icon icon-menu"><use href="#i-menu"></use></svg>
+          <svg class="icon icon-close"><use href="#i-x"></use></svg>
+        </button>
       </div>
-      <div id="panel-kits" role="tabpanel" aria-labelledby="tab-kits">
-        <div id="kit-list" class="kit-list"></div>
-      </div>
-      <div id="panel-paste" role="tabpanel" aria-labelledby="tab-paste" hidden>
-        <label for="listings-input">Paste listings</label>
-        <textarea id="listings-input" rows="6" placeholder="Paste a listing here — the whole thing, as it is. Paste the next one when you're ready."></textarea>
-        <p class="helper">Title, description, price: copy everything. Messy is fine.</p>
-        <p id="link-only" class="link-only" role="alert" hidden>Paste the listing's text (title and description), not its link — KITWISE works offline.</p>
-        <div id="listing-cards"></div>
-        <div class="actions">
-          <button type="button" id="add-listing" data-lock="1">Add listing</button>
-          <button type="button" id="check-kit" class="primary" data-lock="1">Check kit</button>
-          <button type="button" id="clear-all" data-lock="1">Clear all</button>
-          <button type="button" id="load-example" data-lock="1">Load example</button>
-        </div>
-        <div class="stack parser-field">
-          <label for="parser-select">Parser</label>
-          <select id="parser-select" data-lock="1"></select>
-          <p id="privacy-note" class="privacy" hidden></p>
-        </div>
-      </div>
-    </section>
-    <section class="panel results" id="results">
-      <p id="empty-state">Pick a demo kit or paste listings.</p>
-      <div id="loading" hidden>
-        <p class="visually-hidden">Checking the kit.</p>
-        <div class="skeleton" aria-hidden="true">
-          <div class="skeleton-bar wide"></div>
-          <div class="skeleton-bar mid"></div>
-          <div class="skeleton-bar short"></div>
-          <div class="skeleton-bar wide"></div>
-        </div>
-      </div>
-      <p id="error-alert" class="error-alert" role="alert" hidden></p>
-      <div id="report" hidden>
-        <article id="verdict" class="verdict-card"></article>
-        <div id="bodies"></div>
-        <section id="graph-view" aria-labelledby="graph-heading">
-          <h2 id="graph-heading">Graph</h2>
-          <p id="graph-count" class="section-note"></p>
-          <p id="graph-empty" hidden>Nothing to draw yet.</p>
-          <svg id="graph-svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Kit graph" width="100%"></svg>
-          <p id="graph-detail" aria-live="polite"></p>
-          <button type="button" id="show-whole-kit">Show whole kit</button>
-          <ul id="graph-edge-list" class="visually-hidden"></ul>
-          <ul class="legend">
-            <li><span class="swatch swatch-body" aria-hidden="true"></span>Body</li>
-            <li><span class="swatch swatch-lens" aria-hidden="true"></span>Lens</li>
-            <li><span class="swatch swatch-adapter" aria-hidden="true"></span>Adapter</li>
-            <li><span class="swatch swatch-mount" aria-hidden="true"></span>Mount</li>
-            <li><span class="swatch swatch-sensor" aria-hidden="true"></span>Sensor format</li>
-            <li><span class="swatch swatch-battery-standard" aria-hidden="true"></span>Battery standard</li>
-            <li><span class="swatch swatch-card" aria-hidden="true"></span>Card format</li>
-            <li><span class="swatch swatch-battery" aria-hidden="true"></span>Battery</li>
-            <li><span class="swatch swatch-charger" aria-hidden="true"></span>Charger</li>
-            <li><span class="swatch swatch-memory" aria-hidden="true"></span>Memory card</li>
-            <li><span class="swatch swatch-speed" aria-hidden="true"></span>Speed class</li>
-            <li><span class="role-sample" aria-hidden="true"></span>In kit</li>
-            <li><span class="role-sample fix" aria-hidden="true"></span>To buy</li>
-            <li><span class="role-sample reference" aria-hidden="true"></span>Reference</li>
-          </ul>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <div class="view" data-view="home">
+        <section class="hero" aria-labelledby="home-title">
+          <div class="hero-copy">
+            <p class="eyebrow-pill"><svg class="icon"><use href="#i-sparkles"></use></svg>Built on Relate · works offline</p>
+            <h1 id="home-title" tabindex="-1">Know your used camera kit works <span class="hl">before you pay.</span></h1>
+            <p class="lead">Paste the listings you're looking at. KITWISE follows the real connections between bodies, lenses, adapters, batteries and memory cards, then tells you what works, what's missing, the cheapest fix and what to ask the seller.</p>
+            <div class="hero-ctas">
+              <a class="btn btn-primary btn-lg" href="#/check">Check a kit<svg class="icon"><use href="#i-arrow-right"></use></svg></a>
+              <a class="btn btn-soft btn-lg" href="#/how">How it works</a>
+            </div>
+            <ul class="trust-row">
+              <li><svg class="icon"><use href="#i-lock"></use></svg>No account, no tracking</li>
+              <li><svg class="icon"><use href="#i-database"></use></svg>Runs on your computer</li>
+              <li><svg class="icon"><use href="#i-shield"></use></svg>Never guesses</li>
+            </ul>
+          </div>
+          <div class="hero-visual">
+            <div class="preview-card" id="home-preview" aria-live="polite">
+              <div class="sk sk-pill"></div>
+              <div class="sk sk-title"></div>
+              <div class="sk sk-line w80"></div>
+              <div class="sk-tiles"><div class="sk sk-tile"></div><div class="sk sk-tile"></div><div class="sk sk-tile"></div></div>
+            </div>
+          </div>
         </section>
-        <section id="fixes" hidden></section>
-        <section id="wont-work" hidden></section>
-        <section id="ask-seller" hidden></section>
-        <section id="suggestions" hidden></section>
-        <details id="what-read">
-          <summary>What KITWISE read</summary>
-          <div id="what-read-body"></div>
-        </details>
-        <section id="explore" aria-labelledby="explore-heading">
-          <h2 id="explore-heading">Explore it in Relate</h2>
-          <h3>Phase 1 count</h3>
-          <div class="command">
-            <pre id="cmd-count">relate --database ./data/kitwise.rl --read-only --mode envelope "CALL () { MATCH (n) RETURN count(n) AS nodes } CALL () { MATCH ()-[r]-&gt;() RETURN count(r) AS relationships } RETURN nodes, relationships"</pre>
-            <button type="button" data-copy-target="cmd-count">Copy</button>
+
+        <section class="stats-band" aria-label="The graph in numbers">
+          <div><strong data-health="nodes">1204</strong><span>graph nodes</span></div>
+          <div><strong data-health="relationships">1851</strong><span>relationships</span></div>
+          <div><strong>72</strong><span>mirrorless bodies</span></div>
+          <div><strong>104</strong><span>lenses</span></div>
+        </section>
+
+        <section class="section" aria-labelledby="why-title">
+          <div class="section-head">
+            <p class="eyebrow">Why it matters</p>
+            <h2 id="why-title">Used gear rarely arrives as a working kit</h2>
+            <p>Build a kit from three sellers and the parts have to agree with each other. These are the misses that cost people money.</p>
           </div>
-          <h3>Phase 3 adapter path</h3>
-          <div class="command">
-            <pre id="cmd-adapter">relate --database ./data/kitwise.rl --read-only --mode envelope --param 'body="canon-eos-r6"' --param 'lens="canon-ef-50-f18-stm"' 'MATCH p = (b:Body {id: $body})-[:HAS_MOUNT]->(:Mount)<-[:FITS_BODY_MOUNT]-(a:Adapter)-[:ACCEPTS_LENS_MOUNT]->(:Mount)<-[:HAS_MOUNT]-(l:Lens {id: $lens}) RETURN a.name AS adapter, a.used_price_usd AS price_usd, size(relationships(p)) AS hops ORDER BY price_usd, adapter'</pre>
-            <button type="button" data-copy-target="cmd-adapter">Copy</button>
+          <div class="problem-grid">
+            <article class="problem-card fam-optics"><span class="tile-icon"><svg class="icon"><use href="#i-lens"></use></svg></span><h3>The wrong mount</h3><p>A lens made for another system won't attach, or it needs an adapter that can limit autofocus.</p></article>
+            <article class="problem-card fam-power"><span class="tile-icon"><svg class="icon"><use href="#i-battery"></use></svg></span><h3>The wrong battery</h3><p>Batteries look alike but come in families that don't swap between bodies.</p></article>
+            <article class="problem-card fam-power"><span class="tile-icon"><svg class="icon"><use href="#i-plug"></use></svg></span><h3>No way to charge</h3><p>Some bodies charge over USB. Others are stuck without the right charger.</p></article>
+            <article class="problem-card fam-storage"><span class="tile-icon"><svg class="icon"><use href="#i-card"></use></svg></span><h3>A card that won't do</h3><p>The wrong format won't fit, and a slow SD card can't keep up with 4K video.</p></article>
           </div>
-          <h3>Relate MCP</h3>
-          <div class="command">
-            <pre id="cmd-mcp">relate serve --database ./data/kitwise.rl --read-only --mcp stdio</pre>
-            <button type="button" data-copy-target="cmd-mcp">Copy</button>
+        </section>
+
+        <section class="section" aria-labelledby="steps-title">
+          <div class="section-head">
+            <p class="eyebrow">How it works</p>
+            <h2 id="steps-title">Three steps, no forms</h2>
+            <p>No account, no fields to fill in, no special format.</p>
           </div>
-          <h3>Open in Neo4j Browser</h3>
-          <p class="section-note">Local only. Connect to bolt://localhost:7687 as relate / kitwise-demo, then paste query 2 or query 3.</p>
-          <div class="command">
-            <pre id="cmd-bolt">bash scripts/serve_bolt.sh</pre>
-            <button type="button" data-copy-target="cmd-bolt">Copy</button>
+          <ol class="steps">
+            <li class="step"><span class="step-num">1</span><h3>Paste the listings</h3><p>Copy each listing as it is: title, description, price. Shorthand like “w/ 2 batts + chrgr” is fine.</p></li>
+            <li class="step"><span class="step-num">2</span><h3>The graph checks every connection</h3><p>Each part is matched to the catalog. Then Relate follows mounts, adapters, sensor coverage, battery families, card formats and speed classes.</p></li>
+            <li class="step"><span class="step-num">3</span><h3>Get a clear answer</h3><p>A verdict, the cheapest way to finish the kit, questions for the seller, and the exact path behind each answer.</p></li>
+          </ol>
+          <p class="section-link"><a class="link-arrow" href="#/how">Read the full walkthrough<svg class="icon"><use href="#i-arrow-right"></use></svg></a></p>
+        </section>
+
+        <section class="section" aria-labelledby="features-title">
+          <div class="section-head">
+            <p class="eyebrow">What you get</p>
+            <h2 id="features-title">Everything you need to decide</h2>
+            <p>One report per kit, built to be read in seconds.</p>
           </div>
-          <div class="command">
-            <pre id="cmd-bolt-login">bolt://localhost:7687
+          <div class="feature-grid">
+            <article class="feature"><span class="tile-icon"><svg class="icon"><use href="#i-check-circle"></use></svg></span><h3>A verdict at a glance</h3><p>Ready, needs parts, unknown or no body, with the total cost of the finished kit.</p></article>
+            <article class="feature"><span class="tile-icon"><svg class="icon"><use href="#i-cart"></use></svg></span><h3>The cheapest fix</h3><p>When a part is missing, the lowest-priced catalog item that closes the gap.</p></article>
+            <article class="feature"><span class="tile-icon"><svg class="icon"><use href="#i-message"></use></svg></span><h3>Questions for the seller</h3><p>When a listing is vague, you get the exact question to ask instead of a guess.</p></article>
+            <article class="feature"><span class="tile-icon"><svg class="icon"><use href="#i-route"></use></svg></span><h3>Proof for every answer</h3><p>Each check opens into the graph path that decided it. Nothing is hidden.</p></article>
+            <article class="feature"><span class="tile-icon"><svg class="icon"><use href="#i-lock"></use></svg></span><h3>Private by default</h3><p>Everything runs on your computer. Listings stay local unless you choose a cloud AI reading mode (Anthropic or OpenAI).</p></article>
+            <article class="feature"><span class="tile-icon"><svg class="icon"><use href="#i-help"></use></svg></span><h3>Honest about limits</h3><p>Anything that isn't exactly one known product stays UNKNOWN. No guesses, ever.</p></article>
+          </div>
+        </section>
+
+        <section class="section" aria-labelledby="verdicts-title">
+          <div class="section-head">
+            <p class="eyebrow">Verdicts</p>
+            <h2 id="verdicts-title">Four possible answers</h2>
+            <p>Every report ends in exactly one of these, chosen by fixed rules over the graph.</p>
+          </div>
+          <div class="verdict-grid">
+            <article class="verdict-card st-READY"><span class="vc-icon"><svg class="icon"><use href="#i-check-circle"></use></svg></span><p class="vc-label">Ready</p><p>Every part works together. Nothing else to buy.</p></article>
+            <article class="verdict-card st-NEEDS_PARTS"><span class="vc-icon"><svg class="icon"><use href="#i-wrench"></use></svg></span><p class="vc-label">Needs parts</p><p>A camera body is known and something is missing. You get the cheapest fix and the new total.</p></article>
+            <article class="verdict-card st-UNKNOWN"><span class="vc-icon"><svg class="icon"><use href="#i-help"></use></svg></span><p class="vc-label">Unknown</p><p>Something can't be confirmed from the listing. You get the exact question to ask.</p></article>
+            <article class="verdict-card st-NO_BODY"><span class="vc-icon"><svg class="icon"><use href="#i-camera"></use></svg></span><p class="vc-label">No body</p><p>There's no camera body yet. You see which bodies would use your lenses.</p></article>
+          </div>
+        </section>
+
+        <section class="cta-band" aria-labelledby="cta-title">
+          <div>
+            <h2 id="cta-title">See it work in ten seconds</h2>
+            <p>Eight real-world demo kits are ready to open. No setup, no sign-in.</p>
+          </div>
+          <div class="cta-actions">
+            <a class="btn btn-invert btn-lg" href="#/check">Browse demo kits<svg class="icon"><use href="#i-arrow-right"></use></svg></a>
+            <a class="btn btn-ghost-invert btn-lg" href="#paste">Paste your own listings</a>
+          </div>
+        </section>
+      </div>
+
+      <div class="view" data-view="check" hidden>
+        <div class="page-head">
+          <div>
+            <h1 tabindex="-1">Check a kit</h1>
+            <p class="tagline">Will these used camera parts work together? Answers from a graph, not a guess.</p>
+          </div>
+          <p id="store-badge" class="store-pill" title="The local Relate store every answer comes from">
+            <span class="live-dot" aria-hidden="true"></span><span id="store-badge-text">Opening the local graph…</span>
+          </p>
+        </div>
+        <div class="layout">
+      <aside class="sidebar" aria-label="Listings">
+        <div class="segmented" role="tablist" aria-label="Listing source">
+          <span class="segmented-thumb" aria-hidden="true"></span>
+          <button type="button" role="tab" id="tab-kits" aria-selected="true" aria-controls="panel-kits" tabindex="0">
+            <svg class="icon"><use href="#i-sparkles"></use></svg>Demo kits
+          </button>
+          <button type="button" role="tab" id="tab-paste" aria-selected="false" aria-controls="panel-paste" tabindex="-1">
+            <svg class="icon"><use href="#i-clipboard"></use></svg>Paste listings
+          </button>
+        </div>
+
+        <div id="panel-kits" class="tabpanel" role="tabpanel" aria-labelledby="tab-kits">
+          <p class="panel-intro">Eight real-world shopping situations. Pick one to see the verdict.</p>
+          <div id="kit-list" class="kit-list"></div>
+        </div>
+
+        <div id="panel-paste" class="tabpanel" role="tabpanel" aria-labelledby="tab-paste" hidden>
+          <div class="paste-zone" id="paste-zone">
+            <label for="listings-input" class="paste-label">
+              <svg class="icon"><use href="#i-clipboard"></use></svg>
+              <span><strong>Title, description, price:</strong> copy everything. Messy is fine.</span>
+            </label>
+            <textarea id="listings-input" rows="6" placeholder="Paste a listing here — the whole thing, as it is. Paste the next one when you're ready."></textarea>
+            <div class="paste-foot">
+              <span class="hint"><kbd>⌘</kbd><kbd>↵</kbd> to add typed text</span>
+              <button type="button" id="add-listing" class="btn btn-soft btn-sm" data-lock="1">
+                <svg class="icon"><use href="#i-plus"></use></svg>Add listing
+              </button>
+            </div>
+          </div>
+          <p id="link-only" class="inline-alert" role="alert" hidden>
+            <svg class="icon"><use href="#i-link"></use></svg>
+            <span id="link-only-text">Paste the listing's text (title and description), not its link — KITWISE works offline.</span>
+          </p>
+
+          <div id="listing-cards" class="listing-cards" aria-live="polite"></div>
+
+          <div id="paste-empty" class="paste-empty">
+            <p>No listings yet. Paste one above, or</p>
+            <button type="button" id="load-example" class="btn btn-ghost btn-sm" data-lock="1">
+              <svg class="icon"><use href="#i-sparkles"></use></svg>Try an example
+            </button>
+          </div>
+
+          <div class="paste-actions" id="paste-actions" hidden>
+            <button type="button" id="check-kit" class="btn btn-primary" data-lock="1">
+              <svg class="icon"><use href="#i-refresh"></use></svg>Check kit
+            </button>
+            <button type="button" id="clear-all" class="btn btn-ghost" data-lock="1">
+              <svg class="icon"><use href="#i-trash"></use></svg>Clear all
+            </button>
+          </div>
+          <p class="auto-note"><svg class="icon"><use href="#i-refresh"></use></svg>Results update automatically as you paste.</p>
+
+          <div class="parser-field">
+            <label for="parser-select">Reading mode</label>
+            <div class="select-wrap">
+              <select id="parser-select" data-lock="1"></select>
+              <svg class="icon"><use href="#i-chevron"></use></svg>
+            </div>
+            <p id="privacy-note" class="privacy-note" hidden></p>
+          </div>
+        </div>
+      </aside>
+
+      <section class="results" id="results" aria-label="Results">
+        <div class="progress" id="progress" aria-hidden="true"><span></span></div>
+
+        <div id="empty-state" class="state-card empty-state">
+          <div class="empty-art" aria-hidden="true">
+            <span class="n n1"></span><span class="n n2"></span><span class="n n3"></span><span class="n n4"></span>
+            <svg class="icon"><use href="#i-graph"></use></svg>
+          </div>
+          <h2>Check a camera kit before you buy</h2>
+          <p>Pick a demo kit or paste listings. KITWISE follows the real connections — mounts, adapters, batteries, cards — and tells you what works, what's missing and what to ask the seller.</p>
+          <div class="empty-actions">
+            <button type="button" class="btn btn-primary" data-goto="kits"><svg class="icon"><use href="#i-sparkles"></use></svg>Browse demo kits</button>
+            <button type="button" class="btn btn-soft" data-goto="paste"><svg class="icon"><use href="#i-clipboard"></use></svg>Paste listings</button>
+          </div>
+        </div>
+
+        <div id="loading" class="skeleton" hidden>
+          <p class="visually-hidden">Checking the kit.</p>
+          <div class="sk-card sk-hero" aria-hidden="true">
+            <div class="sk sk-pill"></div><div class="sk sk-title"></div>
+            <div class="sk-tiles"><div class="sk sk-tile"></div><div class="sk sk-tile"></div><div class="sk sk-tile"></div></div>
+          </div>
+          <div class="sk-grid" aria-hidden="true">
+            <div class="sk-card"><div class="sk sk-line w60"></div><div class="sk sk-line w90"></div><div class="sk sk-line w40"></div></div>
+            <div class="sk-card"><div class="sk sk-line w50"></div><div class="sk sk-line w80"></div><div class="sk sk-line w30"></div></div>
+            <div class="sk-card"><div class="sk sk-line w60"></div><div class="sk sk-line w70"></div><div class="sk sk-line w40"></div></div>
+            <div class="sk-card"><div class="sk sk-line w40"></div><div class="sk sk-line w90"></div><div class="sk sk-line w50"></div></div>
+          </div>
+        </div>
+
+        <div id="error-alert" class="state-card error-state" role="alert" hidden>
+          <span class="error-icon" aria-hidden="true"><svg class="icon"><use href="#i-alert"></use></svg></span>
+          <div>
+            <h2>Something went wrong</h2>
+            <p id="error-text">The request failed.</p>
+          </div>
+          <button type="button" id="retry" class="btn btn-soft btn-sm"><svg class="icon"><use href="#i-refresh"></use></svg>Try again</button>
+        </div>
+
+        <div id="report" class="report" hidden>
+          <article id="verdict" class="card verdict"></article>
+
+          <div id="bodies" class="bodies"></div>
+
+          <section id="graph-view" class="card graph-card" aria-labelledby="graph-heading">
+            <div class="card-head">
+              <div>
+                <h2 id="graph-heading"><svg class="icon"><use href="#i-graph"></use></svg>How the graph decided</h2>
+                <p id="graph-count" class="card-sub"></p>
+              </div>
+              <div class="card-tools">
+                <button type="button" id="show-whole-kit" class="btn btn-ghost btn-sm" disabled>
+                  <svg class="icon"><use href="#i-refresh"></use></svg>Show whole kit
+                </button>
+                <button type="button" id="graph-expand" class="icon-btn" aria-label="Expand graph" aria-pressed="false">
+                  <svg class="icon icon-expand"><use href="#i-expand"></use></svg>
+                  <svg class="icon icon-collapse"><use href="#i-collapse"></use></svg>
+                </button>
+              </div>
+            </div>
+            <p id="graph-hint" class="graph-hint"><svg class="icon"><use href="#i-route"></use></svg><span>Tip: press <strong>Show graph path</strong> on any check to light up the exact path behind it.</span></p>
+            <p id="graph-empty" class="muted" hidden>Nothing to draw yet.</p>
+            <div class="graph-scroll">
+              <svg id="graph-svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Kit graph" width="100%"></svg>
+            </div>
+            <p id="graph-detail" class="graph-detail" aria-live="polite"></p>
+            <ul id="graph-edge-list" class="visually-hidden"></ul>
+            <ul class="legend" aria-label="Legend">
+              <li><span class="swatch fam-camera" aria-hidden="true"></span>Camera body</li>
+              <li><span class="swatch fam-optics" aria-hidden="true"></span>Lenses, adapters &amp; mounts</li>
+              <li><span class="swatch fam-power" aria-hidden="true"></span>Batteries &amp; charging</li>
+              <li><span class="swatch fam-storage" aria-hidden="true"></span>Cards &amp; speed</li>
+              <li class="legend-sep" aria-hidden="true"></li>
+              <li><span class="role-sample" aria-hidden="true"></span>In your kit</li>
+              <li><span class="role-sample fix" aria-hidden="true"></span>To buy</li>
+              <li><span class="role-sample reference" aria-hidden="true"></span>Spec</li>
+            </ul>
+          </section>
+
+          <div class="action-grid">
+            <section id="fixes" class="card action-card" hidden></section>
+            <section id="wont-work" class="card action-card" hidden></section>
+            <section id="ask-seller" class="card action-card" hidden></section>
+            <section id="suggestions" class="card action-card" hidden></section>
+          </div>
+
+          <details id="what-read" class="card disclosure">
+            <summary><svg class="icon"><use href="#i-clipboard"></use></svg><span>What KITWISE read</span><span class="summary-sub" id="what-read-sub"></span><svg class="icon chev"><use href="#i-chevron"></use></svg></summary>
+            <div id="what-read-body" class="read-list"></div>
+          </details>
+
+          <details id="explore" class="card disclosure">
+            <summary><svg class="icon"><use href="#i-terminal"></use></svg><span>Explore it in Relate</span><span class="summary-sub">CLI, MCP and Neo4j Browser</span><svg class="icon chev"><use href="#i-chevron"></use></svg></summary>
+            <div class="explore-body">
+              <div class="cmd">
+                <p class="cmd-label">Count the graph</p>
+                <div class="cmd-box"><pre id="cmd-count">relate --database ./data/kitwise.rl --read-only --mode envelope "CALL () { MATCH (n) RETURN count(n) AS nodes } CALL () { MATCH ()-[r]-&gt;() RETURN count(r) AS relationships } RETURN nodes, relationships"</pre>
+                  <button type="button" class="icon-btn copy-btn" data-copy-target="cmd-count" aria-label="Copy command"><svg class="icon i-copy"><use href="#i-copy"></use></svg><svg class="icon i-done"><use href="#i-check"></use></svg></button></div>
+              </div>
+              <div class="cmd">
+                <p class="cmd-label">Follow an adapter path</p>
+                <div class="cmd-box"><pre id="cmd-adapter">relate --database ./data/kitwise.rl --read-only --mode envelope --param 'body="canon-eos-r6"' --param 'lens="canon-ef-50-f18-stm"' 'MATCH p = (b:Body {id: $body})-[:HAS_MOUNT]-&gt;(:Mount)&lt;-[:FITS_BODY_MOUNT]-(a:Adapter)-[:ACCEPTS_LENS_MOUNT]-&gt;(:Mount)&lt;-[:HAS_MOUNT]-(l:Lens {id: $lens}) RETURN a.name AS adapter, a.used_price_usd AS price_usd, size(relationships(p)) AS hops ORDER BY price_usd, adapter'</pre>
+                  <button type="button" class="icon-btn copy-btn" data-copy-target="cmd-adapter" aria-label="Copy command"><svg class="icon i-copy"><use href="#i-copy"></use></svg><svg class="icon i-done"><use href="#i-check"></use></svg></button></div>
+              </div>
+              <div class="cmd">
+                <p class="cmd-label">Let an AI agent query it (MCP)</p>
+                <div class="cmd-box"><pre id="cmd-mcp">relate serve --database ./data/kitwise.rl --read-only --mcp stdio</pre>
+                  <button type="button" class="icon-btn copy-btn" data-copy-target="cmd-mcp" aria-label="Copy command"><svg class="icon i-copy"><use href="#i-copy"></use></svg><svg class="icon i-done"><use href="#i-check"></use></svg></button></div>
+              </div>
+              <div class="cmd">
+                <p class="cmd-label">Open in Neo4j Browser <span class="cmd-note">local only · connect to bolt://localhost:7687 as relate / kitwise-demo</span></p>
+                <div class="cmd-box"><pre id="cmd-bolt">bash scripts/serve_bolt.sh</pre>
+                  <button type="button" class="icon-btn copy-btn" data-copy-target="cmd-bolt" aria-label="Copy command"><svg class="icon i-copy"><use href="#i-copy"></use></svg><svg class="icon i-done"><use href="#i-check"></use></svg></button></div>
+                <div class="cmd-box"><pre id="cmd-bolt-login">bolt://localhost:7687
 relate / kitwise-demo</pre>
-            <button type="button" data-copy-target="cmd-bolt-login">Copy</button>
-          </div>
-          <h3>Query 2</h3>
-          <div class="command">
-            <pre id="cmd-q2">MATCH p = (:Body {id: 'canon-eos-r6'})-[:HAS_MOUNT]-&gt;(:Mount)&lt;-[:FITS_BODY_MOUNT]-(:Adapter)-[:ACCEPTS_LENS_MOUNT]-&gt;(:Mount)&lt;-[:HAS_MOUNT]-(:Lens {id: 'canon-ef-50-f18-stm'}) RETURN p;</pre>
-            <button type="button" data-copy-target="cmd-q2">Copy</button>
-          </div>
-          <h3>Query 3</h3>
-          <div class="command">
-            <pre id="cmd-q3">MATCH p = (:Mount)&lt;-[:ACCEPTS_LENS_MOUNT]-(:Adapter)-[:FITS_BODY_MOUNT]-&gt;(:Mount) RETURN p;</pre>
-            <button type="button" data-copy-target="cmd-q3">Copy</button>
-          </div>
-        </section>
+                  <button type="button" class="icon-btn copy-btn" data-copy-target="cmd-bolt-login" aria-label="Copy connection details"><svg class="icon i-copy"><use href="#i-copy"></use></svg><svg class="icon i-done"><use href="#i-check"></use></svg></button></div>
+              </div>
+              <div class="cmd">
+                <p class="cmd-label">Query 2 · the adapter path</p>
+                <div class="cmd-box"><pre id="cmd-q2">MATCH p = (:Body {id: 'canon-eos-r6'})-[:HAS_MOUNT]-&gt;(:Mount)&lt;-[:FITS_BODY_MOUNT]-(:Adapter)-[:ACCEPTS_LENS_MOUNT]-&gt;(:Mount)&lt;-[:HAS_MOUNT]-(:Lens {id: 'canon-ef-50-f18-stm'}) RETURN p;</pre>
+                  <button type="button" class="icon-btn copy-btn" data-copy-target="cmd-q2" aria-label="Copy query"><svg class="icon i-copy"><use href="#i-copy"></use></svg><svg class="icon i-done"><use href="#i-check"></use></svg></button></div>
+              </div>
+              <div class="cmd">
+                <p class="cmd-label">Query 3 · every adapter bridge</p>
+                <div class="cmd-box"><pre id="cmd-q3">MATCH p = (:Mount)&lt;-[:ACCEPTS_LENS_MOUNT]-(:Adapter)-[:FITS_BODY_MOUNT]-&gt;(:Mount) RETURN p;</pre>
+                  <button type="button" class="icon-btn copy-btn" data-copy-target="cmd-q3" aria-label="Copy query"><svg class="icon i-copy"><use href="#i-copy"></use></svg><svg class="icon i-done"><use href="#i-check"></use></svg></button></div>
+              </div>
+            </div>
+          </details>
+        </div>
+      </section>
+        </div>
       </div>
-    </section>
-  </main>
-  <footer>
-    <p>Prices are illustrative estimates. Camera facts are curated for this demo; verify before buying.</p>
-  </footer>
+
+      <div class="view" data-view="how" hidden>
+        <header class="page-hero">
+          <p class="eyebrow">How it works</p>
+          <h1 tabindex="-1">From a messy listing to an answer you can check</h1>
+          <p class="lead">KITWISE never asks you to fill in a form, and it never guesses. Here is what happens between your paste and the verdict.</p>
+        </header>
+        <div class="page-body">
+          <ol class="pipeline">
+            <li class="pipe-step"><span class="pipe-icon"><svg class="icon"><use href="#i-clipboard"></use></svg></span><div><p class="pipe-kicker">Step 1 · Read</p><h2>Read the listing</h2><p>An offline rules parser picks out model names, shorthand such as “A7III”, “batts” or “chrgr”, the price, and phrases like “body only” or “no charger”. An optional AI reading mode can do the same extraction. It only lists what the text says.</p></div></li>
+            <li class="pipe-step"><span class="pipe-icon"><svg class="icon"><use href="#i-link"></use></svg></span><div><p class="pipe-kicker">Step 2 · Match</p><h2>Match each mention to one product</h2><p>Every mention is compared with 914 names that sellers actually use for catalog products. If it matches exactly one product, it is in. If it matches none, or more than one, it stays UNKNOWN, with the closest products as suggestions.</p></div></li>
+            <li class="pipe-step"><span class="pipe-icon"><svg class="icon"><use href="#i-graph"></use></svg></span><div><p class="pipe-kicker">Step 3 · Check</p><h2>Follow the connections</h2><p>For every camera body, Cypher queries walk the Relate graph to answer four questions. Does a lens fit, directly or through an adapter, and does it cover the sensor? Is there a battery from the right family? Is there a way to charge it? Is there a memory card of the right format, fast enough for 4K?</p></div></li>
+            <li class="pipe-step"><span class="pipe-icon"><svg class="icon"><use href="#i-scale"></use></svg></span><div><p class="pipe-kicker">Step 4 · Decide</p><h2>Turn the checks into one verdict</h2><p>Fixed rules, applied in a fixed order, combine the checks. Once a body is known, a missing part outranks an unknown one. Warnings, such as charging only over USB, don't block READY.</p></div></li>
+            <li class="pipe-step"><span class="pipe-icon"><svg class="icon"><use href="#i-route"></use></svg></span><div><p class="pipe-kicker">Step 5 · Explain</p><h2>Show the answer and the proof</h2><p>The report lists the cheapest fix for each missing part, the items that won't work, the questions to ask the seller, and the graph path behind every check.</p></div></li>
+          </ol>
+
+          <aside class="callout">
+            <span class="callout-icon"><svg class="icon"><use href="#i-shield"></use></svg></span>
+            <div>
+              <h2>The graph decides, never the AI</h2>
+              <p>An AI reading mode, if you turn one on, may only turn listing text into candidate mentions. Every verdict, missing part, price and UNKNOWN comes from Cypher queries over <code>data/kitwise.rl</code>. If the AI fails, KITWISE falls back to the offline parser.</p>
+            </div>
+          </aside>
+
+          <section class="page-section" aria-labelledby="graph-title">
+            <h2 id="graph-title">Inside the graph</h2>
+            <p>Compatibility is a set of relationships, so KITWISE stores it as one. A lens fits a body when a path connects them.</p>
+            <ul class="chip-row" aria-label="Graph size">
+              <li class="stat-chip"><strong data-health="nodes">1204</strong> nodes</li>
+              <li class="stat-chip"><strong data-health="relationships">1851</strong> relationships</li>
+              <li class="stat-chip"><strong>72</strong> bodies</li>
+              <li class="stat-chip"><strong>104</strong> lenses</li>
+              <li class="stat-chip"><strong>8</strong> adapters</li>
+              <li class="stat-chip"><strong>11</strong> batteries</li>
+              <li class="stat-chip"><strong>11</strong> chargers</li>
+              <li class="stat-chip"><strong>13</strong> memory cards</li>
+            </ul>
+            <div class="table-wrap">
+              <table class="rel-table">
+                <thead><tr><th scope="col">Path in the graph</th><th scope="col">What it means</th></tr></thead>
+                <tbody>
+                  <tr><td><code>Body —HAS_MOUNT→ Mount ←HAS_MOUNT— Lens</code></td><td>Body and lens share a mount, so the lens fits directly.</td></tr>
+                  <tr><td><code>Adapter —ACCEPTS_LENS_MOUNT→ Mount</code><code>Adapter —FITS_BODY_MOUNT→ Mount</code></td><td>An adapter bridges a lens mount to a body mount.</td></tr>
+                  <tr><td><code>Lens —COVERS→ SensorFormat —IMAGE_CIRCLE_COVERS→ SensorFormat ←HAS_SENSOR— Body</code></td><td>The lens image circle fills the camera's sensor.</td></tr>
+                  <tr><td><code>Body —USES_BATTERY→ BatteryStandard</code><code>Battery —IS_STANDARD→ · Charger —CHARGES→</code></td><td>Battery families, and the chargers that charge them.</td></tr>
+                  <tr><td><code>Body —ACCEPTS_CARD→ CardFormat ←IS_FORMAT— MemoryCard</code></td><td>The card slot and the card format.</td></tr>
+                  <tr><td><code>Body —NEEDS_FOR_4K→ SpeedClass</code><code>MemoryCard —RATED→ SpeedClass —MEETS→</code></td><td>The card speed that standard 4K video needs.</td></tr>
+                  <tr><td><code>Alias —ALIAS_OF→ Product</code></td><td>The names sellers use for each product.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="page-section" aria-labelledby="rules-title">
+            <h2 id="rules-title">How the verdict is chosen</h2>
+            <p>The rules are checked from top to bottom. The first one that matches decides.</p>
+            <div class="table-wrap">
+              <table class="rel-table rules-table">
+                <thead><tr><th scope="col">Situation</th><th scope="col">Verdict</th></tr></thead>
+                <tbody>
+                  <tr><td>No camera body found, and a body mention couldn't be identified</td><td><span class="status st-UNKNOWN"><svg class="icon"><use href="#i-help"></use></svg>UNKNOWN</span></td></tr>
+                  <tr><td>No camera body found, and nothing looked like one</td><td><span class="status st-NO_BODY"><svg class="icon"><use href="#i-camera"></use></svg>NO BODY</span></td></tr>
+                  <tr><td>A body is known, and any check is missing</td><td><span class="status st-NEEDS_PARTS"><svg class="icon"><use href="#i-wrench"></use></svg>NEEDS PARTS</span></td></tr>
+                  <tr><td>A body is known, and a check is unknown or a body mention is still unclear</td><td><span class="status st-UNKNOWN"><svg class="icon"><use href="#i-help"></use></svg>UNKNOWN</span></td></tr>
+                  <tr><td>Otherwise</td><td><span class="status st-READY"><svg class="icon"><use href="#i-check-circle"></use></svg>READY</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="note">A warning never blocks READY: for example, charging over USB with no charger, or an SD card that works for photos but is slow for 4K. The cheapest fix is the lowest catalog price that closes a missing check, not a live marketplace quote.</p>
+          </section>
+
+          <section class="page-section" aria-labelledby="explore-title">
+            <h2 id="explore-title">Explore it yourself</h2>
+            <p>The same file powers the app, the Relate command line and AI agents over MCP, and you can draw it in Neo4j Browser. The commands are under <strong>Explore it in Relate</strong> at the bottom of every report.</p>
+            <p><a class="btn btn-soft" href="#/check">Open the checker<svg class="icon"><use href="#i-arrow-right"></use></svg></a></p>
+          </section>
+        </div>
+      </div>
+
+      <div class="view" data-view="about" hidden>
+        <header class="page-hero">
+          <p class="eyebrow">About</p>
+          <h1 tabindex="-1">Honest answers for second-hand camera gear</h1>
+          <p class="lead">KITWISE exists to answer one question before you spend money: will these parts work together?</p>
+        </header>
+        <div class="page-body">
+          <div class="info-grid">
+            <article class="info-card"><span class="tile-icon"><svg class="icon"><use href="#i-flag"></use></svg></span><h2>Our purpose</h2><p>Buying used is a great way to afford good gear. But a kit put together from several sellers often has a gap: a lens for the wrong mount, a battery from another family, no charger, a card that's too slow. KITWISE catches those gaps before you pay, and tells you how to close them for the least money.</p></article>
+            <article class="info-card"><span class="tile-icon"><svg class="icon"><use href="#i-graph"></use></svg></span><h2>Why a graph</h2><p>Compatibility is made of connections: bodies to mounts, adapters between mounts, batteries to families. A graph stores those connections directly, so every answer is a path you can follow, not a score you have to trust.</p></article>
+            <article class="info-card"><span class="tile-icon"><svg class="icon"><use href="#i-shield"></use></svg></span><h2>Our principles</h2><ul class="check-list"><li>The graph decides. AI only reads.</li><li>Never guess: unclear means UNKNOWN.</li><li>Show the proof for every answer.</li><li>Private and offline by default.</li></ul></article>
+          </div>
+
+          <section class="page-section" aria-labelledby="hackathon-title">
+            <h2 id="hackathon-title">Built for the Relate by Neo4j Hackathon</h2>
+            <p>KITWISE is an entry for the Relate by Neo4j Hackathon, whose theme is “Context, connected”. The whole knowledge base is a single Relate file, <code>data/kitwise.rl</code>, which the app opens read-only. The same file can be queried from the Relate command line, by an AI agent over MCP, or drawn in Neo4j Browser.</p>
+          </section>
+
+          <section class="page-section" aria-labelledby="stack-title">
+            <h2 id="stack-title">Built with</h2>
+            <ul class="tech-grid">
+              <li><span class="tile-icon"><svg class="icon"><use href="#i-database"></use></svg></span><strong>Relate 1.2.0</strong><span>An embedded graph database: one file, queried with Cypher.</span></li>
+              <li><span class="tile-icon"><svg class="icon"><use href="#i-terminal"></use></svg></span><strong>Python standard library</strong><span>A small local web server, with no frameworks.</span></li>
+              <li><span class="tile-icon"><svg class="icon"><use href="#i-code"></use></svg></span><strong>Plain JavaScript and SVG</strong><span>No libraries and no CDNs, so it works offline.</span></li>
+              <li><span class="tile-icon"><svg class="icon"><use href="#i-sparkles"></use></svg></span><strong>Optional AI extraction</strong><span>Anthropic, OpenAI or a local Ollama model, off by default, used only to read text.</span></li>
+            </ul>
+          </section>
+
+          <section class="page-section" aria-labelledby="coverage-title">
+            <h2 id="coverage-title">What's covered</h2>
+            <p>A curated catalog of 72 mirrorless camera bodies on the Sony E, Canon RF, Nikon Z and Fujifilm X systems, covering the current generations from 2018 up to the Sony a7R VI of May 2026, plus 104 lenses, 8 adapters, 11 batteries, 11 chargers and 13 memory cards that go with them. Bodies come from Canon, Nikon, Sony and Fujifilm; lenses also from Sigma, Tamron, Samyang and Viltrox; adapters from Canon, Nikon, Metabones, Fringer and Sigma; memory cards from SanDisk, Lexar, Kingston, ProGrade Digital and Sony. DSLRs, Canon EF-M and Fujifilm GFX bodies, Panasonic and OM System cameras, cinema-only bodies, flashes, grips and filters aren't covered, and anything outside the catalog is reported as UNKNOWN.</p>
+          </section>
+
+          <section class="page-section" aria-labelledby="faq-title">
+            <h2 id="faq-title">Frequently asked questions</h2>
+            <div class="faq">
+              <details><summary>Can I paste a link to a listing?<svg class="icon chev"><use href="#i-chevron"></use></svg></summary><p>No. KITWISE works offline and never visits marketplaces. Copy the listing's text (title, description and price) and paste that instead.</p></details>
+              <details><summary>What if it doesn't recognize something?<svg class="icon chev"><use href="#i-chevron"></use></svg></summary><p>It says so. The item stays UNKNOWN, KITWISE suggests the closest catalog products, and it gives you the question to ask the seller.</p></details>
+              <details><summary>Are the prices real?<svg class="icon chev"><use href="#i-chevron"></use></svg></summary><p>No. Prices are illustrative estimates for this demo, not live market data. Always check the actual price with the seller.</p></details>
+              <details><summary>Does it use AI?<svg class="icon chev"><use href="#i-chevron"></use></svg></summary><p>Not by default. The standard reading mode is an offline rules parser. You can switch to an Anthropic or OpenAI reading mode with your own API key, or to a model that runs on your own computer through Ollama, but even then the AI only extracts mentions. The graph makes every decision.</p></details>
+              <details><summary>Is my data stored or shared?<svg class="icon chev"><use href="#i-chevron"></use></svg></summary><p>No. There's no account, no cookies and no analytics, and the page loads nothing from the internet. See <a href="#/legal">Disclaimer &amp; privacy</a> for details.</p></details>
+              <details><summary>Can I trust the verdict for a purchase?<svg class="icon chev"><use href="#i-chevron"></use></svg></summary><p>Treat it as a well-informed second opinion. The catalog is curated for this demo and can be incomplete, so confirm with the seller or the manufacturer before you buy.</p></details>
+            </div>
+          </section>
+
+          <section class="page-section" aria-labelledby="license-title">
+            <h2 id="license-title">Open source</h2>
+            <p>KITWISE is released under the Apache License 2.0.</p>
+          </section>
+        </div>
+      </div>
+
+      <div class="view" data-view="legal" hidden>
+        <header class="page-hero">
+          <p class="eyebrow">Disclaimer &amp; privacy</p>
+          <h1 tabindex="-1">The fine print, in plain words</h1>
+          <p class="lead">KITWISE is a demonstration project. Please read this before you rely on it for a purchase.</p>
+        </header>
+        <div class="page-body legal-layout">
+          <nav class="toc" aria-label="On this page">
+            <p class="toc-title">On this page</p>
+            <button type="button" data-scroll="legal-advice">Not purchase advice</button>
+            <button type="button" data-scroll="legal-prices">Prices are estimates</button>
+            <button type="button" data-scroll="legal-catalog">Catalog limits</button>
+            <button type="button" data-scroll="legal-affiliation">No affiliation</button>
+            <button type="button" data-scroll="legal-privacy">Your privacy</button>
+            <button type="button" data-scroll="legal-ai">AI reading modes</button>
+            <button type="button" data-scroll="legal-warranty">No warranty</button>
+          </nav>
+          <div class="legal-content">
+            <section id="legal-advice" class="legal-section">
+              <h2><svg class="icon"><use href="#i-alert"></use></svg>Not purchase advice</h2>
+              <p>KITWISE's answers come from a curated catalog and fixed rules. They can be wrong or incomplete, and they don't account for a product's condition, firmware, region or the seller's honesty. Always confirm compatibility with the seller or the manufacturer before you buy.</p>
+            </section>
+            <section id="legal-prices" class="legal-section">
+              <h2><svg class="icon"><use href="#i-cart"></use></svg>Prices are estimates</h2>
+              <p>Every price is an illustrative estimate for this demo. KITWISE doesn't check live marketplace prices, availability, shipping or fees. Totals marked “not final” include unknowns or unpriced listings.</p>
+            </section>
+            <section id="legal-catalog" class="legal-section">
+              <h2><svg class="icon"><use href="#i-book"></use></svg>Catalog limits</h2>
+              <ul>
+                <li>Only products in the catalog are known. Everything else is reported as UNKNOWN.</li>
+                <li>The 4K card speed is the minimum for each body's standard 4K recording. Higher-bitrate modes can need faster cards.</li>
+                <li>Batteries are grouped by family. Some bodies charge in camera only with the newest member of a family.</li>
+                <li>A few facts are deliberately left unknown when the maker doesn't clearly document them, such as USB charging on the Canon EOS RP, R10, R3 and R1 and the Fujifilm X-H1.</li>
+              </ul>
+            </section>
+            <section id="legal-affiliation" class="legal-section">
+              <h2><svg class="icon"><use href="#i-info"></use></svg>No affiliation</h2>
+              <p>KITWISE is an independent project. It isn't affiliated with, endorsed by or sponsored by any camera maker, accessory brand or marketplace mentioned on this site. Product and brand names are trademarks of their respective owners and are used only to identify products. Mentioning the Relate by Neo4j Hackathon describes the event this project was entered in and doesn't imply endorsement.</p>
+            </section>
+            <section id="legal-privacy" class="legal-section">
+              <h2><svg class="icon"><use href="#i-lock"></use></svg>Your privacy</h2>
+              <ul>
+                <li><strong>Runs on your computer.</strong> The server only listens on 127.0.0.1, and this page loads nothing from the internet: no fonts, scripts, analytics or ads.</li>
+                <li><strong>No account and no cookies.</strong></li>
+                <li><strong>Your listings aren't saved.</strong> They go only to the local KITWISE server, which answers and keeps nothing. The graph is opened read-only and never changes.</li>
+                <li><strong>One saved preference.</strong> Your light or dark theme choice is kept in your browser's local storage.</li>
+              </ul>
+            </section>
+            <section id="legal-ai" class="legal-section">
+              <h2><svg class="icon"><use href="#i-sparkles"></use></svg>AI reading modes</h2>
+              <p>The default reading mode is fully offline. If you choose the Anthropic or OpenAI reading mode (it needs your own API key), the text of your listings is sent to that provider to extract mentions, under that provider's terms. The Ollama reading mode instead runs a model on your own computer (set <code>KITWISE_OLLAMA_MODEL</code>), so the listing text stays on this machine. The page shows a notice whenever an AI reading mode is on.</p>
+            </section>
+            <section id="legal-warranty" class="legal-section">
+              <h2><svg class="icon"><use href="#i-scale"></use></svg>No warranty</h2>
+              <p>KITWISE is provided “as is”, without warranties or conditions of any kind, under the Apache License 2.0. You use it at your own risk.</p>
+            </section>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="#/" aria-label="KITWISE home">
+            <span class="brand-mark" aria-hidden="true"><svg class="icon"><use href="#i-logo"></use></svg></span>
+            <span class="brand-word">KITWISE</span>
+          </a>
+          <p>Check used camera kits before you buy. Answers from a graph, not a guess.</p>
+          <p class="store-pill footer-store"><span class="live-dot" aria-hidden="true"></span><span data-store-text>Opening the local graph…</span></p>
+        </div>
+        <nav aria-label="Product">
+          <p class="footer-title">Product</p>
+          <ul>
+            <li><a href="#/check">Check a kit</a></li>
+            <li><a href="#paste">Paste listings</a></li>
+            <li><a href="#/how">How it works</a></li>
+          </ul>
+        </nav>
+        <nav aria-label="Project">
+          <p class="footer-title">Project</p>
+          <ul>
+            <li><a href="#/about">About</a></li>
+            <li><a href="#/legal">Disclaimer &amp; privacy</a></li>
+            <li><span>Apache License 2.0</span></li>
+          </ul>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <p><svg class="icon"><use href="#i-database"></use></svg><span>Every answer comes from <code>data/kitwise.rl</code> through Relate, offline. Prices are illustrative estimates. Camera facts are curated for this demo; verify before buying.</span></p>
+        <p>An entry for the Relate by Neo4j Hackathon.</p>
+      </div>
+    </footer>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
   <script src="/static/graph.js"></script>
   <script src="/static/app.js"></script>
 </body>
