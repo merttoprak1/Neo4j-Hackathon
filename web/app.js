@@ -1,4 +1,4 @@
-/* Local kit page. Every request stays on this origin. The graph decides. */
+/* KITWISE page. Every request stays on this origin. The graph decides; this file only shows it. */
 (function () {
   "use strict";
 
@@ -7,14 +7,54 @@
     "Canon RF 50mm f/1.8 STM $140",
     "SanDisk Extreme PRO 128GB SDXC $20"
   ];
-  var REQ_LABELS = {
-    lens: "Lens",
-    battery: "Battery",
-    charging: "Charging",
-    memory_card: "Memory card"
+  var REQ_LABELS = { lens: "Lens", battery: "Battery", charging: "Charging", memory_card: "Memory card" };
+  var REQ_ICONS = { lens: "lens", battery: "battery", charging: "plug", memory_card: "card" };
+  var KIND_LABELS = {
+    body: "Body", lens: "Lens", adapter: "Adapter", battery: "Battery",
+    charger: "Charger", memory_card: "MemoryCard"
+  };
+  var KIND_WORDS = {
+    body: "body", lens: "lens", adapter: "adapter", battery: "battery",
+    charger: "charger", memory_card: "memory card"
+  };
+  var KIND_ICONS = {
+    body: "camera", lens: "lens", adapter: "link", battery: "battery",
+    charger: "plug", memory_card: "card"
+  };
+  var STATUS = {
+    OK: { icon: "check-circle", word: "OK" },
+    WARN: { icon: "alert", word: "Warning" },
+    MISSING: { icon: "x-circle", word: "Missing" },
+    UNKNOWN: { icon: "help", word: "Unknown" }
+  };
+  var VERDICT_ICONS = { READY: "check-circle", NEEDS_PARTS: "wrench", UNKNOWN: "help", NO_BODY: "camera" };
+  var VERDICT_WORDS = { READY: "Ready", NEEDS_PARTS: "Needs parts", UNKNOWN: "Unknown", NO_BODY: "No body" };
+  var OUTCOMES = {
+    fits: { word: "Fits", tone: "yes", icon: "check" },
+    fits_with_kit_adapter: { word: "Fits with your adapter", tone: "yes", icon: "check" },
+    needs_adapter: { word: "Needs an adapter", tone: "maybe", icon: "link" },
+    incompatible: { word: "Won't fit", tone: "no", icon: "x" },
+    is_a_body: { word: "Is a body", tone: "no", icon: "camera" }
+  };
+  var CAVEAT_TAGS = {
+    crop_mode: "Crop mode",
+    af_limited: "Limited autofocus",
+    manual_focus_only: "Manual focus only"
   };
   var PARSER_LABELS = { rules: "Rules", anthropic: "Anthropic", openai: "OpenAI" };
   var LINK_ONLY_MESSAGE = "Paste the listing's text (title and description), not its link — KITWISE works offline.";
+  var OFFLINE_MESSAGE = "Can't reach the local KITWISE server. Is python -m kitwise serve still running?";
+  var EMPTY_GRAPH = { nodes: [], edges: [] };
+  var THEME_KEY = "kitwise-theme";
+  var BUSY_DELAY_MS = 150;
+  var SVG_NS = document.querySelector(".icon-sprite").namespaceURI;
+  var VIEW_TITLES = {
+    home: "KITWISE · Check used camera kits before you buy",
+    check: "Check a kit · KITWISE",
+    how: "How it works · KITWISE",
+    about: "About · KITWISE",
+    legal: "Disclaimer & privacy · KITWISE"
+  };
 
   var state = {
     cards: [],
@@ -26,10 +66,25 @@
     selectedKit: null,
     loading: false,
     timer: null,
+    busyTimer: null,
+    toastTimer: null,
     editing: null,
     checkGen: 0,
-    evidence: {}
+    evidence: {},
+    facts: {},
+    fresh: {},
+    kitInfo: {},
+    kitIds: [],
+    lastRun: null,
+    view: null,
+    renderedHidden: false
   };
+
+  /* ------------------------------------------------------------ small helpers */
+
+  function $(id) {
+    return document.getElementById(id);
+  }
 
   function el(tag, className, text) {
     var node = document.createElement(tag);
@@ -42,11 +97,49 @@
     return node;
   }
 
+  function icon(name, className) {
+    var svg = document.createElementNS(SVG_NS, "svg");
+    var use = document.createElementNS(SVG_NS, "use");
+    svg.setAttribute("class", "icon" + (className ? " " + className : ""));
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    use.setAttribute("href", "#i-" + name);
+    svg.appendChild(use);
+    return svg;
+  }
+
+  function withIcon(node, name, text) {
+    node.appendChild(icon(name));
+    if (text != null) {
+      node.appendChild(el("span", null, text));
+    }
+    return node;
+  }
+
+  function button(className, iconName, text, attrs) {
+    var node = el("button", className);
+    node.type = "button";
+    if (iconName) {
+      node.appendChild(icon(iconName));
+    }
+    if (text != null) {
+      node.appendChild(el("span", "btn-text", text));
+    }
+    Object.keys(attrs || {}).forEach(function (key) {
+      node.setAttribute(key, attrs[key]);
+    });
+    return node;
+  }
+
   function money(amount) {
     var rounded = Math.round(Number(amount) || 0);
     var sign = rounded < 0 ? "-" : "";
     var digits = String(Math.abs(rounded));
     return sign + "$" + digits.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  }
+
+  function plural(count, one, many) {
+    return count + " " + (count === 1 ? one : many);
   }
 
   function verdictLabel(verdict) {
@@ -57,14 +150,6 @@
       return "NO BODY";
     }
     return verdict || "";
-  }
-
-  function cap(word) {
-    var text = String(word || "");
-    if (!text) {
-      return "";
-    }
-    return text.charAt(0).toUpperCase() + text.slice(1);
   }
 
   function unique(values) {
@@ -78,6 +163,10 @@
       out.push(value);
     });
     return out;
+  }
+
+  function reduceMotion() {
+    return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   }
 
   function isLinkOnly(text) {
@@ -103,6 +192,8 @@
       }, function () {
         throw new Error("The response was not JSON.");
       });
+    }, function () {
+      throw new Error(OFFLINE_MESSAGE);
     });
   }
 
@@ -114,79 +205,223 @@
     });
   }
 
-  function setBusy(busy) {
-    state.loading = busy;
-    document.getElementById("loading").hidden = !busy;
-    document.querySelectorAll("[data-lock]").forEach(function (node) {
-      node.disabled = busy;
-    });
-    if (busy) {
-      document.getElementById("error-alert").hidden = true;
-      document.getElementById("empty-state").hidden = true;
-      document.getElementById("report").hidden = true;
+  function setHash(value) {
+    if (state.view !== "check") {
+      return;
     }
+    try {
+      window.history.replaceState(null, "", "#" + value);
+    } catch (error) {
+      /* Deep links are a convenience only. */
+    }
+  }
+
+  function toast(message, iconName) {
+    var host = $("toast");
+    host.textContent = "";
+    host.appendChild(icon(iconName || "check"));
+    host.appendChild(el("span", null, message));
+    host.classList.add("is-on");
+    window.clearTimeout(state.toastTimer);
+    state.toastTimer = window.setTimeout(function () {
+      host.classList.remove("is-on");
+    }, 1800);
+  }
+
+  function replay(node) {
+    node.style.animation = "none";
+    void node.offsetWidth;
+    node.style.animation = "";
+  }
+
+  function countUp(node, value) {
+    var target = Math.round(Number(value) || 0);
+    var start = null;
+    if (reduceMotion() || target === 0 || !window.requestAnimationFrame) {
+      node.textContent = money(target);
+      return;
+    }
+    node.textContent = money(0);
+    function step(now) {
+      var t;
+      if (start === null) {
+        start = now;
+      }
+      t = Math.min(1, (now - start) / 650);
+      node.textContent = money(target * (1 - Math.pow(1 - t, 3)));
+      if (t < 1) {
+        window.requestAnimationFrame(step);
+      }
+    }
+    window.requestAnimationFrame(step);
+  }
+
+  /* ------------------------------------------------------------ theme */
+
+  function currentTheme() {
+    var set = document.documentElement.getAttribute("data-theme");
+    if (set === "dark" || set === "light") {
+      return set;
+    }
+    return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+
+  function labelThemeButton() {
+    var next = currentTheme() === "dark" ? "light" : "dark";
+    $("theme-toggle").setAttribute("aria-label", "Switch to " + next + " theme");
+    $("theme-toggle").title = "Switch to " + next + " theme";
+  }
+
+  function loadTheme() {
+    var saved = null;
+    try {
+      saved = window.localStorage.getItem(THEME_KEY);
+    } catch (error) {
+      saved = null;
+    }
+    if (saved === "dark" || saved === "light") {
+      document.documentElement.setAttribute("data-theme", saved);
+    }
+    labelThemeButton();
+  }
+
+  function toggleTheme() {
+    var next = currentTheme() === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    try {
+      window.localStorage.setItem(THEME_KEY, next);
+    } catch (error) {
+      /* Theme just won't be remembered. */
+    }
+    labelThemeButton();
+  }
+
+  /* ------------------------------------------------------------ result states */
+
+  function lockInputs(locked) {
+    document.querySelectorAll("[data-lock]").forEach(function (node) {
+      node.disabled = locked;
+    });
+  }
+
+  function setBusy(busy) {
+    var results = $("results");
+    state.loading = busy;
+    lockInputs(busy);
+    window.clearTimeout(state.busyTimer);
+    state.busyTimer = null;
+    results.setAttribute("aria-busy", busy ? "true" : "false");
+    if (!busy) {
+      results.classList.remove("is-busy");
+      $("loading").hidden = true;
+      return;
+    }
+    $("error-alert").hidden = true;
+    if ($("graph-view").classList.contains("is-expanded")) {
+      setExpanded(false);
+    }
+    /* Fast answers render instantly; the skeleton only appears if the graph takes a moment. */
+    state.busyTimer = window.setTimeout(function () {
+      state.busyTimer = null;
+      if (!state.loading) {
+        return;
+      }
+      results.classList.add("is-busy");
+      if ($("report").hidden) {
+        $("empty-state").hidden = true;
+        $("loading").hidden = false;
+      }
+    }, BUSY_DELAY_MS);
   }
 
   function showError(error) {
-    var alert = document.getElementById("error-alert");
     setBusy(false);
-    alert.hidden = false;
-    alert.textContent = (error && error.message) || "The request failed.";
-    document.getElementById("loading").hidden = true;
-    if (state.report) {
-      document.getElementById("report").hidden = false;
-    } else {
-      document.getElementById("report").hidden = true;
-      document.getElementById("empty-state").hidden = true;
-    }
+    $("error-text").textContent = (error && error.message) || "The request failed.";
+    $("error-alert").hidden = false;
+    $("loading").hidden = true;
+    $("empty-state").hidden = true;
+    $("report").hidden = !state.report;
   }
 
   function showEmpty() {
-    document.getElementById("report").hidden = true;
-    document.getElementById("empty-state").hidden = false;
-    document.getElementById("error-alert").hidden = true;
-    document.getElementById("loading").hidden = true;
+    $("report").hidden = true;
+    $("empty-state").hidden = false;
+    $("error-alert").hidden = true;
+    $("loading").hidden = true;
+    replay($("empty-state"));
   }
 
-  function selectTab(name) {
+  /* ------------------------------------------------------------ tabs, health, parsers */
+
+  function selectTab(name, focusPanel) {
     var kits = name === "kits";
-    var tabKits = document.getElementById("tab-kits");
-    var tabPaste = document.getElementById("tab-paste");
+    var tabKits = $("tab-kits");
+    var tabPaste = $("tab-paste");
+    var current;
     tabKits.setAttribute("aria-selected", kits ? "true" : "false");
     tabPaste.setAttribute("aria-selected", kits ? "false" : "true");
     tabKits.tabIndex = kits ? 0 : -1;
     tabPaste.tabIndex = kits ? -1 : 0;
-    document.getElementById("panel-kits").hidden = !kits;
-    document.getElementById("panel-paste").hidden = kits;
-  }
-
-  function markSelectedKit() {
-    document.querySelectorAll(".kit-card").forEach(function (card) {
-      var on = state.mode === "kit" && card.getAttribute("data-kit-id") === state.selectedKit;
-      card.setAttribute("aria-pressed", on ? "true" : "false");
-    });
+    $("panel-kits").hidden = !kits;
+    $("panel-paste").hidden = kits;
+    document.querySelector(".segmented").setAttribute("data-active", kits ? "kits" : "paste");
+    if (!kits) {
+      setHash("paste");
+    } else if (state.mode === "kit" && state.selectedKit) {
+      setHash("kit=" + state.selectedKit);
+    }
+    if (!focusPanel) {
+      return;
+    }
+    if (kits) {
+      current = document.querySelector('.kit-card[aria-pressed="true"]') || document.querySelector(".kit-card");
+      if (current) {
+        current.focus();
+      }
+    } else {
+      $("listings-input").focus();
+    }
   }
 
   function renderHealth(health) {
-    document.getElementById("store-badge").textContent =
-      (health.store || "data/kitwise.rl") + " · Relate " + (health.relate_version || "") +
+    var text = (health.store || "data/kitwise.rl") + " · Relate " + (health.relate_version || "") +
       " · " + health.nodes + " nodes · " + health.relationships + " relationships · read-only";
+    $("store-badge-text").textContent = text;
+    document.querySelectorAll("[data-store-text]").forEach(function (node) {
+      node.textContent = text;
+    });
+    document.querySelectorAll(".store-pill").forEach(function (node) {
+      node.classList.add("is-live");
+    });
+    document.querySelectorAll("[data-health]").forEach(function (node) {
+      var value = health[node.getAttribute("data-health")];
+      if (value != null) {
+        node.textContent = String(value);
+      }
+    });
   }
 
+  function parserLabel(name) {
+    return PARSER_LABELS[name] || (name.charAt(0).toUpperCase() + name.slice(1));
+  }
+
+  /* Known parsers first, then any other one the server reports (for example a local model). */
   function renderParsers(parsers) {
-    var select = document.getElementById("parser-select");
+    var select = $("parser-select");
+    var names = Object.keys(PARSER_LABELS).concat(Object.keys(parsers || {}).filter(function (name) {
+      return !PARSER_LABELS[name];
+    }));
     select.textContent = "";
-    Object.keys(PARSER_LABELS).forEach(function (name) {
+    names.forEach(function (name) {
       var info = parsers[name] || { available: false, reason: "unavailable" };
       var option = document.createElement("option");
       option.value = name;
       option.disabled = !info.available;
-      option.textContent = info.available && name !== "rules" ?
-        PARSER_LABELS[name] :
-        (name === "rules" ? "Rules (offline)" : PARSER_LABELS[name] + " (" + info.reason + ")");
       if (name === "rules") {
         option.selected = true;
         option.textContent = info.available ? "Rules (offline)" : "Rules (" + info.reason + ")";
+      } else {
+        option.textContent = info.available ? parserLabel(name) : parserLabel(name) + " (" + info.reason + ")";
       }
       select.appendChild(option);
     });
@@ -195,7 +430,7 @@
   }
 
   function updatePrivacy() {
-    var note = document.getElementById("privacy-note");
+    var note = $("privacy-note");
     var name = state.parser;
     if (name === "anthropic" || name === "openai") {
       note.hidden = false;
@@ -206,36 +441,142 @@
     }
   }
 
+  /* ------------------------------------------------------------ demo kits */
+
+  function markSelectedKit() {
+    document.querySelectorAll(".kit-card").forEach(function (card) {
+      var on = state.mode === "kit" && card.getAttribute("data-kit-id") === state.selectedKit;
+      card.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+  }
+
+  function paintKitCard(card) {
+    var id = card.getAttribute("data-kit-id");
+    var info = state.kitInfo[id];
+    var meta = card.querySelector(".kit-meta");
+    var holder = card.querySelector(".kit-icon");
+    var chip;
+    meta.textContent = "";
+    meta.appendChild(el("span", null, card.getAttribute("data-count")));
+    if (!info) {
+      return;
+    }
+    card.setAttribute("data-verdict", info.verdict);
+    holder.textContent = "";
+    holder.appendChild(icon(VERDICT_ICONS[info.verdict] || "camera"));
+    meta.appendChild(el("span", null, "·"));
+    chip = el("span", "mini-status st-" + info.verdict);
+    chip.appendChild(icon(VERDICT_ICONS[info.verdict] || "help"));
+    chip.appendChild(document.createTextNode(VERDICT_WORDS[info.verdict] || info.verdict));
+    meta.appendChild(chip);
+    meta.appendChild(el("span", null, "·"));
+    meta.appendChild(el("span", null, money(info.total) + (info.complete ? "" : "+")));
+  }
+
+  function rememberKit(id, report) {
+    var card = document.querySelector('.kit-card[data-kit-id="' + id + '"]');
+    var cost = report.cost || {};
+    state.kitInfo[id] = {
+      verdict: report.verdict,
+      total: cost.estimated_total_usd,
+      complete: !!cost.complete
+    };
+    if (card) {
+      paintKitCard(card);
+    }
+  }
+
   function renderKits(rows) {
-    var host = document.getElementById("kit-list");
+    var host = $("kit-list");
     var kits = (rows || []).slice().sort(function (a, b) {
       return String(a.kit_id).localeCompare(String(b.kit_id));
     });
     host.textContent = "";
+    state.kitIds = kits.map(function (kit) { return kit.kit_id; });
     kits.forEach(function (kit) {
-      var button = document.createElement("button");
+      var card = el("button", "kit-card");
+      var holder = el("span", "kit-icon");
       var count = Number(kit.listings) || 0;
-      button.type = "button";
-      button.className = "kit-card";
-      button.setAttribute("data-lock", "1");
-      button.setAttribute("data-kit-id", kit.kit_id);
-      button.setAttribute("aria-pressed", "false");
-      button.appendChild(el("span", "kit-name", kit.name));
-      button.appendChild(el("span", "kit-blurb", kit.blurb));
-      button.appendChild(el("span", "kit-count", count + (count === 1 ? " listing" : " listings")));
-      button.appendChild(el("span", "selected-flag", "Selected"));
-      if (state.loading) {
-        button.disabled = true;
-      }
-      host.appendChild(button);
+      card.type = "button";
+      card.setAttribute("data-lock", "1");
+      card.setAttribute("data-kit-id", kit.kit_id);
+      card.setAttribute("data-count", plural(count, "listing", "listings"));
+      card.setAttribute("aria-pressed", "false");
+      holder.setAttribute("aria-hidden", "true");
+      holder.appendChild(icon("camera"));
+      card.appendChild(holder);
+      card.appendChild(el("span", "kit-name", kit.name));
+      card.appendChild(el("span", "kit-blurb", kit.blurb));
+      card.appendChild(el("span", "kit-meta"));
+      card.disabled = state.loading;
+      host.appendChild(card);
+      paintKitCard(card);
     });
     markSelectedKit();
   }
+
+  /* Fill each kit card's verdict badge, one request at a time (the server is single-threaded). */
+  function prefetchKits() {
+    state.kitIds.reduce(function (chain, id) {
+      return chain.then(function () {
+        if (state.kitInfo[id]) {
+          return null;
+        }
+        return getJSON("/api/kits/" + encodeURIComponent(id) + "/evaluate").then(function (report) {
+          rememberKit(id, report);
+        }, function () {
+          return null;
+        });
+      });
+    }, Promise.resolve());
+  }
+
+  function revealResults() {
+    if (window.matchMedia && window.matchMedia("(max-width: 1099px)").matches) {
+      $("results").scrollIntoView({ block: "start", behavior: reduceMotion() ? "auto" : "smooth" });
+    }
+  }
+
+  function selectKit(id, fromUser) {
+    var gen = state.checkGen + 1;
+    state.checkGen = gen;
+    state.mode = "kit";
+    state.selectedKit = id;
+    state.lastRun = function () { selectKit(id, true); };
+    markSelectedKit();
+    setHash("kit=" + id);
+    setBusy(true);
+    return getJSON("/api/kits/" + encodeURIComponent(id) + "/evaluate").then(function (report) {
+      if (gen !== state.checkGen) {
+        return;
+      }
+      state.report = report;
+      state.parsed = null;
+      rememberKit(id, report);
+      renderReport(report);
+      if (fromUser) {
+        revealResults();
+      }
+    }).catch(function (error) {
+      if (gen !== state.checkGen) {
+        return;
+      }
+      showError(error);
+    }).then(function () {
+      if (gen === state.checkGen) {
+        setBusy(false);
+        applyCardFacts();
+      }
+    });
+  }
+
+  /* ------------------------------------------------------------ pasted listings */
 
   function scheduleCheck() {
     if (state.timer) {
       window.clearTimeout(state.timer);
     }
+    state.checkGen += 1;
     state.timer = window.setTimeout(function () {
       state.timer = null;
       runCheck();
@@ -250,8 +591,15 @@
     runCheck();
   }
 
+  function showLinkOnly(show) {
+    $("link-only").hidden = !show;
+    if (show) {
+      $("link-only-text").textContent = LINK_ONLY_MESSAGE;
+    }
+  }
+
   function addTexts(texts) {
-    var added = false;
+    var added = 0;
     var sawLink = false;
     texts.forEach(function (text) {
       var block = String(text || "").trim();
@@ -263,27 +611,32 @@
         return;
       }
       state.cards.push({ id: state.nextId, text: block, open: false });
+      state.fresh[state.nextId] = true;
       state.nextId += 1;
-      added = true;
+      added += 1;
     });
-    var message = document.getElementById("link-only");
     if (sawLink) {
-      message.hidden = false;
-      message.textContent = LINK_ONLY_MESSAGE;
+      showLinkOnly(true);
     } else if (added) {
-      message.hidden = true;
+      showLinkOnly(false);
     }
     if (!added) {
-      return;
+      return 0;
     }
     state.editing = null;
-    renderCards();
     scheduleCheck();
+    renderCards();
+    $("paste-zone").classList.remove("flash");
+    void $("paste-zone").offsetWidth;
+    $("paste-zone").classList.add("flash");
+    toast(added === 1 ? "Listing added — checking the kit" : added + " listings added — checking the kit", "plus");
+    return added;
   }
 
   function addFromBox() {
-    var input = document.getElementById("listings-input");
+    var input = $("listings-input");
     if (!input.value.trim()) {
+      input.focus();
       return;
     }
     addTexts(splitBlocks(input.value));
@@ -291,72 +644,65 @@
   }
 
   function renderCards() {
-    var host = document.getElementById("listing-cards");
+    var host = $("listing-cards");
+    var has = state.cards.length > 0;
     host.textContent = "";
     state.cards.forEach(function (card, index) {
       host.appendChild(buildCard(card, index));
     });
+    state.fresh = {};
+    $("paste-empty").hidden = has;
+    $("paste-actions").hidden = !has;
     applyCardFacts();
   }
 
+  function buildEditor(article, card, index) {
+    var editor = el("textarea", "lc-editor");
+    var actions = el("div", "lc-editor-actions");
+    var save = button("btn btn-primary btn-sm", "check", "Save", { "data-action": "save", "data-lock": "1" });
+    var cancel = button("btn btn-ghost btn-sm", null, "Cancel", { "data-action": "cancel", "data-lock": "1" });
+    editor.value = card.text;
+    editor.rows = 7;
+    editor.setAttribute("aria-label", "Edit listing " + (index + 1));
+    save.disabled = state.loading;
+    cancel.disabled = state.loading;
+    actions.appendChild(save);
+    actions.appendChild(cancel);
+    article.appendChild(editor);
+    article.appendChild(actions);
+  }
+
   function buildCard(card, index) {
-    var article = el("article", "listing-card");
-    var head = el("div", "card-head");
+    var article = el("article", "listing-card" + (state.fresh[card.id] ? " is-new" : ""));
+    var head = el("div", "lc-head");
+    var tools = el("div", "lc-tools");
     var lines = card.text.split(/\n/);
-    var preview = (card.open ? lines : lines.slice(0, 3)).join("\n");
+    var longText = lines.length > 3 || card.text.length > 220;
     article.setAttribute("data-card-id", String(card.id));
-    head.appendChild(el("h3", null, "Listing " + (index + 1)));
+    head.appendChild(el("span", "lc-num", String(index + 1)));
+    head.appendChild(el("h3", "lc-title", "Listing " + (index + 1)));
+    article.appendChild(head);
     if (state.editing === card.id) {
-      article.appendChild(head);
-      var editor = document.createElement("textarea");
-      editor.value = card.text;
-      editor.rows = 6;
-      editor.setAttribute("aria-label", "Edit listing " + (index + 1));
-      var actions = el("div", "row-actions");
-      var save = el("button", "primary", "Save");
-      var cancel = el("button", null, "Cancel");
-      save.type = "button";
-      cancel.type = "button";
-      save.setAttribute("data-action", "save");
-      cancel.setAttribute("data-action", "cancel");
-      save.setAttribute("data-lock", "1");
-      cancel.setAttribute("data-lock", "1");
-      if (state.loading) {
-        save.disabled = true;
-        cancel.disabled = true;
-      }
-      actions.appendChild(save);
-      actions.appendChild(cancel);
-      article.appendChild(editor);
-      article.appendChild(actions);
+      buildEditor(article, card, index);
       return article;
     }
-    var edit = el("button", null, "Edit");
-    var remove = el("button", null, "✕");
-    edit.type = "button";
-    remove.type = "button";
-    edit.setAttribute("data-action", "edit");
-    remove.setAttribute("data-action", "remove");
-    remove.setAttribute("aria-label", "Remove listing " + (index + 1));
-    edit.setAttribute("data-lock", "1");
-    remove.setAttribute("data-lock", "1");
-    if (state.loading) {
-      edit.disabled = true;
-      remove.disabled = true;
+    tools.appendChild(button("icon-btn", "edit", null, {
+      "data-action": "edit", "data-lock": "1", "aria-label": "Edit listing " + (index + 1), title: "Edit"
+    }));
+    tools.appendChild(button("icon-btn", "x", null, {
+      "data-action": "remove", "data-lock": "1", "aria-label": "Remove listing " + (index + 1), title: "Remove"
+    }));
+    tools.querySelectorAll("button").forEach(function (node) {
+      node.disabled = state.loading;
+    });
+    head.appendChild(tools);
+    article.appendChild(el("pre", "lc-text" + (longText && !card.open ? " is-clamped" : ""), card.text));
+    if (longText) {
+      article.appendChild(button("link-btn lc-more", card.open ? "collapse" : "expand", card.open ? "Show less" : "Show all", {
+        "data-action": "toggle-text", "aria-expanded": card.open ? "true" : "false"
+      }));
     }
-    head.appendChild(edit);
-    head.appendChild(remove);
-    article.appendChild(head);
-    article.appendChild(el("pre", "listing-text", preview));
-    if (lines.length > 3) {
-      var toggle = el("button", null, card.open ? "show less" : "show all");
-      toggle.type = "button";
-      toggle.setAttribute("data-action", "toggle-text");
-      article.appendChild(toggle);
-    }
-    article.appendChild(el("p", "price", "Checking price…"));
-    article.appendChild(el("ul", "chips"));
-    article.appendChild(el("p", "multi-note"));
+    article.appendChild(el("div", "lc-facts"));
     return article;
   }
 
@@ -364,62 +710,100 @@
     return document.querySelector('.listing-card[data-card-id="' + id + '"]');
   }
 
+  function itemChip(name, kind) {
+    var chip = el("span", "chip label-" + (KIND_LABELS[kind] || "Other"));
+    var dot = el("span", "dot");
+    dot.setAttribute("aria-hidden", "true");
+    chip.appendChild(dot);
+    chip.appendChild(document.createTextNode(name || "Item"));
+    if (kind) {
+      chip.appendChild(el("span", "kind", KIND_WORDS[kind] || kind));
+    }
+    return chip;
+  }
+
+  function unresolvedChip(text) {
+    var chip = el("span", "chip dashed");
+    chip.appendChild(icon("help"));
+    chip.appendChild(document.createTextNode(text || ""));
+    chip.title = "Not matched to one catalog product";
+    return chip;
+  }
+
+  function priceChip(price) {
+    if (price == null) {
+      return el("span", "chip no-price", "no price found — cost will be marked not final");
+    }
+    return el("span", "chip price-chip", money(price));
+  }
+
+  function multiBodyNote() {
+    var note = el("p", "lc-note");
+    note.appendChild(icon("info"));
+    note.appendChild(el("span", null,
+      "This looks like more than one listing — paste them one at a time for accurate prices and accessories."));
+    return note;
+  }
+
   function applyCardFacts() {
-    state.cards.forEach(function (card, index) {
+    var pending = state.timer !== null || (state.loading && state.mode === "paste");
+    state.cards.forEach(function (card) {
       var article = cardArticle(card.id);
-      var listing = state.report && state.mode === "paste" && state.report.listings ?
-        state.report.listings[index] : null;
-      var price;
-      var chips;
-      var note;
-      var bodies;
+      var listing = state.facts[card.id];
+      var facts;
+      var old;
       if (!article || state.editing === card.id) {
         return;
       }
-      price = article.querySelector(".price");
-      chips = article.querySelector(".chips");
-      note = article.querySelector(".multi-note");
+      facts = article.querySelector(".lc-facts");
+      old = article.querySelector(".lc-note");
+      if (old) {
+        old.remove();
+      }
+      facts.textContent = "";
       if (!listing) {
+        if (pending) {
+          facts.appendChild(el("span", "sk-inline"));
+          facts.appendChild(el("span", "hint", "Reading…"));
+        }
         return;
       }
-      if (listing.price_usd == null) {
-        price.textContent = "no price found — cost will be marked not final";
-      } else {
-        price.textContent = money(listing.price_usd);
-      }
-      chips.textContent = "";
+      facts.appendChild(priceChip(listing.price_usd));
       (listing.offers || []).forEach(function (offer) {
-        var item = el("li", "chip");
-        item.appendChild(document.createTextNode((offer.name || offer.product_id || "Item") + " "));
-        item.appendChild(el("span", "kind", offer.kind || ""));
-        chips.appendChild(item);
+        facts.appendChild(itemChip(offer.name || offer.product_id, offer.kind));
       });
       (listing.unresolved || []).forEach(function (mention) {
-        chips.appendChild(el("li", "chip dashed", mention.text || ""));
+        facts.appendChild(unresolvedChip(mention.text));
       });
-      bodies = (listing.offers || []).filter(function (offer) {
-        return offer.kind === "body";
-      });
-      note.textContent = bodies.length >= 2 ?
-        "This looks like more than one listing — paste them one at a time for accurate prices and accessories." :
-        "";
+      if (!(listing.offers || []).length && !(listing.unresolved || []).length) {
+        facts.appendChild(el("span", "hint", "No camera parts recognized"));
+      }
+      if ((listing.offers || []).filter(function (offer) { return offer.kind === "body"; }).length >= 2) {
+        article.appendChild(multiBodyNote());
+      }
     });
   }
 
   function runCheck() {
     var gen;
+    var ids;
     state.mode = "paste";
     state.selectedKit = null;
     markSelectedKit();
     if (!state.cards.length) {
+      state.checkGen += 1;
       state.report = null;
       state.parsed = null;
+      setBusy(false);
       showEmpty();
       return;
     }
     gen = state.checkGen + 1;
     state.checkGen = gen;
+    state.lastRun = checkNow;
+    ids = state.cards.map(function (card) { return card.id; });
     setBusy(true);
+    applyCardFacts();
     postJSON("/api/evaluate", {
       listings: state.cards.map(function (card) { return card.text; }),
       parser: state.parser
@@ -429,8 +813,12 @@
       }
       state.parsed = body.parsed || [];
       state.report = body.report;
+      ((body.report && body.report.listings) || []).forEach(function (listing, index) {
+        if (ids[index] != null) {
+          state.facts[ids[index]] = listing;
+        }
+      });
       renderReport(body.report);
-      applyCardFacts();
     }).catch(function (error) {
       if (gen !== state.checkGen) {
         return;
@@ -439,32 +827,7 @@
     }).then(function () {
       if (gen === state.checkGen) {
         setBusy(false);
-      }
-    });
-  }
-
-  function selectKit(id) {
-    var gen = state.checkGen + 1;
-    state.checkGen = gen;
-    state.mode = "kit";
-    state.selectedKit = id;
-    markSelectedKit();
-    setBusy(true);
-    return getJSON("/api/kits/" + encodeURIComponent(id) + "/evaluate").then(function (report) {
-      if (gen !== state.checkGen) {
-        return;
-      }
-      state.report = report;
-      state.parsed = null;
-      renderReport(report);
-    }).catch(function (error) {
-      if (gen !== state.checkGen) {
-        return;
-      }
-      showError(error);
-    }).then(function () {
-      if (gen === state.checkGen) {
-        setBusy(false);
+        applyCardFacts();
       }
     });
   }
@@ -475,30 +838,114 @@
       state.timer = null;
     }
     state.cards = [];
+    state.facts = {};
     state.editing = null;
     state.checkGen += 1;
+    showLinkOnly(false);
+    setBusy(false);
     renderCards();
-    document.getElementById("link-only").hidden = true;
     if (state.mode === "paste") {
       state.report = null;
       state.parsed = null;
       showEmpty();
     }
-    setBusy(false);
+    $("listings-input").focus();
   }
 
   function loadExample() {
     state.cards = EXAMPLE_LISTINGS.map(function (text) {
       var card = { id: state.nextId, text: text, open: false };
+      state.fresh[state.nextId] = true;
       state.nextId += 1;
       return card;
     });
+    state.facts = {};
     state.editing = null;
-    document.getElementById("listings-input").value = "";
-    document.getElementById("link-only").hidden = true;
-    renderCards();
+    $("listings-input").value = "";
+    showLinkOnly(false);
     scheduleCheck();
+    renderCards();
   }
+
+  function removeCard(card) {
+    state.cards = state.cards.filter(function (item) { return item !== card; });
+    delete state.facts[card.id];
+  }
+
+  function onCardClick(event) {
+    var article = event.target.closest(".listing-card");
+    var action = event.target.closest("[data-action]");
+    var name;
+    var card;
+    var value;
+    var editor;
+    if (!article || !action || action.disabled) {
+      return;
+    }
+    card = state.cards.filter(function (item) {
+      return String(item.id) === article.getAttribute("data-card-id");
+    })[0];
+    if (!card) {
+      return;
+    }
+    name = action.getAttribute("data-action");
+    if (name === "remove") {
+      removeCard(card);
+      if (state.editing === card.id) {
+        state.editing = null;
+      }
+      scheduleCheck();
+      renderCards();
+      toast("Listing removed", "trash");
+    } else if (name === "edit") {
+      state.editing = card.id;
+      renderCards();
+      editor = cardArticle(card.id).querySelector("textarea");
+      if (editor) {
+        editor.focus();
+      }
+    } else if (name === "cancel") {
+      state.editing = null;
+      renderCards();
+    } else if (name === "save") {
+      value = article.querySelector("textarea").value.trim();
+      state.editing = null;
+      if (!value) {
+        removeCard(card);
+      } else if (isLinkOnly(value)) {
+        showLinkOnly(true);
+        removeCard(card);
+      } else if (value !== card.text) {
+        card.text = value;
+        delete state.facts[card.id];
+      }
+      scheduleCheck();
+      renderCards();
+    } else if (name === "toggle-text") {
+      card.open = !card.open;
+      renderCards();
+    }
+  }
+
+  function onCardKeydown(event) {
+    var article;
+    var target = null;
+    if (!event.target.classList.contains("lc-editor")) {
+      return;
+    }
+    article = event.target.closest(".listing-card");
+    if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
+      target = article.querySelector('[data-action="save"]');
+    } else if (event.key === "Escape") {
+      target = article.querySelector('[data-action="cancel"]');
+    }
+    if (target) {
+      event.preventDefault();
+      target.click();
+    }
+  }
+
+  /* ------------------------------------------------------------ evidence and graph */
 
   function evidenceAria(segment) {
     var nodes = segment.nodes || [];
@@ -527,6 +974,7 @@
     var strip = el("div", "evidence-strip");
     var nodes = segment.nodes || [];
     var rels = segment.rels || [];
+    strip.setAttribute("role", "img");
     strip.setAttribute("aria-label", evidenceAria(segment));
     nodes.forEach(function (node, index) {
       var chip;
@@ -553,37 +1001,167 @@
     return id;
   }
 
+  /* A "Show graph path" toggle plus its hidden evidence panel. */
+  function evidenceBlock(evidence, title) {
+    var segments = (evidence || []).filter(function (segment) {
+      return segment && segment.nodes && segment.nodes.length;
+    });
+    var id;
+    var panel;
+    var toggle;
+    if (!segments.length) {
+      return null;
+    }
+    id = stashEvidence(segments);
+    panel = el("div", "evidence");
+    toggle = button("link-btn path-toggle", "route", "Show graph path", {
+      "aria-expanded": "false",
+      "aria-controls": "evidence-" + id,
+      "data-evidence-id": id,
+      "data-path-title": title
+    });
+    panel.id = "evidence-" + id;
+    panel.hidden = true;
+    segments.forEach(function (segment) {
+      panel.appendChild(renderStrip(segment));
+    });
+    return { toggle: toggle, panel: panel };
+  }
+
+  function setHint(title) {
+    var hint = $("graph-hint");
+    var line = el("span");
+    hint.textContent = "";
+    hint.appendChild(icon("route"));
+    hint.appendChild(line);
+    hint.classList.toggle("is-active", !!title);
+    if (title) {
+      line.appendChild(document.createTextNode("Showing the path behind "));
+      line.appendChild(el("strong", null, title));
+      line.appendChild(document.createTextNode(". Everything else is dimmed."));
+    } else {
+      line.appendChild(document.createTextNode("Tip: press "));
+      line.appendChild(el("strong", null, "Show graph path"));
+      line.appendChild(document.createTextNode(" on any check to light up the exact path behind it."));
+    }
+  }
+
   function drawGraph(highlight) {
-    var svg = document.getElementById("graph-svg");
-    var graph = state.report && state.report.graph ? state.report.graph : { nodes: [], edges: [] };
+    var svg = $("graph-svg");
+    var graph = state.report && state.report.graph ? state.report.graph : EMPTY_GRAPH;
     var count = (graph.nodes || []).length;
     var edges = (graph.edges || []).length;
     var empty = count === 0;
-    document.getElementById("graph-empty").hidden = !empty;
+    var active = !!(highlight && ((highlight.nodeKeys && highlight.nodeKeys.size) ||
+      (highlight.edgeKeys && highlight.edgeKeys.size)));
+    $("graph-empty").hidden = !empty;
     svg.hidden = empty;
-    document.getElementById("show-whole-kit").hidden = empty;
-    document.getElementById("graph-count").hidden = empty;
-    document.getElementById("graph-count").textContent = count + " nodes · " + edges + " relationships";
+    $("show-whole-kit").hidden = empty;
+    $("show-whole-kit").disabled = !active;
+    $("graph-count").hidden = empty;
+    $("graph-count").textContent = plural(count, "node", "nodes") + " · " +
+      plural(edges, "relationship", "relationships") + " · from data/kitwise.rl";
     if (window.KitwiseGraph) {
-      window.KitwiseGraph.render(svg, empty ? { nodes: [], edges: [] } : graph, empty ? null : (highlight || null));
+      window.KitwiseGraph.render(svg, empty ? EMPTY_GRAPH : graph, empty ? null : (highlight || null));
     }
   }
 
   function closePaths() {
-    document.querySelectorAll(".path-toggle").forEach(function (button) {
-      button.setAttribute("aria-expanded", "false");
-      button.textContent = "Show graph path";
-      if (button.nextElementSibling) {
-        button.nextElementSibling.hidden = true;
+    document.querySelectorAll(".path-toggle").forEach(function (toggle) {
+      var panel = $(toggle.getAttribute("aria-controls"));
+      var owner = toggle.closest(".req, .row");
+      toggle.setAttribute("aria-expanded", "false");
+      toggle.querySelector(".btn-text").textContent = "Show graph path";
+      if (panel) {
+        panel.hidden = true;
+      }
+      if (owner) {
+        owner.classList.remove("is-active");
       }
     });
+    setHint(null);
+  }
+
+  function openPath(toggle) {
+    var expanded = toggle.getAttribute("aria-expanded") === "true";
+    var panel = $(toggle.getAttribute("aria-controls"));
+    var owner = toggle.closest(".req, .row");
+    var evidence;
+    closePaths();
+    if (expanded) {
+      drawGraph(null);
+      return;
+    }
+    toggle.setAttribute("aria-expanded", "true");
+    toggle.querySelector(".btn-text").textContent = "Hide graph path";
+    if (panel) {
+      panel.hidden = false;
+    }
+    if (owner) {
+      owner.classList.add("is-active");
+    }
+    evidence = state.evidence[toggle.getAttribute("data-evidence-id")] || [];
+    if (window.KitwiseGraph && state.report) {
+      drawGraph(window.KitwiseGraph.highlightFromEvidence(state.report.graph, evidence));
+    }
+    setHint(toggle.getAttribute("data-path-title"));
+    $("graph-view").scrollIntoView({ block: "nearest", behavior: reduceMotion() ? "auto" : "smooth" });
+  }
+
+  function setExpanded(on) {
+    var card = $("graph-view");
+    var scrim = document.querySelector(".scrim");
+    card.classList.toggle("is-expanded", on);
+    $("graph-expand").setAttribute("aria-pressed", on ? "true" : "false");
+    $("graph-expand").setAttribute("aria-label", on ? "Close full-screen graph" : "Expand graph");
+    document.body.style.overflow = on ? "hidden" : "";
+    if (on && !scrim) {
+      scrim = el("div", "scrim");
+      scrim.addEventListener("click", function () { setExpanded(false); });
+      document.body.appendChild(scrim);
+    } else if (!on && scrim) {
+      scrim.remove();
+    }
+  }
+
+  /* ------------------------------------------------------------ report */
+
+  function statusChip(status) {
+    var meta = STATUS[status] || { icon: "help", word: status || "" };
+    var chip = el("span", "status st-" + status);
+    chip.appendChild(icon(meta.icon));
+    chip.appendChild(document.createTextNode(meta.word));
+    return chip;
+  }
+
+  function cardHead(host, iconName, title, sub, tools) {
+    var head = el("div", "card-head");
+    var text = el("div");
+    var heading = el("h2");
+    var box;
+    heading.appendChild(icon(iconName));
+    heading.appendChild(document.createTextNode(title));
+    text.appendChild(heading);
+    if (sub) {
+      text.appendChild(el("p", "card-sub", sub));
+    }
+    head.appendChild(text);
+    if (tools) {
+      box = el("div", "card-tools");
+      box.appendChild(tools);
+      head.appendChild(box);
+    }
+    host.appendChild(head);
   }
 
   function renderReport(report) {
-    document.getElementById("empty-state").hidden = true;
-    document.getElementById("error-alert").hidden = true;
-    document.getElementById("report").hidden = false;
-    document.getElementById("graph-detail").textContent = "";
+    state.renderedHidden = state.view !== "check";
+    $("empty-state").hidden = true;
+    $("error-alert").hidden = true;
+    $("loading").hidden = true;
+    $("report").hidden = false;
+    $("graph-detail").textContent = "";
+    state.evidence = {};
     renderVerdict(report);
     renderBodies(report);
     renderFixes(report);
@@ -591,136 +1169,247 @@
     renderUnknowns(report);
     renderSuggestions(report);
     renderRead(report);
+    setHint(null);
     drawGraph(null);
   }
 
+  function allRequirements(report) {
+    return (report.bodies || []).reduce(function (all, body) {
+      return all.concat(body.requirements || []);
+    }, []);
+  }
+
+  function statTile(label, value, note, extra) {
+    var tile = el("div", "stat" + (extra ? " " + extra : ""));
+    var number = el("p", "stat-value");
+    tile.appendChild(el("p", "stat-label", label));
+    tile.appendChild(number);
+    if (note) {
+      tile.appendChild(el("p", "stat-note", note));
+    }
+    countUp(number, value);
+    return tile;
+  }
+
+  function checksProgress(reqs) {
+    var progress = el("div", "verdict-progress");
+    var bar = el("div", "checks-bar");
+    var working = reqs.filter(function (req) {
+      return req.status === "OK" || req.status === "WARN";
+    }).length;
+    bar.setAttribute("aria-hidden", "true");
+    reqs.forEach(function (req, index) {
+      var seg = el("span", "st-" + req.status);
+      seg.title = (REQ_LABELS[req.requirement] || req.requirement) + ": " +
+        ((STATUS[req.status] || {}).word || req.status);
+      seg.style.animationDelay = (index * 60) + "ms";
+      bar.appendChild(seg);
+    });
+    progress.appendChild(bar);
+    progress.appendChild(el("span", null, working + " of " + reqs.length + " checks work"));
+    return progress;
+  }
+
   function renderVerdict(report) {
-    var host = document.getElementById("verdict");
+    var host = $("verdict");
     var cost = report.cost || {};
     var kit = report.kit || {};
-    var row = el("dl", "cost-row");
+    var verdict = report.verdict || "";
+    var top = el("div", "verdict-top");
+    var main = el("div", "verdict-main");
+    var badge = el("span", "verdict-badge");
+    var words = el("div");
+    var stats = el("div", "stat-row");
+    var reqs = allRequirements(report);
+    var listings = (report.listings || []).length;
+    var unpriced = Number(cost.unpriced_listings) || 0;
+    var fixes = (report.fixes || []).length;
+    host.className = "card verdict st-" + verdict;
     host.textContent = "";
-    if (kit.name) {
-      host.appendChild(el("p", "section-note", kit.name));
-    }
-    host.appendChild(el("span", "visually-hidden", "Status"));
-    host.appendChild(el("p", "verdict-pill status-" + report.verdict, verdictLabel(report.verdict)));
-    host.appendChild(el("h2", "headline", report.headline || ""));
-    [
-      ["Listed", cost.listed_total_usd],
-      ["To complete", cost.fixes_total_usd],
-      ["Estimated", cost.estimated_total_usd]
-    ].forEach(function (pair) {
-      var cell = el("div");
-      cell.appendChild(el("dt", null, pair[0]));
-      cell.appendChild(el("dd", null, money(pair[1])));
-      row.appendChild(cell);
-    });
-    if (Number(cost.avoidable_spend_usd) > 0) {
-      var avoid = el("div");
-      avoid.appendChild(el("dt", null, "Avoidable"));
-      avoid.appendChild(el("dd", null, money(cost.avoidable_spend_usd)));
-      row.appendChild(avoid);
-    }
-    host.appendChild(row);
+    top.appendChild(el("p", "eyebrow", kit.name ? kit.name : "Your listings"));
+    top.appendChild(withIcon(el("span", "chip-soft"), "database", "Checked in the graph"));
     if (!cost.complete) {
-      host.appendChild(el("p", "not-final", "Not final: unknowns or unpriced listings."));
+      top.appendChild(withIcon(el("span", "chip-soft"), "info", "Not final: unknowns or unpriced listings"));
     }
+    host.appendChild(top);
+    badge.setAttribute("aria-hidden", "true");
+    badge.appendChild(icon(VERDICT_ICONS[verdict] || "help"));
+    main.appendChild(badge);
+    words.appendChild(el("p", "verdict-label", verdictLabel(verdict)));
+    words.appendChild(el("h2", "verdict-headline", report.headline || ""));
+    main.appendChild(words);
+    host.appendChild(main);
+    stats.appendChild(statTile("Listed", cost.listed_total_usd,
+      plural(listings, "listing", "listings") + (unpriced ? " · " + unpriced + " unpriced" : "")));
+    stats.appendChild(statTile("To complete", cost.fixes_total_usd,
+      fixes ? plural(fixes, "part", "parts") + " to buy" : "Nothing to buy"));
+    stats.appendChild(statTile("Estimated", cost.estimated_total_usd,
+      cost.complete ? "Kit total" : "Not final", "is-total"));
+    if (Number(cost.avoidable_spend_usd) > 0) {
+      stats.appendChild(statTile("Avoidable", cost.avoidable_spend_usd, "Spent on parts that won't work", "is-avoid"));
+    }
+    host.appendChild(stats);
+    if (reqs.length) {
+      host.appendChild(checksProgress(reqs));
+    }
+    replay(host);
   }
 
   function renderBodies(report) {
-    var host = document.getElementById("bodies");
+    var host = $("bodies");
     host.textContent = "";
     (report.bodies || []).forEach(function (body) {
-      var card = el("article", "body-card");
-      card.appendChild(el("h3", null, body.name || "Body"));
-      (body.requirements || []).forEach(function (requirement) {
-        card.appendChild(renderRequirement(requirement));
+      var card = el("article", "card body-card");
+      var head = el("div", "body-head");
+      var title = el("div", "body-title");
+      var mark = el("span", "body-icon");
+      var text = el("div");
+      var grid = el("div", "req-grid");
+      var reqs = body.requirements || [];
+      var attention = reqs.filter(function (req) { return req.status !== "OK"; }).length;
+      mark.setAttribute("aria-hidden", "true");
+      mark.appendChild(icon("camera"));
+      text.appendChild(el("h3", null, body.name || "Body"));
+      text.appendChild(el("p", null, plural(reqs.length, "check", "checks") + " · " +
+        (attention ? attention + " need attention" : "all clear")));
+      title.appendChild(mark);
+      title.appendChild(text);
+      head.appendChild(title);
+      card.appendChild(head);
+      reqs.forEach(function (requirement, index) {
+        grid.appendChild(renderRequirement(requirement, index, body));
       });
+      card.appendChild(grid);
       host.appendChild(card);
     });
   }
 
-  function renderRequirement(requirement) {
-    var row = el("div", "req-row");
+  function fixCallout(fix) {
+    var callout = el("div", "fix-callout");
+    var text = el("p", "fix-text");
+    callout.appendChild(icon("cart"));
+    text.appendChild(el("small", null, "Cheapest fix"));
+    text.appendChild(document.createTextNode(fix.label));
+    callout.appendChild(text);
+    if (fix.used_price_usd != null) {
+      callout.appendChild(el("span", "price", money(fix.used_price_usd)));
+    }
+    return callout;
+  }
+
+  function renderRequirement(requirement, index, body) {
+    var name = REQ_LABELS[requirement.requirement] || requirement.requirement;
+    var row = el("div", "req st-" + requirement.status);
     var head = el("div", "req-head");
+    var label = el("span", "req-name");
     var caveats = requirement.caveats || [];
-    var strips = el("div", "evidence");
-    var button = el("button", "path-toggle", "Show graph path");
-    head.appendChild(el("span", null, REQ_LABELS[requirement.requirement] || requirement.requirement));
-    head.appendChild(el("span", "status status-" + requirement.status, requirement.status || ""));
+    var tags = [];
+    var block = evidenceBlock(requirement.evidence, name + " · " + (body.name || "body"));
+    var foot;
+    row.style.setProperty("--i", String(index));
+    row.setAttribute("data-requirement", requirement.requirement || "");
+    label.appendChild(icon(REQ_ICONS[requirement.requirement] || "info"));
+    label.appendChild(document.createTextNode(name));
+    head.appendChild(label);
+    head.appendChild(statusChip(requirement.status));
+    row.appendChild(head);
+    row.appendChild(el("p", "req-detail", requirement.detail || ""));
     if (requirement.requirement === "memory_card" &&
         (caveats.indexOf("too_slow_for_4k") !== -1 || caveats.indexOf("speed_unknown") !== -1)) {
-      head.appendChild(el("span", "badge-4k", "4K video" +
-        (requirement.required_speed_4k ? " " + requirement.required_speed_4k : "")));
+      tags.push(["sparkles", "4K video" + (requirement.required_speed_4k ? " " + requirement.required_speed_4k : "")]);
     }
-    row.appendChild(head);
-    row.appendChild(el("p", null, requirement.detail || ""));
-    if (requirement.fix && requirement.fix.label) {
-      row.appendChild(el("p", null, "Cheapest fix: " + requirement.fix.label));
-    }
-    button.type = "button";
-    button.setAttribute("aria-expanded", "false");
-    button.setAttribute("data-evidence-id", stashEvidence(requirement.evidence || []));
-    strips.hidden = true;
-    (requirement.evidence || []).forEach(function (segment) {
-      if (segment && segment.nodes) {
-        strips.appendChild(renderStrip(segment));
+    caveats.forEach(function (caveat) {
+      if (CAVEAT_TAGS[caveat]) {
+        tags.push(["info", CAVEAT_TAGS[caveat]]);
       }
     });
-    row.appendChild(button);
-    row.appendChild(strips);
-    row.setAttribute("data-requirement", requirement.requirement || "");
+    tags.forEach(function (tag) {
+      row.appendChild(withIcon(el("span", "tag"), tag[0], tag[1]));
+    });
+    if (requirement.fix && requirement.fix.label) {
+      row.appendChild(fixCallout(requirement.fix));
+    }
+    if (block) {
+      foot = el("div", "req-foot");
+      foot.appendChild(block.toggle);
+      row.appendChild(foot);
+      row.appendChild(block.panel);
+    }
     return row;
   }
 
+  function actionRow(iconName, tone, title, sub, text) {
+    var row = el("li", "row");
+    var mark = el("span", "row-icon" + (tone ? " " + tone : ""));
+    var bodyText = el("div", "row-body");
+    mark.appendChild(icon(iconName));
+    if (sub) {
+      bodyText.appendChild(el("p", "row-sub", sub));
+    }
+    bodyText.appendChild(el("p", "row-title", title || ""));
+    if (text) {
+      bodyText.appendChild(el("p", "row-text", text));
+    }
+    row.appendChild(mark);
+    row.appendChild(bodyText);
+    return { row: row, body: bodyText };
+  }
+
   function renderFixes(report) {
-    var host = document.getElementById("fixes");
+    var host = $("fixes");
     var fixes = report.fixes || [];
+    var cost = report.cost || {};
+    var list = el("ul", "rows");
+    var total = el("div", "total-row");
+    var lines;
     host.textContent = "";
     host.hidden = fixes.length === 0;
     if (!fixes.length) {
       return;
     }
-    host.appendChild(el("h2", null, "Cheapest fixes"));
-    var list = el("ul");
+    lines = ["KITWISE shopping list"].concat(fixes.map(function (fix) {
+      return "- " + fix.label;
+    })).concat(["To complete: about " + money(cost.fixes_total_usd)]);
+    cardHead(host, "cart", "Cheapest fixes", "The cheapest way to complete this kit",
+      button("btn btn-soft btn-sm", "copy", "Copy list", { "data-copy-text": lines.join("\n") }));
     fixes.forEach(function (fix) {
-      list.appendChild(el("li", null, fix.label || ""));
+      var item = actionRow(KIND_ICONS[fix.kind] || "cart", "", fix.name, null, fix.label);
+      if (fix.used_price_usd != null) {
+        item.row.appendChild(el("span", "price", money(fix.used_price_usd)));
+      }
+      list.appendChild(item.row);
     });
     host.appendChild(list);
+    total.appendChild(el("span", null, "To complete the kit"));
+    total.appendChild(el("span", "price", money(cost.fixes_total_usd)));
+    host.appendChild(total);
   }
 
   function renderIncompatible(report) {
-    var host = document.getElementById("wont-work");
+    var host = $("wont-work");
     var items = report.incompatible_items || [];
+    var list = el("ul", "rows");
     host.textContent = "";
     host.hidden = items.length === 0;
     if (!items.length) {
       return;
     }
-    host.appendChild(el("h2", null, "Won't work"));
+    cardHead(host, "x-circle", "Won't work", "Nothing in this kit can use these");
     items.forEach(function (item) {
-      var block = el("div", "subcard");
-      var strips = el("div", "evidence");
-      var button = el("button", "path-toggle", "Show graph path");
       var ids = item.listing_ids || [];
-      if (ids.length) {
-        block.appendChild(el("p", "section-note", (ids.length === 1 ? "Listing " : "Listings ") + ids.join(", ")));
+      var sub = ids.length ? (ids.length === 1 ? "Listing " : "Listings ") + ids.join(", ") : null;
+      var built = actionRow(KIND_ICONS[item.kind] || "x-circle", "c-missing", item.name, sub, item.detail);
+      var block = evidenceBlock(item.evidence, item.name || "this item");
+      var actions;
+      if (block) {
+        actions = el("div", "row-actions");
+        actions.appendChild(block.toggle);
+        built.body.appendChild(actions);
+        built.body.appendChild(block.panel);
       }
-      block.appendChild(el("p", null, item.detail || ""));
-      button.type = "button";
-      button.setAttribute("aria-expanded", "false");
-      button.setAttribute("data-evidence-id", stashEvidence(item.evidence || []));
-      strips.hidden = true;
-      (item.evidence || []).forEach(function (segment) {
-        if (segment && segment.nodes) {
-          strips.appendChild(renderStrip(segment));
-        }
-      });
-      block.appendChild(button);
-      block.appendChild(strips);
-      host.appendChild(block);
+      list.appendChild(built.row);
     });
+    host.appendChild(list);
   }
 
   function fitsAny(suggestion) {
@@ -729,44 +1418,58 @@
     });
   }
 
+  function outcomeBadge(outcome, bodyName) {
+    var meta = OUTCOMES[outcome] || { word: outcome || "", tone: "no", icon: "help" };
+    var badge = el("span", "fit " + meta.tone);
+    badge.appendChild(icon(meta.icon));
+    badge.appendChild(document.createTextNode(meta.word + (bodyName ? " " + bodyName : "")));
+    return badge;
+  }
+
+  function didYouMean(suggestions) {
+    var dym = el("div", "dym");
+    dym.appendChild(el("p", "dym-title", "Did you mean"));
+    suggestions.forEach(function (suggestion) {
+      var line = el("div", "dym-item");
+      line.appendChild(el("span", "chip", suggestion.name + "?"));
+      (suggestion.fit || []).forEach(function (fit) {
+        line.appendChild(outcomeBadge(fit.outcome, fit.body_name));
+      });
+      dym.appendChild(line);
+    });
+    return dym;
+  }
+
   function renderUnknowns(report) {
-    var host = document.getElementById("ask-seller");
+    var host = $("ask-seller");
     var items = report.unknowns || [];
+    var list = el("ul", "rows");
     host.textContent = "";
     host.hidden = items.length === 0;
     if (!items.length) {
       return;
     }
-    host.appendChild(el("h2", null, "Ask the seller"));
+    cardHead(host, "message", "Ask the seller", "One answer settles the verdict");
     items.forEach(function (item) {
-      var block = el("div", "subcard");
+      var sub = (item.listing_id ? "Listing " + item.listing_id + " · " : "") + "“" + (item.text || "") + "”";
+      var built = actionRow("help", "c-unknown", item.ask_seller, sub, null);
+      var actions = el("div", "row-actions");
       var suggestions = (item.did_you_mean || []).slice().sort(function (a, b) {
         return (fitsAny(a) ? 0 : 1) - (fitsAny(b) ? 0 : 1);
       });
-      block.appendChild(el("p", null, item.ask_seller || ""));
-      if (item.listing_id) {
-        block.appendChild(el("p", "section-note", "Listing " + item.listing_id));
-      }
+      actions.appendChild(button("btn btn-soft btn-sm", "copy", "Copy question", {
+        "data-copy-text": item.ask_seller || ""
+      }));
+      built.body.appendChild(actions);
       if (item.what_if && item.what_if.length) {
-        block.appendChild(renderWhatIf(item.what_if));
+        built.body.appendChild(renderWhatIf(item.what_if));
       }
       if (suggestions.length) {
-        var list = el("ul");
-        suggestions.forEach(function (suggestion) {
-          var fits = suggestion.fit || [];
-          if (!fits.length) {
-            list.appendChild(el("li", null, "Did you mean " + suggestion.name + "?"));
-            return;
-          }
-          fits.forEach(function (fit) {
-            list.appendChild(el("li", null, "Did you mean " + suggestion.name + "? " +
-              cap(fit.outcome) + " " + (fit.body_name || "")));
-          });
-        });
-        block.appendChild(list);
+        built.body.appendChild(didYouMean(suggestions));
       }
-      host.appendChild(block);
+      list.appendChild(built.row);
     });
+    host.appendChild(list);
   }
 
   function renderWhatIf(rows) {
@@ -774,9 +1477,10 @@
     var byProduct = [];
     var seenBody = {};
     var seenProduct = {};
-    var table = document.createElement("table");
-    var head = document.createElement("tr");
-    table.className = "what-if";
+    var table = el("table", "what-if");
+    var thead = el("thead");
+    var tbody = el("tbody");
+    var head = el("tr");
     rows.forEach(function (row) {
       if (!seenBody[row.body_id]) {
         seenBody[row.body_id] = true;
@@ -788,155 +1492,139 @@
       }
       seenProduct[row.product_id].cells[row.body_id] = row.outcome;
     });
-    head.appendChild(el("th", null, "Candidate"));
+    table.appendChild(el("caption", "visually-hidden", "What happens for each possible version"));
+    head.appendChild(el("th", null, "If it's…"));
     bodies.forEach(function (body) {
-      head.appendChild(el("th", null, body.body_name || ""));
+      head.appendChild(el("th", null, "On " + (body.body_name || "")));
     });
-    table.appendChild(head);
+    thead.appendChild(head);
+    table.appendChild(thead);
     byProduct.forEach(function (product) {
-      var tr = document.createElement("tr");
-      tr.appendChild(el("th", null, product.name || ""));
+      var tr = el("tr");
+      var nameCell = el("th", null, product.name || "");
+      nameCell.scope = "row";
+      tr.appendChild(nameCell);
       bodies.forEach(function (body) {
-        tr.appendChild(el("td", null, product.cells[body.body_id] || ""));
+        var cell = el("td");
+        var outcome = product.cells[body.body_id];
+        if (outcome) {
+          cell.appendChild(outcomeBadge(outcome, ""));
+        }
+        tr.appendChild(cell);
       });
-      table.appendChild(tr);
+      tbody.appendChild(tr);
     });
+    table.appendChild(tbody);
     return table;
   }
 
   function renderSuggestions(report) {
-    var host = document.getElementById("suggestions");
+    var host = $("suggestions");
     var items = report.verdict === "NO_BODY" ? (report.body_suggestions || []) : [];
+    var list = el("ul", "rows");
     host.textContent = "";
     host.hidden = items.length === 0;
     if (!items.length) {
       return;
     }
-    host.appendChild(el("h2", null, "Bodies that would use these lenses"));
-    var list = el("ul");
+    cardHead(host, "camera", "Bodies that would use these lenses", "Ranked by the graph");
     items.forEach(function (item) {
       var count = Number(item.usable_lenses) || 0;
-      list.appendChild(el("li", null, (item.body_name || "Body") + " (~" + money(item.used_price_usd) +
-        "): " + count + " usable " + (count === 1 ? "lens" : "lenses")));
+      var direct = (item.direct_lens_ids || []).length;
+      var adapted = (item.adapter_lens_ids || []).length;
+      var parts = [];
+      var built;
+      if (direct) {
+        parts.push(direct + " direct");
+      }
+      if (adapted) {
+        parts.push(adapted + " with an adapter");
+      }
+      built = actionRow("camera", "", item.body_name || "Body",
+        count + " usable " + (count === 1 ? "lens" : "lenses") + (parts.length ? " · " + parts.join(", ") : ""), null);
+      built.row.appendChild(el("span", "price", "~" + money(item.used_price_usd)));
+      list.appendChild(built.row);
     });
     host.appendChild(list);
   }
 
+  function metaLine(label, values) {
+    var line = el("span");
+    line.appendChild(el("b", null, label + ": "));
+    line.appendChild(document.createTextNode(values.length ? values.join(", ") : "none"));
+    return line;
+  }
+
   function renderRead(report) {
-    var host = document.getElementById("what-read-body");
+    var host = $("what-read-body");
+    var listings = report.listings || [];
+    var parsers = unique(listings.map(function (listing) { return listing.parser || "rules"; }));
     host.textContent = "";
-    (report.listings || []).forEach(function (listing) {
+    $("what-read-sub").textContent = plural(listings.length, "listing", "listings") +
+      (parsers.length ? " · " + parsers.join(", ") + " parser" : "");
+    listings.forEach(function (listing) {
       var block = el("div", "read-block");
+      var head = el("div", "read-head");
+      var tags = el("div", "read-tags");
+      var meta = el("div", "read-meta");
       var includes = unique((listing.offers || []).reduce(function (all, offer) {
         return all.concat(offer.includes || []);
       }, []));
-      var chips = el("ul", "chips");
-      block.appendChild(el("h3", null, (listing.listing_id ? listing.listing_id + " · " : "") + (listing.title || "Listing")));
-      block.appendChild(el("p", null, listing.price_usd == null ?
-        "no price found — cost will be marked not final" : money(listing.price_usd)));
-      block.appendChild(el("span", "parser-badge", listing.parser || "rules"));
+      head.appendChild(el("h3", null, (listing.listing_id ? listing.listing_id + " · " : "") + (listing.title || "Listing")));
+      head.appendChild(priceChip(listing.price_usd));
+      head.appendChild(el("span", "parser-badge", listing.parser || "rules"));
+      block.appendChild(head);
       (listing.offers || []).forEach(function (offer) {
-        var item = el("li", "chip");
-        item.appendChild(document.createTextNode((offer.name || "Item") + " "));
-        item.appendChild(el("span", "kind", offer.kind || ""));
-        chips.appendChild(item);
+        tags.appendChild(itemChip(offer.name || "Item", offer.kind));
       });
       (listing.unresolved || []).forEach(function (mention) {
-        chips.appendChild(el("li", "chip dashed", mention.text || ""));
+        tags.appendChild(unresolvedChip(mention.text));
       });
-      block.appendChild(chips);
-      block.appendChild(el("p", null, "includes: " + (includes.length ? includes.join(", ") : "none")));
-      block.appendChild(el("p", null, "excluded: " + ((listing.excluded || []).length ? listing.excluded.join(", ") : "none")));
+      if (tags.childNodes.length) {
+        block.appendChild(tags);
+      }
+      meta.appendChild(metaLine("Includes", includes));
+      meta.appendChild(metaLine("Excluded", listing.excluded || []));
+      block.appendChild(meta);
       host.appendChild(block);
     });
   }
 
-  function openPath(button) {
-    var expanded = button.getAttribute("aria-expanded") === "true";
-    var panel = button.nextElementSibling;
-    var evidence;
-    closePaths();
-    if (expanded) {
-      drawGraph(null);
-      return;
-    }
-    button.setAttribute("aria-expanded", "true");
-    button.textContent = "Hide graph path";
-    if (panel) {
-      panel.hidden = false;
-    }
-    evidence = state.evidence[button.getAttribute("data-evidence-id")] || [];
-    if (window.KitwiseGraph && state.report) {
-      drawGraph(window.KitwiseGraph.highlightFromEvidence(state.report.graph, evidence));
-    }
-    document.getElementById("graph-view").scrollIntoView({ block: "nearest" });
-  }
+  /* ------------------------------------------------------------ copy */
 
-  function onCardClick(event) {
-    var article = event.target.closest(".listing-card");
-    var action = event.target.closest("[data-action]");
-    var card;
-    if (!article || !action) {
-      return;
-    }
-    card = state.cards.filter(function (item) {
-      return String(item.id) === article.getAttribute("data-card-id");
-    })[0];
-    if (!card) {
-      return;
-    }
-    if (action.getAttribute("data-action") === "remove") {
-      state.cards = state.cards.filter(function (item) { return item !== card; });
-      if (state.editing === card.id) {
-        state.editing = null;
-      }
-      renderCards();
-      scheduleCheck();
-    } else if (action.getAttribute("data-action") === "edit") {
-      state.editing = card.id;
-      renderCards();
-      var editor = cardArticle(card.id).querySelector("textarea");
-      if (editor) {
-        editor.focus();
-      }
-    } else if (action.getAttribute("data-action") === "cancel") {
-      state.editing = null;
-      renderCards();
-    } else if (action.getAttribute("data-action") === "save") {
-      var value = article.querySelector("textarea").value.trim();
-      state.editing = null;
-      if (!value) {
-        state.cards = state.cards.filter(function (item) { return item !== card; });
-      } else if (isLinkOnly(value)) {
-        document.getElementById("link-only").hidden = false;
-        state.cards = state.cards.filter(function (item) { return item !== card; });
-      } else {
-        card.text = value;
-      }
-      renderCards();
-      scheduleCheck();
-    } else if (action.getAttribute("data-action") === "toggle-text") {
-      card.open = !card.open;
-      renderCards();
-    }
-  }
-
-  function copyText(text, button) {
-    var previous = button.textContent;
+  function copyText(text, trigger) {
     function done() {
-      button.textContent = "Copied";
-      window.setTimeout(function () {
-        button.textContent = previous;
-      }, 1200);
+      var label = trigger.querySelector(".btn-text");
+      var previous = label ? label.textContent : "";
+      if (trigger.classList.contains("copy-btn")) {
+        trigger.classList.add("is-done");
+        window.setTimeout(function () { trigger.classList.remove("is-done"); }, 1400);
+      } else if (label && previous !== "Copied") {
+        label.textContent = "Copied";
+        window.setTimeout(function () { label.textContent = previous; }, 1400);
+      }
+      toast("Copied to clipboard", "check");
     }
     function fallback() {
       var area = document.createElement("textarea");
+      var ok = false;
       area.value = text;
+      area.setAttribute("readonly", "");
+      area.style.position = "fixed";
+      area.style.opacity = "0";
       document.body.appendChild(area);
       area.select();
-      document.execCommand("copy");
+      try {
+        ok = document.execCommand("copy");
+      } catch (error) {
+        ok = false;
+      }
       area.remove();
-      done();
+      if (ok) {
+        done();
+      } else {
+        toast("Couldn't copy — select the text instead", "alert");
+      }
     }
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(done, fallback);
@@ -945,43 +1633,192 @@
     }
   }
 
-  function boot() {
-    document.getElementById("tab-kits").addEventListener("click", function () { selectTab("kits"); });
-    document.getElementById("tab-paste").addEventListener("click", function () { selectTab("paste"); });
-    document.querySelector('[role="tablist"]').addEventListener("keydown", function (event) {
-      var next;
-      if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") {
-        return;
+  function onCopyClick(event) {
+    var trigger = event.target.closest("[data-copy-target], [data-copy-text]");
+    var source;
+    if (!trigger) {
+      return;
+    }
+    if (trigger.hasAttribute("data-copy-text")) {
+      copyText(trigger.getAttribute("data-copy-text"), trigger);
+      return;
+    }
+    source = $(trigger.getAttribute("data-copy-target"));
+    if (source) {
+      copyText(source.textContent.trim(), trigger);
+    }
+  }
+
+  /* ------------------------------------------------------------ pages */
+
+  function routeOf(hash) {
+    var match;
+    if (/^#kit=/.test(hash) || hash === "#paste" || hash === "#/check") {
+      return "check";
+    }
+    match = /^#\/(how|about|legal)$/.exec(hash);
+    return match ? match[1] : "home";
+  }
+
+  function setMenu(open) {
+    $("topbar").classList.toggle("is-open", open);
+    $("menu-toggle").setAttribute("aria-expanded", open ? "true" : "false");
+    $("menu-toggle").setAttribute("aria-label", open ? "Close menu" : "Open menu");
+  }
+
+  function showView(name, moveFocus) {
+    var previous = state.view;
+    var view = document.querySelector('[data-view="' + name + '"]');
+    var heading;
+    state.view = name;
+    document.querySelectorAll("[data-view]").forEach(function (node) {
+      node.hidden = node.getAttribute("data-view") !== name;
+    });
+    document.querySelectorAll("[data-nav]").forEach(function (link) {
+      if (link.getAttribute("data-nav") === name) {
+        link.setAttribute("aria-current", "page");
+      } else {
+        link.removeAttribute("aria-current");
       }
-      next = event.target === document.getElementById("tab-kits") ?
-        document.getElementById("tab-paste") : document.getElementById("tab-kits");
-      next.focus();
-      next.click();
     });
-    document.getElementById("kit-list").addEventListener("click", function (event) {
-      var button = event.target.closest(".kit-card");
-      if (!button || button.disabled) {
-        return;
+    document.title = VIEW_TITLES[name] || VIEW_TITLES.home;
+    setMenu(false);
+    if (previous !== name) {
+      replay(view);
+      window.scrollTo(0, 0);
+    }
+    /* A report drawn while this page was hidden could not measure its graph labels: draw it again. */
+    if (name === "check" && state.renderedHidden && state.report) {
+      $("graph-svg").__kitwise = null;
+      renderReport(state.report);
+      applyCardFacts();
+    }
+    if (moveFocus) {
+      heading = view.querySelector("h1");
+      if (heading) {
+        heading.focus({ preventScroll: true });
       }
-      selectKit(button.getAttribute("data-kit-id"));
+    }
+  }
+
+  function onRoute() {
+    var hash = String(window.location.hash || "");
+    var route = routeOf(hash);
+    var wanted = readHash();
+    showView(route, true);
+    if (route !== "check") {
+      return;
+    }
+    if (wanted.kit && state.kitIds.indexOf(wanted.kit) !== -1) {
+      selectTab("kits");
+      if (wanted.kit !== state.selectedKit || state.mode !== "kit") {
+        selectKit(wanted.kit, true);
+      }
+    } else if (wanted.paste) {
+      selectTab("paste", true);
+    }
+  }
+
+  /* The home page shows one real report, straight from the graph. */
+  function renderPreview(report) {
+    var host = $("home-preview");
+    var cost = report.cost || {};
+    var reqs = allRequirements(report);
+    var focus = reqs.filter(function (req) { return req.fix && (req.evidence || []).length; })[0] || reqs[0];
+    var head = el("div", "pv-head");
+    var live = el("span", "pv-live");
+    var verdict = el("div", "pv-verdict st-" + report.verdict);
+    var badge = el("span", "verdict-badge pv-badge");
+    var words = el("div");
+    var stats = el("div", "pv-stats");
+    var open = el("a", "btn btn-soft btn-sm pv-open");
+    host.textContent = "";
+    live.appendChild(el("span", "live-dot"));
+    live.appendChild(document.createTextNode("Live from the graph"));
+    head.appendChild(live);
+    head.appendChild(el("span", "pv-kit", (report.kit && report.kit.name) || "Demo kit"));
+    host.appendChild(head);
+    badge.setAttribute("aria-hidden", "true");
+    badge.appendChild(icon(VERDICT_ICONS[report.verdict] || "help"));
+    words.appendChild(el("p", "verdict-label", verdictLabel(report.verdict)));
+    words.appendChild(el("p", "pv-headline", report.headline || ""));
+    verdict.appendChild(badge);
+    verdict.appendChild(words);
+    host.appendChild(verdict);
+    [["Listed", cost.listed_total_usd], ["To complete", cost.fixes_total_usd], ["Estimated", cost.estimated_total_usd]]
+      .forEach(function (pair, index) {
+        var tile = el("div", "pv-stat" + (index === 2 ? " is-total" : ""));
+        tile.appendChild(el("span", null, pair[0]));
+        tile.appendChild(el("strong", null, money(pair[1])));
+        stats.appendChild(tile);
+      });
+    host.appendChild(stats);
+    if (focus && focus.fix && focus.fix.label) {
+      host.appendChild(fixCallout(focus.fix));
+    }
+    if (focus && (focus.evidence || []).length) {
+      host.appendChild(el("p", "pv-why", "Why: the " + (REQ_LABELS[focus.requirement] || "").toLowerCase() + " path in the graph"));
+      host.appendChild(renderStrip(focus.evidence[0]));
+    }
+    open.href = "#kit=" + ((report.kit && report.kit.id) || "kit-b");
+    open.appendChild(el("span", null, "Open this kit"));
+    open.appendChild(icon("arrow-right"));
+    host.appendChild(open);
+  }
+
+  function loadPreview() {
+    return getJSON("/api/kits/kit-b/evaluate").then(renderPreview, function () {
+      $("home-preview").textContent = "";
+      $("home-preview").appendChild(el("p", "muted", "The live example will appear once the local graph answers."));
     });
-    document.getElementById("listing-cards").addEventListener("click", onCardClick);
-    document.getElementById("results").addEventListener("click", function (event) {
-      var button = event.target.closest(".path-toggle");
-      if (button) {
-        openPath(button);
+  }
+
+  /* ------------------------------------------------------------ boot */
+
+  function readHash() {
+    var hash = String(window.location.hash || "");
+    var match = /^#kit=([a-z0-9-]{1,40})$/.exec(hash);
+    if (match) {
+      return { kit: match[1], paste: false };
+    }
+    return { kit: null, paste: hash === "#paste" };
+  }
+
+  function bindTabs() {
+    var tablist = document.querySelector('[role="tablist"]');
+    $("tab-kits").addEventListener("click", function () { selectTab("kits"); });
+    $("tab-paste").addEventListener("click", function () { selectTab("paste"); });
+    tablist.addEventListener("keydown", function (event) {
+      var next = null;
+      if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+        next = event.target === $("tab-kits") ? $("tab-paste") : $("tab-kits");
+      } else if (event.key === "Home") {
+        next = $("tab-kits");
+      } else if (event.key === "End") {
+        next = $("tab-paste");
+      }
+      if (next) {
+        event.preventDefault();
+        next.focus();
+        next.click();
       }
     });
-    document.getElementById("show-whole-kit").addEventListener("click", function () {
-      closePaths();
-      drawGraph(null);
+    document.querySelectorAll("[data-goto]").forEach(function (node) {
+      node.addEventListener("click", function () {
+        selectTab(node.getAttribute("data-goto"), true);
+      });
     });
-    document.getElementById("add-listing").addEventListener("click", addFromBox);
-    document.getElementById("check-kit").addEventListener("click", checkNow);
-    document.getElementById("clear-all").addEventListener("click", clearAll);
-    document.getElementById("load-example").addEventListener("click", loadExample);
-    document.getElementById("listings-input").addEventListener("paste", function (event) {
-      var input = event.currentTarget;
+  }
+
+  function bindPaste() {
+    var input = $("listings-input");
+    $("add-listing").addEventListener("click", addFromBox);
+    $("check-kit").addEventListener("click", checkNow);
+    $("clear-all").addEventListener("click", clearAll);
+    $("load-example").addEventListener("click", loadExample);
+    $("listing-cards").addEventListener("click", onCardClick);
+    $("listing-cards").addEventListener("keydown", onCardKeydown);
+    input.addEventListener("paste", function (event) {
       var text = event.clipboardData ? event.clipboardData.getData("text") : "";
       if (input.value.trim() !== "" || !text || !text.trim()) {
         return;
@@ -990,35 +1827,104 @@
       addTexts(splitBlocks(text));
       input.value = "";
     });
-    document.getElementById("listings-input").addEventListener("keydown", function (event) {
+    input.addEventListener("keydown", function (event) {
       if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
         event.preventDefault();
         addFromBox();
       }
     });
-    document.getElementById("parser-select").addEventListener("change", function (event) {
+    input.addEventListener("input", function () {
+      if (!input.value.trim()) {
+        showLinkOnly(false);
+      }
+    });
+    $("parser-select").addEventListener("change", function (event) {
       state.parser = event.target.value;
       updatePrivacy();
       if (state.mode === "paste" && state.cards.length) {
         scheduleCheck();
+        applyCardFacts();
       }
     });
-    document.getElementById("explore").addEventListener("click", function (event) {
-      var button = event.target.closest("button[data-copy-target]");
-      var pre;
-      if (!button) {
+  }
+
+  function bindResults() {
+    $("kit-list").addEventListener("click", function (event) {
+      var card = event.target.closest(".kit-card");
+      if (!card || card.disabled) {
         return;
       }
-      pre = document.getElementById(button.getAttribute("data-copy-target"));
-      if (pre) {
-        copyText(pre.textContent.trim(), button);
+      selectKit(card.getAttribute("data-kit-id"), true);
+    });
+    $("results").addEventListener("click", function (event) {
+      var toggle = event.target.closest(".path-toggle");
+      if (toggle) {
+        openPath(toggle);
       }
     });
-    getJSON("/api/health").then(renderHealth).catch(showError);
+    $("show-whole-kit").addEventListener("click", function () {
+      closePaths();
+      drawGraph(null);
+      $("graph-detail").textContent = "";
+    });
+    $("graph-expand").addEventListener("click", function () {
+      setExpanded(!$("graph-view").classList.contains("is-expanded"));
+    });
+    $("retry").addEventListener("click", function () {
+      if (state.lastRun) {
+        state.lastRun();
+      } else {
+        window.location.reload();
+      }
+    });
+    document.addEventListener("click", onCopyClick);
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && $("graph-view").classList.contains("is-expanded")) {
+        setExpanded(false);
+        $("graph-expand").focus();
+      } else if (event.key === "Escape" && $("topbar").classList.contains("is-open")) {
+        setMenu(false);
+        $("menu-toggle").focus();
+      }
+    });
+    $("theme-toggle").addEventListener("click", toggleTheme);
+    window.addEventListener("hashchange", onRoute);
+    $("menu-toggle").addEventListener("click", function () {
+      setMenu(!$("topbar").classList.contains("is-open"));
+    });
+    document.addEventListener("click", function (event) {
+      var target = event.target.closest("[data-scroll]");
+      var section = target ? $(target.getAttribute("data-scroll")) : null;
+      if (section) {
+        section.scrollIntoView({ block: "start", behavior: reduceMotion() ? "auto" : "smooth" });
+      }
+    });
+  }
+
+  function boot() {
+    var start = readHash();
+    showView(routeOf(String(window.location.hash || "")), false);
+    loadTheme();
+    bindTabs();
+    bindPaste();
+    bindResults();
+    renderCards();
+    document.querySelector(".segmented").setAttribute("data-active", "kits");
+    getJSON("/api/health").then(renderHealth).catch(function (error) {
+      $("store-badge-text").textContent = "Local graph unavailable";
+      showError(error);
+    });
     getJSON("/api/parsers").then(renderParsers).catch(showError);
     getJSON("/api/kits").then(function (kits) {
+      var known = start.kit && kits.some(function (kit) { return kit.kit_id === start.kit; });
       renderKits(kits);
-      return selectKit("kit-b");
+      if (start.paste) {
+        state.mode = "paste";
+        selectTab("paste");
+        showEmpty();
+        return loadPreview().then(prefetchKits);
+      }
+      return selectKit(known ? start.kit : "kit-b").then(loadPreview).then(prefetchKits);
     }).catch(showError);
   }
 
