@@ -25,81 +25,81 @@ Line numbers are lines of this file; read a section by its range. Edits shift th
 - L347-350 4.4 Constraints
 - L351-379 4.5 Expected counts (gate values)
 - L380-381 5. Seed data (copy exactly)
-- L382-579 5.1 `data/seed/catalog.json`
-- L580-614 5.2 `data/seed/listings.json`
-- L615-629 5.3 Data notes (put a short version in the README's limitations)
+- L382-707 5.1 `data/seed/catalog.json`
+- L708-742 5.2 `data/seed/listings.json`
+- L743-758 5.3 Data notes (put a short version in the README's limitations)
 
 **Build, parsing, evaluation**
-- L630-631 6. Build pipeline
-- L632-658 6.1 `scripts/build_graph.py`: behavior contract
-- L659-826 6.2 Build Cypher (`kitwise/queries.py`, copy exactly)
-- L827-854 6.3 Inspection and fingerprint Cypher (copy exactly)
-- L855-871 6.4 `kitwise/store.py`: contract
-- L872-875 7. Parsing
-- L876-927 7.1 Constants (`kitwise/parser_rules.py`, copy exactly)
-- L928-980 7.2 Rules parser: `parse_listing(listing_id, raw_text, vocab) -> ParsedListing`
-- L981-990 7.3 `ParsedListing` (JSON contract)
-- L991-1043 7.4 Optional LLM extraction: `kitwise/parser_llm.py`
-- L1044-1049 7.5 Pasted text
-- L1050-1051 8. Evaluation engine: `kitwise/engine.py`
-- L1052-1059 8.1 Inputs
-- L1060-1092 8.2 Parameters and query sequence
-- L1093-1502 8.3 Evaluation Cypher (`kitwise/queries.py`, copy exactly)
-- L1503-1525 8.4 Verdict precedence (the only decision logic in Python)
-- L1526-1558 8.5 Report JSON (the shape for the API, `--json` and the UI)
-- L1559-1648 8.6 Sentence templates (exact strings)
+- L759-760 6. Build pipeline
+- L761-787 6.1 `scripts/build_graph.py`: behavior contract
+- L788-955 6.2 Build Cypher (`kitwise/queries.py`, copy exactly)
+- L956-983 6.3 Inspection and fingerprint Cypher (copy exactly)
+- L984-1000 6.4 `kitwise/store.py`: contract
+- L1001-1004 7. Parsing
+- L1005-1056 7.1 Constants (`kitwise/parser_rules.py`, copy exactly)
+- L1057-1109 7.2 Rules parser: `parse_listing(listing_id, raw_text, vocab) -> ParsedListing`
+- L1110-1119 7.3 `ParsedListing` (JSON contract)
+- L1120-1172 7.4 Optional LLM extraction: `kitwise/parser_llm.py`
+- L1173-1178 7.5 Pasted text
+- L1179-1180 8. Evaluation engine: `kitwise/engine.py`
+- L1181-1188 8.1 Inputs
+- L1189-1221 8.2 Parameters and query sequence
+- L1222-1631 8.3 Evaluation Cypher (`kitwise/queries.py`, copy exactly)
+- L1632-1654 8.4 Verdict precedence (the only decision logic in Python)
+- L1655-1687 8.5 Report JSON (the shape for the API, `--json` and the UI)
+- L1688-1777 8.6 Sentence templates (exact strings)
 
 **CLI, API, web, agents, README**
-- L1649-1650 9. CLI: `python -m kitwise <command>`
-- L1651-1675 9.1 Commands
-- L1676-1709 9.2 Text report format
-- L1710-1731 9.3 Example files
-- L1732-1771 10. HTTP API: `kitwise/server.py`
-- L1772-1773 11. Web UI: `web/index.html`, `web/app.js`, `web/styles.css`
-- L1774-1780 11.1 Principles
-- L1781-1792 11.2 Layout
-- L1793-1817 11.3 Input panel
-- L1818-1847 11.4 Results panel, top to bottom
-- L1848-1856 11.5 Evidence strip
-- L1857-1862 11.6 States
-- L1863-1871 11.7 Theme tokens
-- L1872-1889 11.8 Manual QA checklist (include it in your phase 6 report)
-- L1890-1936 11.9 Graph view: `web/graph.js` (no libraries)
-- L1937-1938 12. Agent and Neo4j tool access
-- L1939-1952 12.1 `.mcp.json` (Claude Code project config)
-- L1953-1971 12.2 Codex configuration (a README snippet for humans)
-- L1972-2024 12.3 Neo4j Browser on the Relate store
-- L2025-2061 12.4 Optional: push to a Neo4j Sandbox or Aura (the owner runs it)
-- L2062-2089 12.5 Optional: an NVL snapshot for the README (the owner runs it; Python 3.11+)
-- L2090-2091 13. README
-- L2092-2164 13.1 Required structure
-- L2165-2178 13.2 `scripts/check_readme.py`
+- L1778-1779 9. CLI: `python -m kitwise <command>`
+- L1780-1804 9.1 Commands
+- L1805-1838 9.2 Text report format
+- L1839-1860 9.3 Example files
+- L1861-1900 10. HTTP API: `kitwise/server.py`
+- L1901-1902 11. Web UI: `web/index.html`, `web/app.js`, `web/styles.css`
+- L1903-1909 11.1 Principles
+- L1910-1921 11.2 Layout
+- L1922-1946 11.3 Input panel
+- L1947-1976 11.4 Results panel, top to bottom
+- L1977-1985 11.5 Evidence strip
+- L1986-1991 11.6 States
+- L1992-2000 11.7 Theme tokens
+- L2001-2018 11.8 Manual QA checklist (include it in your phase 6 report)
+- L2019-2065 11.9 Graph view: `web/graph.js` (no libraries)
+- L2066-2067 12. Agent and Neo4j tool access
+- L2068-2081 12.1 `.mcp.json` (Claude Code project config)
+- L2082-2100 12.2 Codex configuration (a README snippet for humans)
+- L2101-2153 12.3 Neo4j Browser on the Relate store
+- L2154-2190 12.4 Optional: push to a Neo4j Sandbox or Aura (the owner runs it)
+- L2191-2218 12.5 Optional: an NVL snapshot for the README (the owner runs it; Python 3.11+)
+- L2219-2220 13. README
+- L2221-2293 13.1 Required structure
+- L2294-2307 13.2 `scripts/check_readme.py`
 
 **Phases and golden tests**
-- L2179-2185 14. Phased build plan and verification gates
-- L2186-2200 Phase 0: Bootstrap
-- L2201-2226 Phase 1: Seed data, store and build
-- L2227-2242 Phase 2: Rules parser
-- L2243-2264 Phase 3: Evaluation engine
-- L2265-2285 Phase 4: CLI
-- L2286-2311 Phase 5: HTTP API
-- L2312-2328 Phase 6: Web UI
-- L2329-2346 Phase 7: Optional LLM extraction
-- L2347-2381 Phase 8: Agent and Neo4j tool access
-- L2382-2407 Phase 9: README, fresh-clone smoke test and submission
-- L2408-2409 15. Acceptance tests and golden expectations
-- L2410-2446 15.1 `tests/golden/parsed_listings.json`
-- L2447-2588 15.2 `tests/golden/kits.json`
-- L2589-2595 15.3 Evidence golden (kit-b, lens requirement)
-- L2596-2605 15.4 Pasted-text cases
-- L2606-2638 15.5 Graph golden (kit-b, `report["graph"]`)
-- L2639-2654 15.6 Saved Neo4j Browser queries (`tests/test_browser_queries.py`)
+- L2308-2314 14. Phased build plan and verification gates
+- L2315-2329 Phase 0: Bootstrap
+- L2330-2355 Phase 1: Seed data, store and build
+- L2356-2371 Phase 2: Rules parser
+- L2372-2393 Phase 3: Evaluation engine
+- L2394-2414 Phase 4: CLI
+- L2415-2440 Phase 5: HTTP API
+- L2441-2457 Phase 6: Web UI
+- L2458-2475 Phase 7: Optional LLM extraction
+- L2476-2510 Phase 8: Agent and Neo4j tool access
+- L2511-2536 Phase 9: README, fresh-clone smoke test and submission
+- L2537-2538 15. Acceptance tests and golden expectations
+- L2539-2575 15.1 `tests/golden/parsed_listings.json`
+- L2576-2717 15.2 `tests/golden/kits.json`
+- L2718-2724 15.3 Evidence golden (kit-b, lens requirement)
+- L2725-2734 15.4 Pasted-text cases
+- L2735-2767 15.5 Graph golden (kit-b, `report["graph"]`)
+- L2768-2783 15.6 Saved Neo4j Browser queries (`tests/test_browser_queries.py`)
 
 **Demo, submission, handoff**
-- L2655-2668 16. Demo video script (about 1:55; the owner records it)
-- L2669-2682 17. Devpost submission checklist
-- L2683-2701 18. Risks and mitigations
-- L2702-2753 19. Codex handoff prompt
+- L2784-2797 16. Demo video script (about 1:55; the owner records it)
+- L2798-2811 17. Devpost submission checklist
+- L2812-2830 18. Risks and mitigations
+- L2831-2882 19. Codex handoff prompt
 <!-- /shard-pro:contents -->
 
 **This is the build plan for OpenAI Codex. Read `AGENTS.md` first; it holds the rules.**
@@ -154,10 +154,10 @@ Chatbots answer these questions with confident guesses. KITWISE answers from typ
 |---|---|
 | Domain | Interchangeable-lens camera kits: bodies, lenses, mount adapters, batteries, chargers, memory cards |
 | Requirements checked per body | `lens`, `battery`, `charging`, `memory_card` (including whether an SD card is fast enough for the body's 4K video) |
-| Catalog | 105 products: 24 mirrorless bodies (Sony E, Canon RF, Nikon Z, Fujifilm X), 46 lenses (native, adapted Canon EF/EF-S and Nikon F, and third-party lenses sold in two mounts), 8 adapters, 8 batteries, 8 chargers, 11 memory cards |
-| Reference nodes | 8 mounts, 2 sensor formats, 8 battery standards, 4 card formats, 4 card speed classes, 17 brands, 391 aliases |
+| Catalog | 219 products: 72 mirrorless bodies (Sony E, Canon RF, Nikon Z, Fujifilm X), 104 lenses (native, adapted Canon EF/EF-S and Nikon F, and third-party lenses sold in several mounts), 8 adapters, 11 batteries, 11 chargers, 13 memory cards |
+| Reference nodes | 8 mounts, 2 sensor formats, 11 battery standards, 4 card formats, 4 card speed classes, 17 brands, 914 aliases |
 | Demo data | 14 listings (`L01`–`L14`, including realistic shorthand) and 8 kits (`kit-a`–`kit-h`) |
-| Store | `data/kitwise.rl`, single file: **564 nodes, 815 relationships** |
+| Store | `data/kitwise.rl`, single file: **1,204 nodes, 1,851 relationships** |
 | Surfaces | CLI, local web UI with an interactive **graph view**, JSON API, MCP for agents, and **Neo4j Browser** over Bolt (both through `relate serve`) |
 | Graph visuals | In-app graph view (§11.9); Neo4j Browser with saved queries (§12.3); Mermaid diagrams in the README (§13.1); optional NVL snapshot (§12.5) and optional push to Neo4j Sandbox or Aura (§12.4), both run by the owner |
 | Runtime | Python 3.9+ standard library plus `relate-db==1.2.0`; fully offline |
@@ -352,28 +352,28 @@ Eleven uniqueness constraints: Product, Brand, Mount, SensorFormat, BatteryStand
 
 | Nodes per label | | Relationships per type | |
 |---|---|---|---|
-| Adapter | 8 | ACCEPTS_CARD | 29 |
-| Alias | 391 | ACCEPTS_LENS_MOUNT | 10 |
-| Battery | 8 | ALIAS_OF | 398 |
-| BatteryStandard | 8 | CANDIDATE | 2 |
-| Body | 24 | CHARGES | 8 |
-| Brand | 17 | COVERS | 46 |
+| Adapter | 8 | ACCEPTS_CARD | 99 |
+| Alias | 914 | ACCEPTS_LENS_MOUNT | 10 |
+| Battery | 11 | ALIAS_OF | 934 |
+| BatteryStandard | 11 | CANDIDATE | 2 |
+| Body | 72 | CHARGES | 11 |
+| Brand | 17 | COVERS | 104 |
 | CardFormat | 4 | FITS_BODY_MOUNT | 8 |
-| Charger | 8 | HAS_MOUNT | 70 |
-| Kit | 8 | HAS_SENSOR | 24 |
-| Lens | 46 | HAS_UNRESOLVED | 3 |
+| Charger | 11 | HAS_MOUNT | 176 |
+| Kit | 8 | HAS_SENSOR | 72 |
+| Lens | 104 | HAS_UNRESOLVED | 3 |
 | Listing | 14 | IMAGE_CIRCLE_COVERS | 3 |
-| MemoryCard | 11 | INCLUDES | 16 |
-| Mount | 8 | IS_FORMAT | 11 |
-| Product | 105 | IS_STANDARD | 8 |
-| SensorFormat | 2 | MADE_BY | 105 |
+| MemoryCard | 13 | INCLUDES | 16 |
+| Mount | 8 | IS_FORMAT | 13 |
+| Product | 219 | IS_STANDARD | 11 |
+| SensorFormat | 2 | MADE_BY | 219 |
 | SpeedClass | 4 | MEETS | 3 |
-| UnresolvedMention | 3 | NEEDS_FOR_4K | 20 |
-| **Total distinct nodes** | **564** | OFFERS | 19 |
-| | | RATED | 4 |
-| | | SUGGESTED | 4 |
-| | | USES_BATTERY | 24 |
-| | | **Total relationships** | **815** |
+| UnresolvedMention | 3 | NEEDS_FOR_4K | 66 |
+| **Total distinct nodes** | **1204** | OFFERS | 19 |
+| | | RATED | 5 |
+| | | SUGGESTED | 5 |
+| | | USES_BATTERY | 72 |
+| | | **Total relationships** | **1851** |
 
 ---
 
@@ -429,7 +429,10 @@ Eleven uniqueness constraints: Product, Brand, Mount, SensorFormat, BatteryStand
     {"id": "nikon-en-el15", "name": "Nikon EN-EL15 family"},
     {"id": "nikon-en-el25", "name": "Nikon EN-EL25 family"},
     {"id": "fujifilm-np-w126", "name": "Fujifilm NP-W126 family"},
-    {"id": "fujifilm-np-w235", "name": "Fujifilm NP-W235"}
+    {"id": "fujifilm-np-w235", "name": "Fujifilm NP-W235"},
+    {"id": "canon-lp-e19", "name": "Canon LP-E19"},
+    {"id": "nikon-en-el18", "name": "Nikon EN-EL18 family"},
+    {"id": "sony-np-sa100", "name": "Sony NP-SA100"}
   ],
   "card_formats": [
     {"id": "sd", "name": "SD / SDHC / SDXC"},
@@ -472,7 +475,55 @@ Eleven uniqueness constraints: Product, Brand, Mount, SensorFormat, BatteryStand
     {"id": "fujifilm-x-t3", "brand": "fujifilm", "name": "Fujifilm X-T3", "used_price_usd": 650, "mount": "fujifilm-x", "sensor": "aps-c", "battery": "fujifilm-np-w126", "cards": ["sd"], "usb_charging": true, "sd_4k_min": "v30", "aliases": ["fujifilm x-t3", "fuji x-t3", "fujifilm xt3", "fuji xt3", "x-t3", "xt3"]},
     {"id": "fujifilm-x-t4", "brand": "fujifilm", "name": "Fujifilm X-T4", "used_price_usd": 900, "mount": "fujifilm-x", "sensor": "aps-c", "battery": "fujifilm-np-w235", "cards": ["sd"], "usb_charging": true, "sd_4k_min": "v30", "aliases": ["fujifilm x-t4", "fuji x-t4", "fujifilm xt4", "fuji xt4", "x-t4", "xt4"]},
     {"id": "fujifilm-x-t30", "brand": "fujifilm", "name": "Fujifilm X-T30", "used_price_usd": 600, "mount": "fujifilm-x", "sensor": "aps-c", "battery": "fujifilm-np-w126", "cards": ["sd"], "usb_charging": true, "sd_4k_min": "v30", "aliases": ["fujifilm x-t30", "fuji x-t30", "fujifilm xt30", "fuji xt30", "x-t30", "xt30"]},
-    {"id": "fujifilm-x-s10", "brand": "fujifilm", "name": "Fujifilm X-S10", "used_price_usd": 700, "mount": "fujifilm-x", "sensor": "aps-c", "battery": "fujifilm-np-w126", "cards": ["sd"], "usb_charging": true, "sd_4k_min": "v30", "aliases": ["fujifilm x-s10", "fuji x-s10", "fujifilm xs10", "fuji xs10", "x-s10", "xs10"]}
+    {"id": "fujifilm-x-s10", "brand": "fujifilm", "name": "Fujifilm X-S10", "used_price_usd": 700, "mount": "fujifilm-x", "sensor": "aps-c", "battery": "fujifilm-np-w126", "cards": ["sd"], "usb_charging": true, "sd_4k_min": "v30", "aliases": ["fujifilm x-s10", "fuji x-s10", "fujifilm xs10", "fuji xs10", "x-s10", "xs10"]},
+    {"id": "canon-eos-r", "brand": "canon", "name": "Canon EOS R", "used_price_usd": 700, "mount": "canon-rf", "sensor": "full-frame", "battery": "canon-lp-e6", "cards": ["sd"], "usb_charging": true, "sd_4k_min": "v30", "aliases": ["canon eos r", "eos r body", "canon r body"]},
+    {"id": "canon-eos-r5", "brand": "canon", "name": "Canon EOS R5", "used_price_usd": 2200, "mount": "canon-rf", "sensor": "full-frame", "battery": "canon-lp-e6", "cards": ["cfexpress-b", "sd"], "usb_charging": true, "sd_4k_min": "v30", "aliases": ["canon eos r5", "canon r5", "eos r5"]},
+    {"id": "canon-eos-r5-ii", "brand": "canon", "name": "Canon EOS R5 Mark II", "used_price_usd": 3500, "mount": "canon-rf", "sensor": "full-frame", "battery": "canon-lp-e6", "cards": ["cfexpress-b", "sd"], "usb_charging": true, "sd_4k_min": "v30", "aliases": ["canon eos r5 mark ii", "canon r5 mark ii", "eos r5 mark ii", "r5 mark ii", "canon r5 mk ii", "r5 mk ii", "r5 mkii", "eos r5 ii", "r5 ii", "r5m2"]},
+    {"id": "canon-eos-r6-iii", "brand": "canon", "name": "Canon EOS R6 Mark III", "used_price_usd": 2400, "mount": "canon-rf", "sensor": "full-frame", "battery": "canon-lp-e6", "cards": ["cfexpress-b", "sd"], "usb_charging": true, "sd_4k_min": "v30", "aliases": ["canon eos r6 mark iii", "canon r6 mark iii", "eos r6 mark iii", "r6 mark iii", "canon r6 mk iii", "r6 mk iii", "r6 mkiii", "eos r6 iii", "r6 iii", "r6m3"]},
+    {"id": "canon-eos-r3", "brand": "canon", "name": "Canon EOS R3", "used_price_usd": 3200, "mount": "canon-rf", "sensor": "full-frame", "battery": "canon-lp-e19", "cards": ["cfexpress-b", "sd"], "usb_charging": null, "sd_4k_min": "v30", "aliases": ["canon eos r3", "canon r3", "eos r3"]},
+    {"id": "canon-eos-r1", "brand": "canon", "name": "Canon EOS R1", "used_price_usd": 5500, "mount": "canon-rf", "sensor": "full-frame", "battery": "canon-lp-e19", "cards": ["cfexpress-b"], "usb_charging": null, "sd_4k_min": null, "aliases": ["canon eos r1", "canon r1", "eos r1"]},
+    {"id": "canon-eos-r8", "brand": "canon", "name": "Canon EOS R8", "used_price_usd": 1100, "mount": "canon-rf", "sensor": "full-frame", "battery": "canon-lp-e17", "cards": ["sd"], "usb_charging": true, "sd_4k_min": "v30", "aliases": ["canon eos r8", "canon r8", "eos r8"]},
+    {"id": "canon-eos-r7", "brand": "canon", "name": "Canon EOS R7", "used_price_usd": 1100, "mount": "canon-rf", "sensor": "aps-c", "battery": "canon-lp-e6", "cards": ["sd"], "usb_charging": true, "sd_4k_min": "v30", "aliases": ["canon eos r7", "canon r7", "eos r7"]},
+    {"id": "canon-eos-r50", "brand": "canon", "name": "Canon EOS R50", "used_price_usd": 550, "mount": "canon-rf", "sensor": "aps-c", "battery": "canon-lp-e17", "cards": ["sd"], "usb_charging": true, "sd_4k_min": "v30", "aliases": ["canon eos r50", "canon r50", "eos r50"]},
+    {"id": "canon-eos-r50-v", "brand": "canon", "name": "Canon EOS R50 V", "used_price_usd": 550, "mount": "canon-rf", "sensor": "aps-c", "battery": "canon-lp-e17", "cards": ["sd"], "usb_charging": true, "sd_4k_min": "v30", "aliases": ["canon eos r50 v", "canon r50 v", "eos r50 v", "r50 v", "r50v"]},
+    {"id": "canon-eos-r100", "brand": "canon", "name": "Canon EOS R100", "used_price_usd": 350, "mount": "canon-rf", "sensor": "aps-c", "battery": "canon-lp-e17", "cards": ["sd"], "usb_charging": false, "sd_4k_min": "v30", "aliases": ["canon eos r100", "canon r100", "eos r100"]},
+    {"id": "nikon-z7-ii", "brand": "nikon", "name": "Nikon Z7 II", "used_price_usd": 1400, "mount": "nikon-z", "sensor": "full-frame", "battery": "nikon-en-el15", "cards": ["xqd", "cfexpress-b", "sd"], "usb_charging": true, "sd_4k_min": "v30", "aliases": ["nikon z7 ii", "nikon z 7 ii", "nikon z7ii", "z7 ii", "z7ii"]},
+    {"id": "nikon-z6-iii", "brand": "nikon", "name": "Nikon Z6 III", "used_price_usd": 2000, "mount": "nikon-z", "sensor": "full-frame", "battery": "nikon-en-el15", "cards": ["xqd", "cfexpress-b", "sd"], "usb_charging": true, "sd_4k_min": "v30", "aliases": ["nikon z6 iii", "nikon z 6 iii", "nikon z6iii", "z6 iii", "z6iii"]},
+    {"id": "nikon-z5-ii", "brand": "nikon", "name": "Nikon Z5 II", "used_price_usd": 1400, "mount": "nikon-z", "sensor": "full-frame", "battery": "nikon-en-el15", "cards": ["sd"], "usb_charging": true, "sd_4k_min": "v30", "aliases": ["nikon z5 ii", "nikon z 5 ii", "nikon z5ii", "z5 ii", "z5ii"]},
+    {"id": "nikon-zf", "brand": "nikon", "name": "Nikon Zf", "used_price_usd": 1600, "mount": "nikon-z", "sensor": "full-frame", "battery": "nikon-en-el15", "cards": ["sd"], "usb_charging": true, "sd_4k_min": "v30", "aliases": ["nikon zf", "nikon z f"]},
+    {"id": "nikon-z8", "brand": "nikon", "name": "Nikon Z8", "used_price_usd": 3100, "mount": "nikon-z", "sensor": "full-frame", "battery": "nikon-en-el15", "cards": ["xqd", "cfexpress-b", "sd"], "usb_charging": true, "sd_4k_min": "v30", "aliases": ["nikon z8", "nikon z 8", "z8"]},
+    {"id": "nikon-z9", "brand": "nikon", "name": "Nikon Z9", "used_price_usd": 3800, "mount": "nikon-z", "sensor": "full-frame", "battery": "nikon-en-el18", "cards": ["xqd", "cfexpress-b"], "usb_charging": true, "sd_4k_min": null, "aliases": ["nikon z9", "nikon z 9", "z9"]},
+    {"id": "nikon-z30", "brand": "nikon", "name": "Nikon Z30", "used_price_usd": 450, "mount": "nikon-z", "sensor": "aps-c", "battery": "nikon-en-el25", "cards": ["sd"], "usb_charging": true, "sd_4k_min": "v30", "aliases": ["nikon z30", "nikon z 30", "z30"]},
+    {"id": "nikon-z50-ii", "brand": "nikon", "name": "Nikon Z50 II", "used_price_usd": 750, "mount": "nikon-z", "sensor": "aps-c", "battery": "nikon-en-el25", "cards": ["sd"], "usb_charging": true, "sd_4k_min": "v30", "aliases": ["nikon z50 ii", "nikon z 50 ii", "nikon z50ii", "z50 ii", "z50ii"]},
+    {"id": "sony-a7-v", "brand": "sony", "name": "Sony a7 V", "used_price_usd": 2600, "mount": "sony-e", "sensor": "full-frame", "battery": "sony-np-fz100", "cards": ["cfexpress-a", "sd"], "usb_charging": true, "sd_4k_min": "v30", "aliases": ["sony a7 v", "sony a7v", "a7 v", "a7v", "a7m5", "ilce-7m5", "alpha 7 v", "a7 mark v"]},
+    {"id": "sony-a7c-ii", "brand": "sony", "name": "Sony a7C II", "used_price_usd": 1700, "mount": "sony-e", "sensor": "full-frame", "battery": "sony-np-fz100", "cards": ["sd"], "usb_charging": true, "sd_4k_min": "v30", "aliases": ["sony a7c ii", "sony a7cii", "a7c ii", "a7cii", "a7cm2", "ilce-7cm2", "alpha 7c ii"]},
+    {"id": "sony-a7cr", "brand": "sony", "name": "Sony a7CR", "used_price_usd": 2400, "mount": "sony-e", "sensor": "full-frame", "battery": "sony-np-fz100", "cards": ["sd"], "usb_charging": true, "sd_4k_min": "v30", "aliases": ["sony a7cr", "a7cr", "ilce-7cr", "alpha 7cr", "sony a7c r", "a7c r"]},
+    {"id": "sony-a7r-iv", "brand": "sony", "name": "Sony a7R IV", "used_price_usd": 1500, "mount": "sony-e", "sensor": "full-frame", "battery": "sony-np-fz100", "cards": ["sd"], "usb_charging": true, "sd_4k_min": "v30", "aliases": ["sony a7r iv", "sony a7riv", "a7r iv", "a7riv", "a7rm4", "ilce-7rm4", "a7r mark iv", "alpha 7r iv", "a7r iva", "a7rm4a", "ilce-7rm4a"]},
+    {"id": "sony-a7r-v", "brand": "sony", "name": "Sony a7R V", "used_price_usd": 2900, "mount": "sony-e", "sensor": "full-frame", "battery": "sony-np-fz100", "cards": ["cfexpress-a", "sd"], "usb_charging": true, "sd_4k_min": "v30", "aliases": ["sony a7r v", "sony a7rv", "a7r v", "a7rv", "a7rm5", "ilce-7rm5", "a7r mark v", "alpha 7r v"]},
+    {"id": "sony-a7r-vi", "brand": "sony", "name": "Sony a7R VI", "used_price_usd": 4300, "mount": "sony-e", "sensor": "full-frame", "battery": "sony-np-sa100", "cards": ["cfexpress-a", "sd"], "usb_charging": true, "sd_4k_min": "v30", "aliases": ["sony a7r vi", "sony a7rvi", "a7r vi", "a7rvi", "a7rm6", "ilce-7rm6", "a7r mark vi", "alpha 7r vi"]},
+    {"id": "sony-a7s-iii", "brand": "sony", "name": "Sony a7S III", "used_price_usd": 2300, "mount": "sony-e", "sensor": "full-frame", "battery": "sony-np-fz100", "cards": ["cfexpress-a", "sd"], "usb_charging": true, "sd_4k_min": "v30", "aliases": ["sony a7s iii", "sony a7siii", "a7s iii", "a7siii", "a7sm3", "ilce-7sm3", "a7s mark iii", "alpha 7s iii"]},
+    {"id": "sony-a9-ii", "brand": "sony", "name": "Sony a9 II", "used_price_usd": 1800, "mount": "sony-e", "sensor": "full-frame", "battery": "sony-np-fz100", "cards": ["sd"], "usb_charging": true, "sd_4k_min": "v30", "aliases": ["sony a9 ii", "sony a9ii", "a9 ii", "a9ii", "a9m2", "ilce-9m2", "a9 mark ii", "alpha 9 ii"]},
+    {"id": "sony-a9-iii", "brand": "sony", "name": "Sony a9 III", "used_price_usd": 4500, "mount": "sony-e", "sensor": "full-frame", "battery": "sony-np-fz100", "cards": ["cfexpress-a", "sd"], "usb_charging": true, "sd_4k_min": "v30", "aliases": ["sony a9 iii", "sony a9iii", "a9 iii", "a9iii", "a9m3", "ilce-9m3", "a9 mark iii", "alpha 9 iii"]},
+    {"id": "sony-a1", "brand": "sony", "name": "Sony a1", "used_price_usd": 3800, "mount": "sony-e", "sensor": "full-frame", "battery": "sony-np-fz100", "cards": ["cfexpress-a", "sd"], "usb_charging": true, "sd_4k_min": "v30", "aliases": ["sony a1", "sony alpha 1", "alpha 1", "ilce-1"]},
+    {"id": "sony-a1-ii", "brand": "sony", "name": "Sony a1 II", "used_price_usd": 5300, "mount": "sony-e", "sensor": "full-frame", "battery": "sony-np-fz100", "cards": ["cfexpress-a", "sd"], "usb_charging": true, "sd_4k_min": "v30", "aliases": ["sony a1 ii", "sony a1ii", "sony alpha 1 ii", "alpha 1 ii", "ilce-1m2", "a1 ii", "a1 mark ii"]},
+    {"id": "sony-zv-e1", "brand": "sony", "name": "Sony ZV-E1", "used_price_usd": 1600, "mount": "sony-e", "sensor": "full-frame", "battery": "sony-np-fz100", "cards": ["sd"], "usb_charging": true, "sd_4k_min": "v30", "aliases": ["sony zv-e1", "zv-e1", "zve1"]},
+    {"id": "sony-fx3", "brand": "sony", "name": "Sony FX3", "used_price_usd": 2900, "mount": "sony-e", "sensor": "full-frame", "battery": "sony-np-fz100", "cards": ["cfexpress-a", "sd"], "usb_charging": true, "sd_4k_min": "v30", "aliases": ["sony fx3", "fx3", "ilme-fx3"]},
+    {"id": "sony-a6700", "brand": "sony", "name": "Sony a6700", "used_price_usd": 1100, "mount": "sony-e", "sensor": "aps-c", "battery": "sony-np-fz100", "cards": ["sd"], "usb_charging": true, "sd_4k_min": "v30", "aliases": ["sony a6700", "a6700", "ilce-6700", "alpha 6700"]},
+    {"id": "sony-zv-e10-ii", "brand": "sony", "name": "Sony ZV-E10 II", "used_price_usd": 850, "mount": "sony-e", "sensor": "aps-c", "battery": "sony-np-fz100", "cards": ["sd"], "usb_charging": true, "sd_4k_min": "v30", "aliases": ["sony zv-e10 ii", "zv-e10 ii", "zv-e10ii", "zve10 ii", "zv-e10m2", "zv-e10 mark ii"]},
+    {"id": "sony-fx30", "brand": "sony", "name": "Sony FX30", "used_price_usd": 1300, "mount": "sony-e", "sensor": "aps-c", "battery": "sony-np-fz100", "cards": ["cfexpress-a", "sd"], "usb_charging": true, "sd_4k_min": "v30", "aliases": ["sony fx30", "fx30", "ilme-fx30"]},
+    {"id": "fujifilm-x-t5", "brand": "fujifilm", "name": "Fujifilm X-T5", "used_price_usd": 1300, "mount": "fujifilm-x", "sensor": "aps-c", "battery": "fujifilm-np-w235", "cards": ["sd"], "usb_charging": true, "sd_4k_min": "v30", "aliases": ["fujifilm x-t5", "fuji x-t5", "fujifilm xt5", "fuji xt5", "x-t5", "xt5"]},
+    {"id": "fujifilm-x-h2", "brand": "fujifilm", "name": "Fujifilm X-H2", "used_price_usd": 1400, "mount": "fujifilm-x", "sensor": "aps-c", "battery": "fujifilm-np-w235", "cards": ["cfexpress-b", "sd"], "usb_charging": true, "sd_4k_min": "v30", "aliases": ["fujifilm x-h2", "fuji x-h2", "fujifilm xh2", "fuji xh2", "x-h2", "xh2"]},
+    {"id": "fujifilm-x-h2s", "brand": "fujifilm", "name": "Fujifilm X-H2S", "used_price_usd": 1700, "mount": "fujifilm-x", "sensor": "aps-c", "battery": "fujifilm-np-w235", "cards": ["cfexpress-b", "sd"], "usb_charging": true, "sd_4k_min": "v30", "aliases": ["fujifilm x-h2s", "fuji x-h2s", "fujifilm xh2s", "fuji xh2s", "x-h2s", "xh2s", "x-h2 s"]},
+    {"id": "fujifilm-x-s20", "brand": "fujifilm", "name": "Fujifilm X-S20", "used_price_usd": 1050, "mount": "fujifilm-x", "sensor": "aps-c", "battery": "fujifilm-np-w235", "cards": ["sd"], "usb_charging": true, "sd_4k_min": "v30", "aliases": ["fujifilm x-s20", "fuji x-s20", "fujifilm xs20", "fuji xs20", "x-s20", "xs20"]},
+    {"id": "fujifilm-x-t30-ii", "brand": "fujifilm", "name": "Fujifilm X-T30 II", "used_price_usd": 650, "mount": "fujifilm-x", "sensor": "aps-c", "battery": "fujifilm-np-w126", "cards": ["sd"], "usb_charging": true, "sd_4k_min": "v30", "aliases": ["fujifilm x-t30 ii", "fuji x-t30 ii", "fujifilm xt30 ii", "fuji xt30 ii", "x-t30 ii", "xt30 ii", "x-t30ii", "xt30ii"]},
+    {"id": "fujifilm-x-t30-iii", "brand": "fujifilm", "name": "Fujifilm X-T30 III", "used_price_usd": 850, "mount": "fujifilm-x", "sensor": "aps-c", "battery": "fujifilm-np-w126", "cards": ["sd"], "usb_charging": true, "sd_4k_min": "v30", "aliases": ["fujifilm x-t30 iii", "fuji x-t30 iii", "fujifilm xt30 iii", "fuji xt30 iii", "x-t30 iii", "xt30 iii", "x-t30iii", "xt30iii"]},
+    {"id": "fujifilm-x-t50", "brand": "fujifilm", "name": "Fujifilm X-T50", "used_price_usd": 1150, "mount": "fujifilm-x", "sensor": "aps-c", "battery": "fujifilm-np-w126", "cards": ["sd"], "usb_charging": true, "sd_4k_min": "v30", "aliases": ["fujifilm x-t50", "fuji x-t50", "fujifilm xt50", "fuji xt50", "x-t50", "xt50"]},
+    {"id": "fujifilm-x-e4", "brand": "fujifilm", "name": "Fujifilm X-E4", "used_price_usd": 700, "mount": "fujifilm-x", "sensor": "aps-c", "battery": "fujifilm-np-w126", "cards": ["sd"], "usb_charging": true, "sd_4k_min": "v30", "aliases": ["fujifilm x-e4", "fuji x-e4", "fujifilm xe4", "fuji xe4", "x-e4", "xe4"]},
+    {"id": "fujifilm-x-e5", "brand": "fujifilm", "name": "Fujifilm X-E5", "used_price_usd": 1400, "mount": "fujifilm-x", "sensor": "aps-c", "battery": "fujifilm-np-w126", "cards": ["sd"], "usb_charging": true, "sd_4k_min": "v30", "aliases": ["fujifilm x-e5", "fuji x-e5", "fujifilm xe5", "fuji xe5", "x-e5", "xe5"]},
+    {"id": "fujifilm-x-m5", "brand": "fujifilm", "name": "Fujifilm X-M5", "used_price_usd": 650, "mount": "fujifilm-x", "sensor": "aps-c", "battery": "fujifilm-np-w126", "cards": ["sd"], "usb_charging": true, "sd_4k_min": "v30", "aliases": ["fujifilm x-m5", "fuji x-m5", "fujifilm xm5", "fuji xm5", "x-m5", "xm5"]},
+    {"id": "fujifilm-x-pro3", "brand": "fujifilm", "name": "Fujifilm X-Pro3", "used_price_usd": 1000, "mount": "fujifilm-x", "sensor": "aps-c", "battery": "fujifilm-np-w126", "cards": ["sd"], "usb_charging": true, "sd_4k_min": "v30", "aliases": ["fujifilm x-pro3", "fuji x-pro3", "fujifilm xpro3", "fuji xpro3", "x-pro3", "xpro3", "x-pro 3"]},
+    {"id": "fujifilm-x-h1", "brand": "fujifilm", "name": "Fujifilm X-H1", "used_price_usd": 600, "mount": "fujifilm-x", "sensor": "aps-c", "battery": "fujifilm-np-w126", "cards": ["sd"], "usb_charging": null, "sd_4k_min": "v30", "aliases": ["fujifilm x-h1", "fuji x-h1", "fujifilm xh1", "fuji xh1", "x-h1", "xh1"]},
+    {"id": "fujifilm-x-t200", "brand": "fujifilm", "name": "Fujifilm X-T200", "used_price_usd": 400, "mount": "fujifilm-x", "sensor": "aps-c", "battery": "fujifilm-np-w126", "cards": ["sd"], "usb_charging": true, "sd_4k_min": "v30", "aliases": ["fujifilm x-t200", "fuji x-t200", "fujifilm xt200", "fuji xt200", "x-t200", "xt200"]}
   ],
   "lenses": [
     {"id": "sony-fe-50-f18", "brand": "sony", "name": "Sony FE 50mm f/1.8", "used_price_usd": 150, "mount": "sony-e", "covers": "full-frame", "focus_motor": "in_lens", "aliases": ["sony fe 50mm f1.8", "fe 50mm f1.8", "fe 50 f1.8", "sel50f18f"]},
@@ -520,7 +571,65 @@ Eleven uniqueness constraints: Product, Brand, Mount, SensorFormat, BatteryStand
     {"id": "fujifilm-xf-18-55", "brand": "fujifilm", "name": "Fujifilm XF 18-55mm f/2.8-4 R LM OIS", "used_price_usd": 350, "mount": "fujifilm-x", "covers": "aps-c", "focus_motor": "in_lens", "aliases": ["fujifilm xf 18-55mm", "xf 18-55mm", "xf 18-55", "xf18-55"]},
     {"id": "fujifilm-xf-16-80", "brand": "fujifilm", "name": "Fujifilm XF 16-80mm f/4 R OIS WR", "used_price_usd": 550, "mount": "fujifilm-x", "covers": "aps-c", "focus_motor": "in_lens", "aliases": ["xf 16-80mm f4", "xf 16-80mm", "xf 16-80", "xf16-80"]},
     {"id": "fujifilm-xc-15-45", "brand": "fujifilm", "name": "Fujifilm XC 15-45mm f/3.5-5.6 OIS PZ", "used_price_usd": 120, "mount": "fujifilm-x", "covers": "aps-c", "focus_motor": "in_lens", "aliases": ["xc 15-45mm", "xc 15-45", "xc15-45"]},
-    {"id": "fujifilm-xc-16-50", "brand": "fujifilm", "name": "Fujifilm XC 16-50mm f/3.5-5.6 OIS II", "used_price_usd": 120, "mount": "fujifilm-x", "covers": "aps-c", "focus_motor": "in_lens", "aliases": ["fujifilm xc 16-50mm", "xc 16-50mm", "xc 16-50", "xc16-50"]}
+    {"id": "fujifilm-xc-16-50", "brand": "fujifilm", "name": "Fujifilm XC 16-50mm f/3.5-5.6 OIS II", "used_price_usd": 120, "mount": "fujifilm-x", "covers": "aps-c", "focus_motor": "in_lens", "aliases": ["fujifilm xc 16-50mm", "xc 16-50mm", "xc 16-50", "xc16-50"]},
+    {"id": "sony-fe-28-70-ii", "brand": "sony", "name": "Sony FE 28-70mm f/3.5-5.6 OSS II", "used_price_usd": 250, "mount": "sony-e", "covers": "full-frame", "focus_motor": "in_lens", "aliases": ["sony fe 28-70mm f3.5-5.6 oss ii", "fe 28-70mm f3.5-5.6 oss ii", "sony fe 28-70mm ii", "fe 28-70mm ii", "fe 28-70 ii", "fe 28-70mm oss ii"]},
+    {"id": "sony-fe-24-70-gm-ii", "brand": "sony", "name": "Sony FE 24-70mm f/2.8 GM II", "used_price_usd": 1800, "mount": "sony-e", "covers": "full-frame", "focus_motor": "in_lens", "aliases": ["sony fe 24-70mm f2.8 gm ii", "fe 24-70mm f2.8 gm ii", "fe 24-70mm gm ii", "fe 24-70 gm ii", "sel2470gm2"]},
+    {"id": "sony-fe-20-70-f4", "brand": "sony", "name": "Sony FE 20-70mm f/4 G", "used_price_usd": 950, "mount": "sony-e", "covers": "full-frame", "focus_motor": "in_lens", "aliases": ["sony fe 20-70mm f4", "fe 20-70mm f4", "fe 20-70 f4", "sel2070g"]},
+    {"id": "sony-fe-pz-16-35-f4", "brand": "sony", "name": "Sony FE PZ 16-35mm f/4 G", "used_price_usd": 1000, "mount": "sony-e", "covers": "full-frame", "focus_motor": "in_lens", "aliases": ["sony fe pz 16-35mm f4", "fe pz 16-35mm", "fe pz 16-35", "selp1635g"]},
+    {"id": "sony-fe-70-200-f4-g", "brand": "sony", "name": "Sony FE 70-200mm f/4 G OSS", "used_price_usd": 800, "mount": "sony-e", "covers": "full-frame", "focus_motor": "in_lens", "aliases": ["sony fe 70-200mm f4 g oss", "fe 70-200mm f4 g oss", "sel70200g"]},
+    {"id": "sony-fe-200-600", "brand": "sony", "name": "Sony FE 200-600mm f/5.6-6.3 G OSS", "used_price_usd": 1500, "mount": "sony-e", "covers": "full-frame", "focus_motor": "in_lens", "aliases": ["sony fe 200-600mm", "fe 200-600mm", "fe 200-600", "sel200600g"]},
+    {"id": "sony-fe-20-f18", "brand": "sony", "name": "Sony FE 20mm f/1.8 G", "used_price_usd": 750, "mount": "sony-e", "covers": "full-frame", "focus_motor": "in_lens", "aliases": ["sony fe 20mm f1.8", "fe 20mm f1.8", "fe 20 f1.8", "sel20f18g"]},
+    {"id": "sony-fe-35-f18", "brand": "sony", "name": "Sony FE 35mm f/1.8", "used_price_usd": 550, "mount": "sony-e", "covers": "full-frame", "focus_motor": "in_lens", "aliases": ["sony fe 35mm f1.8", "fe 35mm f1.8", "fe 35 f1.8", "sel35f18f"]},
+    {"id": "sony-fe-90-macro", "brand": "sony", "name": "Sony FE 90mm f/2.8 Macro G OSS", "used_price_usd": 800, "mount": "sony-e", "covers": "full-frame", "focus_motor": "in_lens", "aliases": ["sony fe 90mm f2.8 macro", "fe 90mm f2.8 macro", "fe 90mm macro", "sel90m28g"]},
+    {"id": "sony-e-11-f18", "brand": "sony", "name": "Sony E 11mm f/1.8", "used_price_usd": 450, "mount": "sony-e", "covers": "aps-c", "focus_motor": "in_lens", "aliases": ["sony e 11mm f1.8", "e 11mm f1.8", "sel11f18"]},
+    {"id": "sony-e-pz-10-20", "brand": "sony", "name": "Sony E PZ 10-20mm f/4 G", "used_price_usd": 600, "mount": "sony-e", "covers": "aps-c", "focus_motor": "in_lens", "aliases": ["sony e pz 10-20mm", "e pz 10-20mm", "pz 10-20mm", "pz 10-20", "selp1020g"]},
+    {"id": "sony-e-16-55-f28", "brand": "sony", "name": "Sony E 16-55mm f/2.8 G", "used_price_usd": 1000, "mount": "sony-e", "covers": "aps-c", "focus_motor": "in_lens", "aliases": ["sony e 16-55mm f2.8", "e 16-55mm f2.8", "e 16-55 f2.8", "sel1655g"]},
+    {"id": "sony-e-70-350", "brand": "sony", "name": "Sony E 70-350mm f/4.5-6.3 G OSS", "used_price_usd": 750, "mount": "sony-e", "covers": "aps-c", "focus_motor": "in_lens", "aliases": ["sony e 70-350mm", "e 70-350mm", "e 70-350", "sel70350g"]},
+    {"id": "canon-rf-24-70-f28l", "brand": "canon", "name": "Canon RF 24-70mm f/2.8L IS USM", "used_price_usd": 1700, "mount": "canon-rf", "covers": "full-frame", "focus_motor": "in_lens", "aliases": ["canon rf 24-70mm f2.8l", "rf 24-70mm f2.8l", "rf 24-70 f2.8l", "rf 24-70mm f2.8 l"]},
+    {"id": "canon-rf-15-35-f28l", "brand": "canon", "name": "Canon RF 15-35mm f/2.8L IS USM", "used_price_usd": 1700, "mount": "canon-rf", "covers": "full-frame", "focus_motor": "in_lens", "aliases": ["canon rf 15-35mm f2.8l", "rf 15-35mm f2.8l", "rf 15-35 f2.8l", "rf 15-35mm f2.8 l"]},
+    {"id": "canon-rf-70-200-f28l", "brand": "canon", "name": "Canon RF 70-200mm f/2.8L IS USM", "used_price_usd": 2100, "mount": "canon-rf", "covers": "full-frame", "focus_motor": "in_lens", "aliases": ["canon rf 70-200mm f2.8l", "rf 70-200mm f2.8l", "rf 70-200 f2.8l", "rf 70-200mm f2.8 l"]},
+    {"id": "canon-rf-70-200-f4l", "brand": "canon", "name": "Canon RF 70-200mm f/4L IS USM", "used_price_usd": 1300, "mount": "canon-rf", "covers": "full-frame", "focus_motor": "in_lens", "aliases": ["canon rf 70-200mm f4l", "rf 70-200mm f4l", "rf 70-200 f4l", "rf 70-200mm f4 l"]},
+    {"id": "canon-rf-24-240", "brand": "canon", "name": "Canon RF 24-240mm f/4-6.3 IS USM", "used_price_usd": 650, "mount": "canon-rf", "covers": "full-frame", "focus_motor": "in_lens", "aliases": ["canon rf 24-240mm", "rf 24-240mm", "rf 24-240"]},
+    {"id": "canon-rf-24-50", "brand": "canon", "name": "Canon RF 24-50mm f/4.5-6.3 IS STM", "used_price_usd": 200, "mount": "canon-rf", "covers": "full-frame", "focus_motor": "in_lens", "aliases": ["canon rf 24-50mm", "rf 24-50mm", "rf 24-50"]},
+    {"id": "canon-rf-100-400", "brand": "canon", "name": "Canon RF 100-400mm f/5.6-8 IS USM", "used_price_usd": 500, "mount": "canon-rf", "covers": "full-frame", "focus_motor": "in_lens", "aliases": ["canon rf 100-400mm", "rf 100-400mm", "rf 100-400"]},
+    {"id": "canon-rf-28-f28", "brand": "canon", "name": "Canon RF 28mm f/2.8 STM", "used_price_usd": 250, "mount": "canon-rf", "covers": "full-frame", "focus_motor": "in_lens", "aliases": ["canon rf 28mm f2.8", "rf 28mm f2.8", "rf 28 f2.8"]},
+    {"id": "canon-rf-85-f2", "brand": "canon", "name": "Canon RF 85mm f/2 Macro IS STM", "used_price_usd": 450, "mount": "canon-rf", "covers": "full-frame", "focus_motor": "in_lens", "aliases": ["canon rf 85mm f2", "rf 85mm f2", "rf 85 f2"]},
+    {"id": "canon-rf-s-10-18", "brand": "canon", "name": "Canon RF-S 10-18mm f/4.5-6.3 IS STM", "used_price_usd": 280, "mount": "canon-rf", "covers": "aps-c", "focus_motor": "in_lens", "aliases": ["canon rf-s 10-18mm", "rf-s 10-18mm", "rf-s 10-18"]},
+    {"id": "canon-rf-s-55-210", "brand": "canon", "name": "Canon RF-S 55-210mm f/5-7.1 IS STM", "used_price_usd": 280, "mount": "canon-rf", "covers": "aps-c", "focus_motor": "in_lens", "aliases": ["canon rf-s 55-210mm", "rf-s 55-210mm", "rf-s 55-210"]},
+    {"id": "nikon-z-24-70-f28-s", "brand": "nikon", "name": "Nikon Z 24-70mm f/2.8 S", "used_price_usd": 1600, "mount": "nikon-z", "covers": "full-frame", "focus_motor": "in_lens", "aliases": ["nikon z 24-70mm f2.8 s", "nikkor z 24-70mm f2.8", "z 24-70mm f2.8 s", "z 24-70mm f2.8", "z 24-70 f2.8"]},
+    {"id": "nikon-z-24-120-f4-s", "brand": "nikon", "name": "Nikon Z 24-120mm f/4 S", "used_price_usd": 850, "mount": "nikon-z", "covers": "full-frame", "focus_motor": "in_lens", "aliases": ["nikon z 24-120mm f4 s", "nikkor z 24-120mm f4", "z 24-120mm f4 s", "z 24-120mm f4", "z 24-120 f4", "z 24-120mm"]},
+    {"id": "nikon-z-14-30-f4-s", "brand": "nikon", "name": "Nikon Z 14-30mm f/4 S", "used_price_usd": 1000, "mount": "nikon-z", "covers": "full-frame", "focus_motor": "in_lens", "aliases": ["nikon z 14-30mm f4 s", "nikkor z 14-30mm f4", "z 14-30mm f4", "z 14-30 f4", "z 14-30mm"]},
+    {"id": "nikon-z-70-200-f28-s", "brand": "nikon", "name": "Nikon Z 70-200mm f/2.8 VR S", "used_price_usd": 2200, "mount": "nikon-z", "covers": "full-frame", "focus_motor": "in_lens", "aliases": ["nikon z 70-200mm f2.8", "nikkor z 70-200mm f2.8", "z 70-200mm f2.8", "z 70-200 f2.8"]},
+    {"id": "nikon-z-100-400-s", "brand": "nikon", "name": "Nikon Z 100-400mm f/4.5-5.6 VR S", "used_price_usd": 2200, "mount": "nikon-z", "covers": "full-frame", "focus_motor": "in_lens", "aliases": ["nikon z 100-400mm", "nikkor z 100-400mm", "z 100-400mm", "z 100-400"]},
+    {"id": "nikon-z-180-600", "brand": "nikon", "name": "Nikon Z 180-600mm f/5.6-6.3 VR", "used_price_usd": 1500, "mount": "nikon-z", "covers": "full-frame", "focus_motor": "in_lens", "aliases": ["nikon z 180-600mm", "nikkor z 180-600mm", "z 180-600mm", "z 180-600"]},
+    {"id": "nikon-z-24-50", "brand": "nikon", "name": "Nikon Z 24-50mm f/4-6.3", "used_price_usd": 300, "mount": "nikon-z", "covers": "full-frame", "focus_motor": "in_lens", "aliases": ["nikon z 24-50mm", "nikkor z 24-50mm", "z 24-50mm", "z 24-50"]},
+    {"id": "nikon-z-35-f18-s", "brand": "nikon", "name": "Nikon Z 35mm f/1.8 S", "used_price_usd": 650, "mount": "nikon-z", "covers": "full-frame", "focus_motor": "in_lens", "aliases": ["nikon z 35mm f1.8 s", "nikkor z 35mm f1.8", "z 35mm f1.8 s", "z 35mm f1.8"]},
+    {"id": "nikon-z-85-f18-s", "brand": "nikon", "name": "Nikon Z 85mm f/1.8 S", "used_price_usd": 650, "mount": "nikon-z", "covers": "full-frame", "focus_motor": "in_lens", "aliases": ["nikon z 85mm f1.8 s", "nikkor z 85mm f1.8", "z 85mm f1.8 s", "z 85mm f1.8"]},
+    {"id": "nikon-z-28-f28", "brand": "nikon", "name": "Nikon Z 28mm f/2.8", "used_price_usd": 220, "mount": "nikon-z", "covers": "full-frame", "focus_motor": "in_lens", "aliases": ["nikon z 28mm f2.8", "nikkor z 28mm f2.8", "z 28mm f2.8"]},
+    {"id": "nikon-z-dx-18-140", "brand": "nikon", "name": "Nikon Z DX 18-140mm f/3.5-6.3 VR", "used_price_usd": 450, "mount": "nikon-z", "covers": "aps-c", "focus_motor": "in_lens", "aliases": ["nikon z dx 18-140mm", "nikkor z dx 18-140mm", "z dx 18-140mm", "z dx 18-140"]},
+    {"id": "nikon-z-dx-24-f17", "brand": "nikon", "name": "Nikon Z DX 24mm f/1.7", "used_price_usd": 220, "mount": "nikon-z", "covers": "aps-c", "focus_motor": "in_lens", "aliases": ["nikon z dx 24mm f1.7", "nikkor z dx 24mm f1.7", "z dx 24mm f1.7"]},
+    {"id": "fujifilm-xf-16-55-f28", "brand": "fujifilm", "name": "Fujifilm XF 16-55mm f/2.8 R LM WR", "used_price_usd": 750, "mount": "fujifilm-x", "covers": "aps-c", "focus_motor": "in_lens", "aliases": ["xf 16-55mm f2.8 r lm wr", "xf 16-55mm f2.8", "xf 16-55 f2.8", "xf16-55"]},
+    {"id": "fujifilm-xf-16-50", "brand": "fujifilm", "name": "Fujifilm XF 16-50mm f/2.8-4.8 R LM WR", "used_price_usd": 500, "mount": "fujifilm-x", "covers": "aps-c", "focus_motor": "in_lens", "aliases": ["fujifilm xf 16-50mm", "xf 16-50mm", "xf 16-50", "xf16-50"]},
+    {"id": "fujifilm-xf-10-24", "brand": "fujifilm", "name": "Fujifilm XF 10-24mm f/4 R OIS WR", "used_price_usd": 750, "mount": "fujifilm-x", "covers": "aps-c", "focus_motor": "in_lens", "aliases": ["xf 10-24mm f4", "xf 10-24mm", "xf 10-24", "xf10-24"]},
+    {"id": "fujifilm-xf-50-140", "brand": "fujifilm", "name": "Fujifilm XF 50-140mm f/2.8 R LM OIS WR", "used_price_usd": 1100, "mount": "fujifilm-x", "covers": "aps-c", "focus_motor": "in_lens", "aliases": ["xf 50-140mm f2.8", "xf 50-140mm", "xf 50-140", "xf50-140"]},
+    {"id": "fujifilm-xf-70-300", "brand": "fujifilm", "name": "Fujifilm XF 70-300mm f/4-5.6 R LM OIS WR", "used_price_usd": 600, "mount": "fujifilm-x", "covers": "aps-c", "focus_motor": "in_lens", "aliases": ["fujifilm xf 70-300mm", "xf 70-300mm", "xf 70-300", "xf70-300"]},
+    {"id": "fujifilm-xf-18-f14", "brand": "fujifilm", "name": "Fujifilm XF 18mm f/1.4 R LM WR", "used_price_usd": 800, "mount": "fujifilm-x", "covers": "aps-c", "focus_motor": "in_lens", "aliases": ["xf 18mm f1.4 r lm wr", "xf 18mm f1.4", "xf 18 f1.4", "xf18 f1.4"]},
+    {"id": "fujifilm-xf-27-f28", "brand": "fujifilm", "name": "Fujifilm XF 27mm f/2.8 R WR", "used_price_usd": 300, "mount": "fujifilm-x", "covers": "aps-c", "focus_motor": "in_lens", "aliases": ["xf 27mm f2.8 r wr", "xf 27mm f2.8", "xf 27 f2.8", "xf27 f2.8"]},
+    {"id": "fujifilm-xf-33-f14", "brand": "fujifilm", "name": "Fujifilm XF 33mm f/1.4 R LM WR", "used_price_usd": 650, "mount": "fujifilm-x", "covers": "aps-c", "focus_motor": "in_lens", "aliases": ["xf 33mm f1.4 r lm wr", "xf 33mm f1.4", "xf 33 f1.4", "xf33 f1.4"]},
+    {"id": "fujifilm-xc-50-230", "brand": "fujifilm", "name": "Fujifilm XC 50-230mm f/4.5-6.7 OIS II", "used_price_usd": 180, "mount": "fujifilm-x", "covers": "aps-c", "focus_motor": "in_lens", "aliases": ["fujifilm xc 50-230mm", "xc 50-230mm", "xc 50-230", "xc50-230"]},
+    {"id": "sigma-16-f14-dcdn-e", "brand": "sigma", "name": "Sigma 16mm f/1.4 DC DN Contemporary (Sony E)", "used_price_usd": 350, "mount": "sony-e", "covers": "aps-c", "focus_motor": "in_lens", "aliases": ["sigma 16mm f1.4 dc dn sony e", "sigma 16mm f1.4 dc dn e mount", "sigma 16mm f1.4 sony e", "sigma 16mm f1.4 e mount"]},
+    {"id": "sigma-16-f14-dcdn-x", "brand": "sigma", "name": "Sigma 16mm f/1.4 DC DN Contemporary (Fujifilm X)", "used_price_usd": 350, "mount": "fujifilm-x", "covers": "aps-c", "focus_motor": "in_lens", "aliases": ["sigma 16mm f1.4 dc dn fujifilm x", "sigma 16mm f1.4 dc dn x mount", "sigma 16mm f1.4 fuji x", "sigma 16mm f1.4 x mount"]},
+    {"id": "sigma-56-f14-dcdn-e", "brand": "sigma", "name": "Sigma 56mm f/1.4 DC DN Contemporary (Sony E)", "used_price_usd": 380, "mount": "sony-e", "covers": "aps-c", "focus_motor": "in_lens", "aliases": ["sigma 56mm f1.4 dc dn sony e", "sigma 56mm f1.4 dc dn e mount", "sigma 56mm f1.4 sony e", "sigma 56mm f1.4 e mount"]},
+    {"id": "sigma-56-f14-dcdn-x", "brand": "sigma", "name": "Sigma 56mm f/1.4 DC DN Contemporary (Fujifilm X)", "used_price_usd": 380, "mount": "fujifilm-x", "covers": "aps-c", "focus_motor": "in_lens", "aliases": ["sigma 56mm f1.4 dc dn fujifilm x", "sigma 56mm f1.4 dc dn x mount", "sigma 56mm f1.4 fuji x", "sigma 56mm f1.4 x mount"]},
+    {"id": "sigma-18-50-f28-dcdn-e", "brand": "sigma", "name": "Sigma 18-50mm f/2.8 DC DN Contemporary (Sony E)", "used_price_usd": 450, "mount": "sony-e", "covers": "aps-c", "focus_motor": "in_lens", "aliases": ["sigma 18-50mm f2.8 dc dn sony e", "sigma 18-50mm f2.8 dc dn e mount", "sigma 18-50mm f2.8 sony e", "sigma 18-50mm f2.8 e mount"]},
+    {"id": "sigma-18-50-f28-dcdn-x", "brand": "sigma", "name": "Sigma 18-50mm f/2.8 DC DN Contemporary (Fujifilm X)", "used_price_usd": 450, "mount": "fujifilm-x", "covers": "aps-c", "focus_motor": "in_lens", "aliases": ["sigma 18-50mm f2.8 dc dn fujifilm x", "sigma 18-50mm f2.8 dc dn x mount", "sigma 18-50mm f2.8 fuji x", "sigma 18-50mm f2.8 x mount"]},
+    {"id": "tamron-17-70-e", "brand": "tamron", "name": "Tamron 17-70mm f/2.8 Di III-A VC RXD (Sony E)", "used_price_usd": 550, "mount": "sony-e", "covers": "aps-c", "focus_motor": "in_lens", "aliases": ["tamron 17-70mm f2.8 sony e", "tamron 17-70mm f2.8 e mount", "tamron 17-70 sony e", "tamron 17-70 e mount"]},
+    {"id": "tamron-17-70-x", "brand": "tamron", "name": "Tamron 17-70mm f/2.8 Di III-A VC RXD (Fujifilm X)", "used_price_usd": 550, "mount": "fujifilm-x", "covers": "aps-c", "focus_motor": "in_lens", "aliases": ["tamron 17-70mm f2.8 fujifilm x", "tamron 17-70mm f2.8 x mount", "tamron 17-70 fuji x", "tamron 17-70 x mount"]},
+    {"id": "viltrox-23-f14-e", "brand": "viltrox", "name": "Viltrox AF 23mm f/1.4 E (Sony E)", "used_price_usd": 230, "mount": "sony-e", "covers": "aps-c", "focus_motor": "in_lens", "aliases": ["viltrox af 23mm f1.4 e", "viltrox 23mm f1.4 sony e", "viltrox 23mm f1.4 e mount"]},
+    {"id": "viltrox-23-f14-x", "brand": "viltrox", "name": "Viltrox AF 23mm f/1.4 XF (Fujifilm X)", "used_price_usd": 230, "mount": "fujifilm-x", "covers": "aps-c", "focus_motor": "in_lens", "aliases": ["viltrox af 23mm f1.4 xf", "viltrox 23mm f1.4 fujifilm x", "viltrox 23mm f1.4 fuji x", "viltrox 23mm f1.4 x mount"]},
+    {"id": "viltrox-23-f14-z", "brand": "viltrox", "name": "Viltrox AF 23mm f/1.4 Z (Nikon Z)", "used_price_usd": 230, "mount": "nikon-z", "covers": "aps-c", "focus_motor": "in_lens", "aliases": ["viltrox af 23mm f1.4 z", "viltrox 23mm f1.4 nikon z", "viltrox 23mm f1.4 z mount"]},
+    {"id": "samyang-af-35-f18-fe", "brand": "samyang", "name": "Samyang AF 35mm f/1.8 FE (Sony E)", "used_price_usd": 300, "mount": "sony-e", "covers": "full-frame", "focus_motor": "in_lens", "aliases": ["samyang af 35mm f1.8 fe", "samyang 35mm f1.8 fe", "rokinon af 35mm f1.8 fe"]},
+    {"id": "samyang-af-75-f18-fe", "brand": "samyang", "name": "Samyang AF 75mm f/1.8 FE (Sony E)", "used_price_usd": 300, "mount": "sony-e", "covers": "full-frame", "focus_motor": "in_lens", "aliases": ["samyang af 75mm f1.8 fe", "samyang 75mm f1.8 fe", "rokinon af 75mm f1.8 fe"]}
   ],
   "adapters": [
     {"id": "canon-ef-eos-r", "brand": "canon", "name": "Canon Mount Adapter EF-EOS R", "used_price_usd": 90, "lens_mounts": ["canon-ef", "canon-ef-s"], "body_mount": "canon-rf", "af_support": "full", "aliases": ["mount adapter ef-eos r", "ef-eos r adapter", "ef-eos r", "ef to rf adapter", "ef-rf adapter"]},
@@ -535,12 +644,15 @@ Eleven uniqueness constraints: Product, Brand, Mount, SensorFormat, BatteryStand
   "batteries": [
     {"id": "sony-np-fz100", "brand": "sony", "name": "Sony NP-FZ100 battery", "used_price_usd": 50, "standard": "sony-np-fz100", "aliases": ["np-fz100", "npfz100", "fz100"]},
     {"id": "sony-np-fw50", "brand": "sony", "name": "Sony NP-FW50 battery", "used_price_usd": 25, "standard": "sony-np-fw50", "aliases": ["np-fw50", "npfw50", "fw50"]},
-    {"id": "canon-lp-e6", "brand": "canon", "name": "Canon LP-E6 / LP-E6N / LP-E6NH battery", "used_price_usd": 55, "standard": "canon-lp-e6", "aliases": ["lp-e6nh", "lpe6nh", "lp-e6n", "lpe6n", "lp-e6", "lpe6"]},
+    {"id": "canon-lp-e6", "brand": "canon", "name": "Canon LP-E6 / LP-E6N / LP-E6NH battery", "used_price_usd": 55, "standard": "canon-lp-e6", "aliases": ["lp-e6p", "lpe6p", "lp-e6nh", "lpe6nh", "lp-e6n", "lpe6n", "lp-e6", "lpe6"]},
     {"id": "canon-lp-e17", "brand": "canon", "name": "Canon LP-E17 battery", "used_price_usd": 35, "standard": "canon-lp-e17", "aliases": ["lp-e17", "lpe17"]},
     {"id": "nikon-en-el15", "brand": "nikon", "name": "Nikon EN-EL15 / a / b / c battery", "used_price_usd": 45, "standard": "nikon-en-el15", "aliases": ["en-el15c", "en-el15b", "en-el15a", "en-el15", "enel15c", "enel15"]},
     {"id": "nikon-en-el25", "brand": "nikon", "name": "Nikon EN-EL25 / EN-EL25a battery", "used_price_usd": 40, "standard": "nikon-en-el25", "aliases": ["en-el25a", "en-el25", "enel25"]},
     {"id": "fujifilm-np-w126", "brand": "fujifilm", "name": "Fujifilm NP-W126 / NP-W126S battery", "used_price_usd": 35, "standard": "fujifilm-np-w126", "aliases": ["np-w126s", "np-w126", "npw126s", "npw126"]},
-    {"id": "fujifilm-np-w235", "brand": "fujifilm", "name": "Fujifilm NP-W235 battery", "used_price_usd": 50, "standard": "fujifilm-np-w235", "aliases": ["np-w235", "npw235"]}
+    {"id": "fujifilm-np-w235", "brand": "fujifilm", "name": "Fujifilm NP-W235 battery", "used_price_usd": 50, "standard": "fujifilm-np-w235", "aliases": ["np-w235", "npw235"]},
+    {"id": "canon-lp-e19", "brand": "canon", "name": "Canon LP-E19 battery", "used_price_usd": 110, "standard": "canon-lp-e19", "aliases": ["lp-e19", "lpe19"]},
+    {"id": "nikon-en-el18", "brand": "nikon", "name": "Nikon EN-EL18d / EN-EL18c battery", "used_price_usd": 120, "standard": "nikon-en-el18", "aliases": ["en-el18d", "en-el18c", "enel18d", "enel18c"]},
+    {"id": "sony-np-sa100", "brand": "sony", "name": "Sony NP-SA100 battery", "used_price_usd": 120, "standard": "sony-np-sa100", "aliases": ["np-sa100", "npsa100"]}
   ],
   "chargers": [
     {"id": "sony-bc-qz1", "brand": "sony", "name": "Sony BC-QZ1 charger", "used_price_usd": 50, "charges": "sony-np-fz100", "aliases": ["bc-qz1", "bcqz1"]},
@@ -550,7 +662,10 @@ Eleven uniqueness constraints: Product, Brand, Mount, SensorFormat, BatteryStand
     {"id": "nikon-mh-25a", "brand": "nikon", "name": "Nikon MH-25a charger", "used_price_usd": 40, "charges": "nikon-en-el15", "aliases": ["mh-25a", "mh25a", "mh-25"]},
     {"id": "nikon-mh-32", "brand": "nikon", "name": "Nikon MH-32 charger", "used_price_usd": 35, "charges": "nikon-en-el25", "aliases": ["mh-32", "mh32"]},
     {"id": "fujifilm-bc-w126s", "brand": "fujifilm", "name": "Fujifilm BC-W126S charger", "used_price_usd": 30, "charges": "fujifilm-np-w126", "aliases": ["bc-w126s", "bcw126s", "bc-w126"]},
-    {"id": "fujifilm-bc-w235", "brand": "fujifilm", "name": "Fujifilm BC-W235 charger", "used_price_usd": 45, "charges": "fujifilm-np-w235", "aliases": ["bc-w235", "bcw235"]}
+    {"id": "fujifilm-bc-w235", "brand": "fujifilm", "name": "Fujifilm BC-W235 charger", "used_price_usd": 45, "charges": "fujifilm-np-w235", "aliases": ["bc-w235", "bcw235"]},
+    {"id": "canon-lc-e19", "brand": "canon", "name": "Canon LC-E19 charger", "used_price_usd": 150, "charges": "canon-lp-e19", "aliases": ["lc-e19", "lce19"]},
+    {"id": "nikon-mh-33", "brand": "nikon", "name": "Nikon MH-33 charger", "used_price_usd": 110, "charges": "nikon-en-el18", "aliases": ["mh-33", "mh33"]},
+    {"id": "sony-bc-sad1", "brand": "sony", "name": "Sony BC-SAD1 charger", "used_price_usd": 130, "charges": "sony-np-sa100", "aliases": ["bc-sad1", "bcsad1"]}
   ],
   "memory_cards": [
     {"id": "sandisk-extreme-pro-sd-128", "brand": "sandisk", "name": "SanDisk Extreme PRO SDXC 128GB (V30)", "used_price_usd": 25, "format": "sd", "generic": false, "speed_class": "v30", "aliases": ["sandisk extreme pro sdxc", "sandisk extreme pro"]},
@@ -563,7 +678,9 @@ Eleven uniqueness constraints: Product, Brand, Mount, SensorFormat, BatteryStand
     {"id": "generic-sd", "brand": "generic", "name": "SD card (unspecified model)", "used_price_usd": 10, "format": "sd", "generic": true, "speed_class": null, "aliases": ["sd memory card", "sdxc card", "sdhc card", "sd card"]},
     {"id": "generic-xqd", "brand": "generic", "name": "XQD card (unspecified model)", "used_price_usd": 40, "format": "xqd", "generic": true, "speed_class": null, "aliases": ["xqd card", "xqd"]},
     {"id": "generic-cfexpress-b", "brand": "generic", "name": "CFexpress Type B card (unspecified model)", "used_price_usd": 50, "format": "cfexpress-b", "generic": true, "speed_class": null, "aliases": ["cfexpress type b", "cfexpress b"]},
-    {"id": "generic-cfexpress-a", "brand": "generic", "name": "CFexpress Type A card (unspecified model)", "used_price_usd": 90, "format": "cfexpress-a", "generic": true, "speed_class": null, "aliases": ["cfexpress type a", "cfexpress a"]}
+    {"id": "generic-cfexpress-a", "brand": "generic", "name": "CFexpress Type A card (unspecified model)", "used_price_usd": 90, "format": "cfexpress-a", "generic": true, "speed_class": null, "aliases": ["cfexpress type a", "cfexpress a"]},
+    {"id": "lexar-professional-sd-64", "brand": "lexar", "name": "Lexar Professional 1066x SDXC 64GB (V30)", "used_price_usd": 15, "format": "sd", "generic": false, "speed_class": "v30", "aliases": ["lexar professional 1066x", "lexar 1066x"]},
+    {"id": "lexar-cfexpress-b-128", "brand": "lexar", "name": "Lexar Professional CFexpress Type B 128GB", "used_price_usd": 90, "format": "cfexpress-b", "generic": false, "speed_class": null, "aliases": ["lexar professional cfexpress type b", "lexar cfexpress type b", "lexar cfexpress b"]}
   ],
   "ambiguous_aliases": [
     {"alias": "sigma 30mm f1.4 dc dn", "products": ["sigma-30-f14-dcdn-e", "sigma-30-f14-dcdn-x"]},
@@ -572,7 +689,18 @@ Eleven uniqueness constraints: Product, Brand, Mount, SensorFormat, BatteryStand
     {"alias": "tamron 28-75mm f2.8 di iii", "products": ["tamron-28-75-g2-e", "tamron-28-75-g2-z"]},
     {"alias": "tamron 28-75mm f2.8 g2", "products": ["tamron-28-75-g2-e", "tamron-28-75-g2-z"]},
     {"alias": "tamron 28-75mm f2.8", "products": ["tamron-28-75-g2-e", "tamron-28-75-g2-z"]},
-    {"alias": "tamron 28-75 g2", "products": ["tamron-28-75-g2-e", "tamron-28-75-g2-z"]}
+    {"alias": "tamron 28-75 g2", "products": ["tamron-28-75-g2-e", "tamron-28-75-g2-z"]},
+    {"alias": "sigma 16mm f1.4 dc dn", "products": ["sigma-16-f14-dcdn-e", "sigma-16-f14-dcdn-x"]},
+    {"alias": "sigma 16mm f1.4", "products": ["sigma-16-f14-dcdn-e", "sigma-16-f14-dcdn-x"]},
+    {"alias": "sigma 56mm f1.4 dc dn", "products": ["sigma-56-f14-dcdn-e", "sigma-56-f14-dcdn-x"]},
+    {"alias": "sigma 56mm f1.4", "products": ["sigma-56-f14-dcdn-e", "sigma-56-f14-dcdn-x"]},
+    {"alias": "sigma 18-50mm f2.8 dc dn", "products": ["sigma-18-50-f28-dcdn-e", "sigma-18-50-f28-dcdn-x"]},
+    {"alias": "sigma 18-50mm f2.8", "products": ["sigma-18-50-f28-dcdn-e", "sigma-18-50-f28-dcdn-x"]},
+    {"alias": "tamron 17-70mm f2.8 di iii-a vc rxd", "products": ["tamron-17-70-e", "tamron-17-70-x"]},
+    {"alias": "tamron 17-70mm f2.8", "products": ["tamron-17-70-e", "tamron-17-70-x"]},
+    {"alias": "tamron 17-70", "products": ["tamron-17-70-e", "tamron-17-70-x"]},
+    {"alias": "viltrox af 23mm f1.4", "products": ["viltrox-23-f14-e", "viltrox-23-f14-x", "viltrox-23-f14-z"]},
+    {"alias": "viltrox 23mm f1.4", "products": ["viltrox-23-f14-e", "viltrox-23-f14-x", "viltrox-23-f14-z"]}
   ]
 }
 ```
@@ -617,8 +745,9 @@ The listing texts are fictional demo listings, not real sellers.
 - **Battery families:** batteries are modeled per family (for example "LP-E6 / LP-E6N / LP-E6NH"), because all members fit the listed bodies. USB charging is recorded per body; some bodies charge in camera only with the newest family member.
 - **Prices:** `used_price_usd` values are illustrative estimates for the demo, not market data.
 - **Generic cards:** these products (`generic: true`) stand for "a card of this format, model unknown". They are only matched when no specific card was named in the same clause (§7.2, step 3). They carry no speed rating, so a 4K body flags them with `speed_unknown`.
-- **USB charging unknown:** the Canon EOS RP and EOS R10 have `usb_charging: null` on purpose. KITWISE reports charging as UNKNOWN for them unless a charger is in the kit, instead of claiming a fact that wasn't verified.
-- **4K card speed:** `sd_4k_min` is the minimum SD rating for each body's *standard* 4K recording (U3/V30 for every 4K body here). Higher-bitrate modes, such as ALL-I or 4K 120p, can need V60 or V90. The a6000 and a7 II record no 4K, and the Z6 and Z7 take no SD cards, so they have no requirement.
+- **USB charging unknown:** the Canon EOS RP, EOS R10, EOS R3 and EOS R1 and the Fujifilm X-H1 have `usb_charging: null` on purpose, because the maker does not clearly document in-camera USB charging. KITWISE reports charging as UNKNOWN for them unless a charger is in the kit, instead of claiming a fact that wasn't verified. The Canon EOS R100 has `usb_charging: false`.
+- **LP-E6P bodies:** the Canon EOS R5 Mark II and R6 Mark III ship with the LP-E6P and are modeled on the LP-E6 family. Canon rates the LP-E6N and LP-E6NH as working with limits on them, and the R5 Mark II does not accept the original LP-E6.
+- **4K card speed:** `sd_4k_min` is the minimum SD rating for each body's *standard* 4K recording (U3/V30 for every 4K body here). Higher-bitrate modes, such as ALL-I or 4K 120p, can need V60 or V90. The a6000 and a7 II record no 4K, and the Nikon Z6, Z7 and Z9 and the Canon EOS R1 take no SD cards, so they have no requirement.
 - **Third-party lenses in two mounts:** the Sigma 30mm f/1.4 (Sony E and Fujifilm X) and the Tamron 28-75mm G2 (Sony E and Nikon Z) share ambiguous aliases. A mount hint in the same phrase ("for Nikon Z") picks the version; without one the answer is UNKNOWN.
 - **Adding a product:**
   1. Add it to `catalog.json` with lowercase aliases.
@@ -976,7 +1105,7 @@ Phrase matching everywhere uses `(?<![a-z0-9])` + `re.escape(phrase)` + `(?![a-z
    - For reasons `no_match` and `unknown_variant`: `vocab.suggest(text, kind_hint)`.
    - For `ambiguous` and `generic_without_body`: `[]`. Ambiguous mentions already have `candidates`.
 
-   Examples: "a 16-50 kit lens" → `["fujifilm-xc-16-50", "nikon-z-dx-16-50", "sony-e-pz-16-50"]`; "canon eos r6 mark iii" → `["canon-eos-r6-ii", "canon-eos-r6"]`.
+   Examples: "a 16-50 kit lens" → `["fujifilm-xc-16-50", "fujifilm-xf-16-50", "nikon-z-dx-16-50"]`; "canon eos r6 mark iv" → `["canon-eos-r6-ii", "canon-eos-r6-iii", "canon-eos-r6"]`.
 
 ### 7.3 `ParsedListing` (JSON contract)
 
@@ -985,7 +1114,7 @@ Phrase matching everywhere uses `(?<![a-z0-9])` + `re.escape(phrase)` + `(?![a-z
  "parser": "rules", "excluded": ["charger"],
  "offers": [{"product_id": "fujifilm-x-t2", "position": 0, "includes": ["battery"]}],
  "unresolved": [{"id": "L08-U1", "text": "a 16-50 kit lens", "kind_hint": "lens", "reason": "no_match", "candidates": [],
-                 "suggestions": ["fujifilm-xc-16-50", "nikon-z-dx-16-50", "sony-e-pz-16-50"]}]}
+                 "suggestions": ["fujifilm-xc-16-50", "fujifilm-xf-16-50", "nikon-z-dx-16-50"]}]}
 ```
 
 ### 7.4 Optional LLM extraction: `kitwise/parser_llm.py`
@@ -1718,14 +1847,14 @@ Canon RF 50mm f/1.8 STM $140
 SanDisk Extreme PRO 128GB SDXC $20
 ```
 
-`examples/unknown.txt` should evaluate to **UNKNOWN**. The R6 Mark III isn't in the catalog, so KITWISE suggests the R6 Mark II and R6. The mount hint resolves the Tamron to its Nikon Z version.
+`examples/unknown.txt` should evaluate to **UNKNOWN**. The Sony a7R III (2017) is older than the catalog covers, so KITWISE doesn't guess: it suggests the a7R IV, a7R V and a7R VI. The mount hint resolves the Tamron to its Nikon Z version.
 ```text
-Canon EOS R6 Mark III body, mint, $2,100
+Sony a7R III body, mint, $2,100
 ---
 Tamron 28-75mm f/2.8 Di III for Nikon Z, $550
 ```
 
-`examples/messy.txt` holds the text of L11 and L12 (§5.2), separated by `---`. It should evaluate to **UNKNOWN**: the "28-70 kit lens" gets a did-you-mean of Sony FE 28-70mm, which fits, and the Kingston card is flagged `too_slow_for_4k`.
+`examples/messy.txt` holds the text of L11 and L12 (§5.2), separated by `---`. It should evaluate to **UNKNOWN**: the "28-70 kit lens" gets did-you-mean suggestions of the Sony FE 28-70mm and FE 28-70mm II, which both fit, and the Kingston card is flagged `too_slow_for_4k`.
 
 ---
 
@@ -1740,7 +1869,7 @@ Tamron 28-75mm f/2.8 Di III for Nikon Z, $550
 |---|---|
 | `GET /`, `GET /index.html` | `web/index.html` |
 | `GET /static/app.js`, `GET /static/graph.js`, `GET /static/styles.css` | the file. This is a whitelist: anything else under `/static/` returns 404. |
-| `GET /api/health` | `{"ok": true, "store": "data/kitwise.rl", "relate_version": "1.2.0", "nodes": 564, "relationships": 815}` |
+| `GET /api/health` | `{"ok": true, "store": "data/kitwise.rl", "relate_version": "1.2.0", "nodes": 1204, "relationships": 1851}` |
 | `GET /api/stats` | the `stats()` result plus `fingerprint` |
 | `GET /api/parsers` | `available_providers()` |
 | `GET /api/kits` | the `LIST_KITS` rows |
@@ -1783,7 +1912,7 @@ Validation runs before any parsing. Mixing a link-only entry with real listings 
 - **Header:**
   - wordmark **KITWISE**;
   - tagline "Will these used camera parts work together? Answers from a graph, not a guess.";
-  - store badge from `/api/health`: `data/kitwise.rl · Relate 1.2.0 · 564 nodes · 815 relationships · read-only`.
+  - store badge from `/api/health`: `data/kitwise.rl · Relate 1.2.0 · 1204 nodes · 1851 relationships · read-only`.
 - **Main area:**
   - Width of 1024px or more: two columns, a 380px input panel and a fluid results panel.
   - Narrower: one column.
@@ -2109,7 +2238,7 @@ Paste used-camera listings. KITWISE tells you, from a graph and not a guess, whe
 <Python 3.9+; `pip install -r requirements.txt`; `python -m kitwise evaluate --kit kit-b`; `python -m kitwise serve` → http://127.0.0.1:8765; optional relate CLI install and DO_NOT_TRACK=1>
 
 ## Where the data lives
-`data/kitwise.rl`: the committed single-file Relate store (564 nodes, 815 relationships), built by `python scripts/build_graph.py --force` from `data/seed/catalog.json` and `data/seed/listings.json`.
+`data/kitwise.rl`: the committed single-file Relate store (1,204 nodes, 1,851 relationships), built by `python scripts/build_graph.py --force` from `data/seed/catalog.json` and `data/seed/listings.json`.
 ```
 
 Recommended sections after those, in this order:
@@ -2220,7 +2349,7 @@ python -m kitwise stats
 python -m unittest tests.test_store -v
 ```
 **Pass when:**
-- `rows` is `[{"nodes":564,"relationships":815}]`;
+- `rows` is `[{"nodes":1204,"relationships":1851}]`;
 - the label counts equal §4.5;
 - the tests pass.
 
@@ -2293,7 +2422,7 @@ python -m unittest tests.test_cli -v
   - sending both `listings` and `text` gives 400 `missing_text`;
   - 21 listings give 413 `too_many_listings`.
 - `scripts/smoke_api.py --port N`: a standard-library (`urllib`) smoke test against a running server. It sends only to `127.0.0.1`, prints one line per check, and exits 1 on the first failure. It checks four things:
-  1. `GET /api/health` reports 564 nodes and 815 relationships.
+  1. `GET /api/health` reports 1204 nodes and 1851 relationships.
   2. `GET /api/kits/kit-c/evaluate` returns verdict `NEEDS_PARTS`, with fix product ids `['nikon-en-el15', 'generic-xqd']`.
   3. `POST /api/evaluate` with the text of `examples/listings.txt` and parser `rules` returns report verdict `READY`.
   4. `GET /api/kits/nope/evaluate` returns status 404.
@@ -2422,14 +2551,14 @@ There are 26 cases. The `L*` cases use `raw_text` from §5.2. Expected values us
   "L05": {"price_usd": 85.0, "excluded": [], "offers": [["canon-ef-50-f18-stm", []]], "unresolved": []},
   "L06": {"price_usd": 30.0, "excluded": [], "offers": [["canon-lp-e17", []]], "unresolved": []},
   "L07": {"price_usd": 1000.0, "excluded": [], "offers": [["nikon-z6", []], ["nikon-ftz", []], ["nikon-af-50-f18d", []], ["generic-sd", []]], "unresolved": []},
-  "L08": {"price_usd": 430.0, "excluded": ["charger"], "offers": [["fujifilm-x-t2", ["battery"]]], "unresolved": [["a 16-50 kit lens", "lens", "no_match", [], ["fujifilm-xc-16-50", "nikon-z-dx-16-50", "sony-e-pz-16-50"]]]},
+  "L08": {"price_usd": 430.0, "excluded": ["charger"], "offers": [["fujifilm-x-t2", ["battery"]]], "unresolved": [["a 16-50 kit lens", "lens", "no_match", [], ["fujifilm-xc-16-50", "fujifilm-xf-16-50", "nikon-z-dx-16-50"]]]},
   "L09": {"price_usd": 600.0, "excluded": [], "offers": [["fujifilm-x-t3", ["battery", "charger"]], ["generic-sd", []]], "unresolved": []},
   "L10": {"price_usd": 210.0, "excluded": [], "offers": [], "unresolved": [["sigma 30mm f1.4 dc dn", "lens", "ambiguous", ["sigma-30-f14-dcdn-e", "sigma-30-f14-dcdn-x"], []]]},
-  "L11": {"price_usd": 1100.0, "excluded": [], "offers": [["sony-a7-iii", ["battery", "charger"]]], "unresolved": [["w/ 28-70 kit lens", "lens", "no_match", [], ["sony-fe-28-70"]]]},
+  "L11": {"price_usd": 1100.0, "excluded": [], "offers": [["sony-a7-iii", ["battery", "charger"]]], "unresolved": [["w/ 28-70 kit lens", "lens", "no_match", [], ["sony-fe-28-70", "sony-fe-28-70-ii"]]]},
   "L12": {"price_usd": 8.0, "excluded": [], "offers": [["kingston-canvas-select-plus-64", []]], "unresolved": []},
   "L13": {"price_usd": 1150.0, "excluded": [], "offers": [["nikon-z6-ii", []], ["nikon-en-el15", []], ["nikon-mh-25a", []]], "unresolved": []},
   "L14": {"price_usd": 600.0, "excluded": [], "offers": [["tamron-28-75-g2-z", []]], "unresolved": []},
-  "E1": {"raw_text": "Canon EOS R6 Mark III body, mint, $2,100", "price_usd": 2100.0, "excluded": [], "offers": [], "unresolved": [["canon eos r6 mark iii", "body", "unknown_variant", [], ["canon-eos-r6-ii", "canon-eos-r6"]]]},
+  "E1": {"raw_text": "Canon EOS R6 Mark IV body, mint, $2,100", "price_usd": 2100.0, "excluded": [], "offers": [], "unresolved": [["canon eos r6 mark iv", "body", "unknown_variant", [], ["canon-eos-r6-ii", "canon-eos-r6-iii", "canon-eos-r6"]]]},
   "E2": {"raw_text": "Nikon Z6 II + 2x EN-EL15c, $1,100", "price_usd": 1100.0, "excluded": [], "offers": [["nikon-z6-ii", []], ["nikon-en-el15", []]], "unresolved": []},
   "E3": {"raw_text": "Tamron 28-75mm f/2.8 Di III for Sony E, $550", "price_usd": 550.0, "excluded": [], "offers": [["tamron-28-75-g2-e", []]], "unresolved": []},
   "E4": {"raw_text": "Sony α6400 with E PZ 16-50mm OSS kit lens and 2 batteries. No charger. $650", "price_usd": 650.0, "excluded": ["charger"], "offers": [["sony-a6400", ["battery"]], ["sony-e-pz-16-50", []]], "unresolved": []},
@@ -2520,7 +2649,7 @@ Field shapes:
     "incompatible": [],
     "unknowns": [["L08", "a 16-50 kit lens", "no_match"]],
     "what_if": [],
-    "did_you_mean": [["fujifilm-xc-16-50", ["fits"]], ["nikon-z-dx-16-50", ["incompatible"]], ["sony-e-pz-16-50", ["incompatible"]]],
+    "did_you_mean": [["fujifilm-xc-16-50", ["fits"]], ["fujifilm-xf-16-50", ["fits"]], ["nikon-z-dx-16-50", ["incompatible"]]],
     "suggestions": [],
     "cost": [430.0, 42.0, 472.0, 0.0, 0, false]
   },
@@ -2546,7 +2675,7 @@ Field shapes:
     "incompatible": [],
     "unknowns": [["L11", "w/ 28-70 kit lens", "no_match"]],
     "what_if": [],
-    "did_you_mean": [["sony-fe-28-70", ["fits"]]],
+    "did_you_mean": [["sony-fe-28-70", ["fits"]], ["sony-fe-28-70-ii", ["fits"]]],
     "suggestions": [],
     "cost": [1108.0, 0.0, 1108.0, 0.0, 0, false]
   },
@@ -2598,8 +2727,8 @@ Field shapes:
 | Input | Expected |
 |---|---|
 | `examples/listings.txt` | `READY`, estimated `1260.0`, cost complete |
-| `examples/unknown.txt` | `UNKNOWN` (no resolved body; the R6 Mark III is an unknown variant with did-you-mean `canon-eos-r6-ii`, then `canon-eos-r6`; the Tamron resolves to `tamron-28-75-g2-z`); estimated `2650.0` |
-| `examples/messy.txt` | `UNKNOWN`; did-you-mean `sony-fe-28-70` with outcome `fits`; memory_card caveats `["too_slow_for_4k"]`; estimated `1108.0` |
+| `examples/unknown.txt` | `UNKNOWN` (no resolved body; the Sony a7R III is not in the catalog (`no_match`), with did-you-mean `sony-a7r-iv`, `sony-a7r-v`, `sony-a7r-vi`; the Tamron resolves to `tamron-28-75-g2-z`); estimated `2650.0` |
+| `examples/messy.txt` | `UNKNOWN`; did-you-mean `sony-fe-28-70` first, then `sony-fe-28-70-ii`, both with outcome `fits`; memory_card caveats `["too_slow_for_4k"]`; estimated `1108.0` |
 | E1 alone | `UNKNOWN`, headline `Can't confirm yet: 1 item needs an answer from the seller.` |
 | E9 alone | `NO_BODY`, headline `Nothing in these listings matches the KITWISE catalog.` |
 
@@ -2645,10 +2774,10 @@ Row counts on the committed store, in file order:
 | 1 | one camera and everything it connects to | 6 |
 | 2 | EF lens to RF body through an adapter | 2 |
 | 3 | every adapter bridge | 10 |
-| 4 | cards fast enough for the a7 III's 4K video | 3 |
+| 4 | cards fast enough for the a7 III's 4K video | 4 |
 | 5 | the ambiguous Sigma name | 2 |
 | 6 | kit-b, its listings and offers | 3 |
-| 7 | the catalog by mount | 70 |
+| 7 | the catalog by mount | 176 |
 
 ---
 
@@ -2673,7 +2802,7 @@ Row counts on the committed store, in file order:
 | Project description: the use case and what connects to what | README `## Use case` and `## How it uses Relate`; §4 graph model |
 | Public GitHub repo with a setup README | README §13 and Phase 9 smoke test |
 | GitHub topic `relate` (required), plus `relate-neo4j-hackathon` | Owner adds them under the repo's About → Topics |
-| Persistent Relate store | `data/kitwise.rl`, committed (564 nodes, 815 relationships) |
+| Persistent Relate store | `data/kitwise.rl`, committed (1,204 nodes, 1,851 relationships) |
 | Working code with Relate running | `python -m kitwise evaluate --kit kit-b`; the web UI and its graph view; the relate CLI gates |
 | "Explore in the browser", "connect when needed" (Relate features the hackathon highlights) | Neo4j Browser on the store over Bolt (§12.3); optional `relate push` to Neo4j (§12.4) |
 | Demo video of 1–2 minutes | §16 |
@@ -2694,7 +2823,7 @@ Row counts on the committed store, in file order:
 | Judges don't have the relate CLI | `python -m kitwise query` gives the same envelope; the README shows both. |
 | Python 3.9 is end-of-life | Support 3.9 for the widest audience; recommend 3.11+ in the README. |
 | Camera-fact errors | Facts are curated at family level (§5.3). Unverified facts stay null and become UNKNOWN (the RP's and R10's USB charging). The README carries a disclaimer. The owner spot-checks §5.1 before submitting. |
-| Judges paste listings outside the catalog | The catalog covers the most-traded used mirrorless systems (105 products). Anything else gets UNKNOWN plus did-you-mean suggestions checked against the kit, so it isn't a dead end. |
+| Judges paste listings outside the catalog | The catalog covers the most-traded used mirrorless systems (219 products). Anything else gets UNKNOWN plus did-you-mean suggestions checked against the kit, so it isn't a dead end. |
 | LLM model names change | The LLM path is optional; the OpenAI model must be set explicitly; any failure falls back to rules. |
 
 ---

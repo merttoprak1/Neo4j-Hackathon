@@ -291,22 +291,22 @@ class LlmTests(unittest.TestCase):
         unknown = parse_listing_from_items(
             "E1",
             "Nope $10",
-            [{"text": "Canon EOS R6 Mark III", "kind": "body", "included": True}],
+            [{"text": "Canon EOS R6 Mark IV", "kind": "body", "included": True}],
             self.vocab,
             "anthropic:claude-opus-5-5",
         )
         self.assertEqual(unknown["offers"], [])
         self.assertEqual(unknown["price_usd"], 10.0)
         self.assertEqual(unknown["unresolved"][0]["reason"], "unknown_variant")
-        self.assertEqual(unknown["unresolved"][0]["text"], "canon eos r6 mark iii")
+        self.assertEqual(unknown["unresolved"][0]["text"], "canon eos r6 mark iv")
         self.assertEqual(
             unknown["unresolved"][0]["suggestions"],
-            ["canon-eos-r6-ii", "canon-eos-r6"],
+            ["canon-eos-r6-ii", "canon-eos-r6-iii", "canon-eos-r6"],
         )
         refused = parse_listing_from_items(
             "E2",
             "Not included $10",
-            [{"text": "Canon EOS R6 Mark III", "kind": "body", "included": False}],
+            [{"text": "Canon EOS R6 Mark IV", "kind": "body", "included": False}],
             self.vocab,
             "anthropic:claude-opus-5-5",
         )
@@ -315,7 +315,7 @@ class LlmTests(unittest.TestCase):
         self.assertEqual(refused["unresolved"][0]["reason"], "unknown_variant")
         self.assertEqual(
             refused["unresolved"][0]["suggestions"],
-            ["canon-eos-r6-ii", "canon-eos-r6"],
+            ["canon-eos-r6-ii", "canon-eos-r6-iii", "canon-eos-r6"],
         )
 
         missed = parse_listing_from_items(
@@ -330,7 +330,7 @@ class LlmTests(unittest.TestCase):
         self.assertEqual(missed["unresolved"][0]["kind_hint"], "lens")
         self.assertEqual(
             missed["unresolved"][0]["suggestions"],
-            ["fujifilm-xc-16-50", "nikon-z-dx-16-50", "sony-e-pz-16-50"],
+            ["fujifilm-xc-16-50", "fujifilm-xf-16-50", "nikon-z-dx-16-50"],
         )
 
         left_out = parse_listing_from_items(
