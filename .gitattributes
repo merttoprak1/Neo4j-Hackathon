@@ -1,0 +1,7 @@
+# Keep launchers runnable on every platform, whatever the clone's line-ending settings.
+*.bat      text eol=crlf
+*.sh       text eol=lf
+*.command  text eol=lf
+start.py   text eol=lf
+# The Relate store is binary: never convert it.
+*.rl       binary

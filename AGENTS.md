@@ -96,6 +96,7 @@ python -m kitwise evaluate --kit kit-b           # human-readable report
 python -m kitwise evaluate --file examples/listings.txt --json
 python -m kitwise query "MATCH (b:Body) RETURN b.name AS body ORDER BY body"
 python -m kitwise serve                          # http://127.0.0.1:8765 (includes the graph view)
+python3 start.py                                 # one command for humans: .venv + install + serve + open browser (py start.py on Windows)
 bash scripts/serve_bolt.sh                       # Neo4j Browser → bolt://localhost:7687, relate / kitwise-demo
 python scripts/check_bolt.py --port 7687         # Bolt handshake check (with serve_bolt.sh running)
 python -m unittest discover -s tests -v
