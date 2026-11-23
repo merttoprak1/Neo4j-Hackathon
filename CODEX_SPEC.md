@@ -15,91 +15,91 @@ Line numbers are lines of this file; read a section by its range. Edits shift th
 - L165-175 1.4 Non-goals
 - L176-190 1.5 Status vocabulary (locked)
 - L191-217 2. Architecture
-- L218-274 3. Repository layout
+- L218-277 3. Repository layout
 
 **Graph model and seed data**
-- L275-276 4. Graph model
-- L277-299 4.1 Node labels
-- L300-325 4.2 Relationships
-- L326-346 4.3 What the graph encodes (compatibility semantics)
-- L347-350 4.4 Constraints
-- L351-379 4.5 Expected counts (gate values)
-- L380-381 5. Seed data (copy exactly)
-- L382-707 5.1 `data/seed/catalog.json`
-- L708-742 5.2 `data/seed/listings.json`
-- L743-758 5.3 Data notes (put a short version in the README's limitations)
+- L278-279 4. Graph model
+- L280-302 4.1 Node labels
+- L303-328 4.2 Relationships
+- L329-349 4.3 What the graph encodes (compatibility semantics)
+- L350-353 4.4 Constraints
+- L354-382 4.5 Expected counts (gate values)
+- L383-384 5. Seed data (copy exactly)
+- L385-710 5.1 `data/seed/catalog.json`
+- L711-745 5.2 `data/seed/listings.json`
+- L746-761 5.3 Data notes (put a short version in the README's limitations)
 
 **Build, parsing, evaluation**
-- L759-760 6. Build pipeline
-- L761-787 6.1 `scripts/build_graph.py`: behavior contract
-- L788-955 6.2 Build Cypher (`kitwise/queries.py`, copy exactly)
-- L956-983 6.3 Inspection and fingerprint Cypher (copy exactly)
-- L984-1000 6.4 `kitwise/store.py`: contract
-- L1001-1004 7. Parsing
-- L1005-1056 7.1 Constants (`kitwise/parser_rules.py`, copy exactly)
-- L1057-1109 7.2 Rules parser: `parse_listing(listing_id, raw_text, vocab) -> ParsedListing`
-- L1110-1119 7.3 `ParsedListing` (JSON contract)
-- L1120-1172 7.4 Optional LLM extraction: `kitwise/parser_llm.py`
-- L1173-1178 7.5 Pasted text
-- L1179-1180 8. Evaluation engine: `kitwise/engine.py`
-- L1181-1188 8.1 Inputs
-- L1189-1221 8.2 Parameters and query sequence
-- L1222-1631 8.3 Evaluation Cypher (`kitwise/queries.py`, copy exactly)
-- L1632-1654 8.4 Verdict precedence (the only decision logic in Python)
-- L1655-1687 8.5 Report JSON (the shape for the API, `--json` and the UI)
-- L1688-1777 8.6 Sentence templates (exact strings)
+- L762-763 6. Build pipeline
+- L764-790 6.1 `scripts/build_graph.py`: behavior contract
+- L791-958 6.2 Build Cypher (`kitwise/queries.py`, copy exactly)
+- L959-986 6.3 Inspection and fingerprint Cypher (copy exactly)
+- L987-1003 6.4 `kitwise/store.py`: contract
+- L1004-1007 7. Parsing
+- L1008-1062 7.1 Constants (`kitwise/parser_rules.py`, copy exactly)
+- L1063-1128 7.2 Rules parser: `parse_listing(listing_id, raw_text, vocab) -> ParsedListing`
+- L1129-1138 7.3 `ParsedListing` (JSON contract)
+- L1139-1191 7.4 Optional LLM extraction: `kitwise/parser_llm.py`
+- L1192-1197 7.5 Pasted text
+- L1198-1199 8. Evaluation engine: `kitwise/engine.py`
+- L1200-1207 8.1 Inputs
+- L1208-1240 8.2 Parameters and query sequence
+- L1241-1650 8.3 Evaluation Cypher (`kitwise/queries.py`, copy exactly)
+- L1651-1673 8.4 Verdict precedence (the only decision logic in Python)
+- L1674-1706 8.5 Report JSON (the shape for the API, `--json` and the UI)
+- L1707-1796 8.6 Sentence templates (exact strings)
 
 **CLI, API, web, agents, README**
-- L1778-1779 9. CLI: `python -m kitwise <command>`
-- L1780-1804 9.1 Commands
-- L1805-1838 9.2 Text report format
-- L1839-1860 9.3 Example files
-- L1861-1900 10. HTTP API: `kitwise/server.py`
-- L1901-1902 11. Web UI: `web/index.html`, `web/app.js`, `web/styles.css`
-- L1903-1909 11.1 Principles
-- L1910-1921 11.2 Layout
-- L1922-1946 11.3 Input panel
-- L1947-1976 11.4 Results panel, top to bottom
-- L1977-1985 11.5 Evidence strip
-- L1986-1991 11.6 States
-- L1992-2000 11.7 Theme tokens
-- L2001-2018 11.8 Manual QA checklist (include it in your phase 6 report)
-- L2019-2065 11.9 Graph view: `web/graph.js` (no libraries)
-- L2066-2067 12. Agent and Neo4j tool access
-- L2068-2081 12.1 `.mcp.json` (Claude Code project config)
-- L2082-2100 12.2 Codex configuration (a README snippet for humans)
-- L2101-2153 12.3 Neo4j Browser on the Relate store
-- L2154-2190 12.4 Optional: push to a Neo4j Sandbox or Aura (the owner runs it)
-- L2191-2218 12.5 Optional: an NVL snapshot for the README (the owner runs it; Python 3.11+)
-- L2219-2220 13. README
-- L2221-2293 13.1 Required structure
-- L2294-2307 13.2 `scripts/check_readme.py`
+- L1797-1798 9. CLI: `python -m kitwise <command>`
+- L1799-1823 9.1 Commands
+- L1824-1857 9.2 Text report format
+- L1858-1879 9.3 Example files
+- L1880-1919 10. HTTP API: `kitwise/server.py`
+- L1920-1921 11. Web UI: `web/index.html`, `web/app.js`, `web/styles.css`
+- L1922-1928 11.1 Principles
+- L1929-1940 11.2 Layout
+- L1941-1965 11.3 Input panel
+- L1966-1995 11.4 Results panel, top to bottom
+- L1996-2004 11.5 Evidence strip
+- L2005-2010 11.6 States
+- L2011-2019 11.7 Theme tokens
+- L2020-2037 11.8 Manual QA checklist (include it in your phase 6 report)
+- L2038-2084 11.9 Graph view: `web/graph.js` (no libraries)
+- L2085-2086 12. Agent and Neo4j tool access
+- L2087-2100 12.1 `.mcp.json` (Claude Code project config)
+- L2101-2119 12.2 Codex configuration (a README snippet for humans)
+- L2120-2172 12.3 Neo4j Browser on the Relate store
+- L2173-2209 12.4 Optional: push to a Neo4j Sandbox or Aura (the owner runs it)
+- L2210-2237 12.5 Optional: an NVL snapshot for the README (the owner runs it; Python 3.11+)
+- L2238-2239 13. README
+- L2240-2312 13.1 Required structure
+- L2313-2326 13.2 `scripts/check_readme.py`
 
 **Phases and golden tests**
-- L2308-2314 14. Phased build plan and verification gates
-- L2315-2329 Phase 0: Bootstrap
-- L2330-2355 Phase 1: Seed data, store and build
-- L2356-2371 Phase 2: Rules parser
-- L2372-2393 Phase 3: Evaluation engine
-- L2394-2414 Phase 4: CLI
-- L2415-2440 Phase 5: HTTP API
-- L2441-2457 Phase 6: Web UI
-- L2458-2475 Phase 7: Optional LLM extraction
-- L2476-2510 Phase 8: Agent and Neo4j tool access
-- L2511-2536 Phase 9: README, fresh-clone smoke test and submission
-- L2537-2538 15. Acceptance tests and golden expectations
-- L2539-2575 15.1 `tests/golden/parsed_listings.json`
-- L2576-2717 15.2 `tests/golden/kits.json`
-- L2718-2724 15.3 Evidence golden (kit-b, lens requirement)
-- L2725-2734 15.4 Pasted-text cases
-- L2735-2767 15.5 Graph golden (kit-b, `report["graph"]`)
-- L2768-2783 15.6 Saved Neo4j Browser queries (`tests/test_browser_queries.py`)
+- L2327-2333 14. Phased build plan and verification gates
+- L2334-2348 Phase 0: Bootstrap
+- L2349-2374 Phase 1: Seed data, store and build
+- L2375-2390 Phase 2: Rules parser
+- L2391-2412 Phase 3: Evaluation engine
+- L2413-2433 Phase 4: CLI
+- L2434-2459 Phase 5: HTTP API
+- L2460-2476 Phase 6: Web UI
+- L2477-2494 Phase 7: Optional LLM extraction
+- L2495-2529 Phase 8: Agent and Neo4j tool access
+- L2530-2555 Phase 9: README, fresh-clone smoke test and submission
+- L2556-2557 15. Acceptance tests and golden expectations
+- L2558-2594 15.1 `tests/golden/parsed_listings.json`
+- L2595-2736 15.2 `tests/golden/kits.json`
+- L2737-2743 15.3 Evidence golden (kit-b, lens requirement)
+- L2744-2753 15.4 Pasted-text cases
+- L2754-2786 15.5 Graph golden (kit-b, `report["graph"]`)
+- L2787-2802 15.6 Saved Neo4j Browser queries (`tests/test_browser_queries.py`)
 
 **Demo, submission, handoff**
-- L2784-2797 16. Demo video script (about 1:55; the owner records it)
-- L2798-2811 17. Devpost submission checklist
-- L2812-2830 18. Risks and mitigations
-- L2831-2882 19. Codex handoff prompt
+- L2803-2816 16. Demo video script (about 1:55; the owner records it)
+- L2817-2830 17. Devpost submission checklist
+- L2831-2849 18. Risks and mitigations
+- L2850-2901 19. Codex handoff prompt
 <!-- /shard-pro:contents -->
 
 **This is the build plan for OpenAI Codex. Read `AGENTS.md` first; it holds the rules.**
@@ -223,6 +223,7 @@ Chatbots answer these questions with confident guesses. KITWISE answers from typ
 ├── CODEX_SPEC.md                  this plan (exists)
 ├── README.md                      §13 (exact headings)
 ├── LICENSE                        Apache-2.0
+├── start.py  start.command  start.bat   one-command launcher: .venv + install + serve + open browser
 ├── requirements.txt               exactly: relate-db==1.2.0
 ├── requirements-docs.txt          optional snapshot only (§12.5): relate-db==1.2.0, neo4j-viz>=1.13.0 (Python 3.11+)
 ├── .gitignore                     __pycache__/, *.pyc, .venv/, .venv-docs/, data/.building-*.rl, *.auth-token, neo4j.env, .DS_Store
@@ -246,6 +247,7 @@ Chatbots answer these questions with confident guesses. KITWISE answers from typ
 │   ├── queries.py                 every Cypher statement as a module constant (§6.2, §8.3)
 │   ├── store.py                   Store wrapper: run, envelope, stats, fingerprint (§6.4)
 │   ├── parser_rules.py            normalize, rules parser, item resolver, split_listings (§7)
+│   ├── negation.py                "not included" lists and feature words for the rules parser (§7.2)
 │   ├── parser_llm.py              optional LLM extraction (§7.4)
 │   ├── engine.py                  evaluate() → report (§8)
 │   ├── cli.py                     python -m kitwise … (§9)
@@ -265,6 +267,7 @@ Chatbots answer these questions with confident guesses. KITWISE answers from typ
 │   ├── fixtures/dummy.env            §14 Phase 8: fake credentials for the dry-run push gate
 │   ├── test_store.py   test_parser.py   test_engine.py   test_cli.py
 │   ├── test_server.py  test_llm.py      test_web_assets.py
+│   ├── test_negation.py  test_start.py
 │   └── test_browser_queries.py       §15.6
 └── web/
     ├── index.html   app.js   graph.js   styles.css   (§11; no external URLs)
@@ -1006,6 +1009,7 @@ The parser only extracts mentions and maps them to catalog products through the 
 
 ```python
 CLAUSE_SPLIT_RE = re.compile(r"[\n,;!?()]|(?<!\d)\.(?!\d)|\s-\s")
+PARAGRAPH_SPLIT_RE = re.compile(r"\n[ \t]*\n")
 PRICE_RE = re.compile(
     r"\$\s?(?P<k>\d+(?:\.\d+)?)\s?k\b"
     r"|\$\s?(?P<d>\d{1,3}(?:,\d{3})+|\d+)(?:\.(?P<dc>\d{1,2}))?"
@@ -1024,9 +1028,9 @@ GENERIC_KEYWORD_RES = (
     ("memory_card", re.compile(r"(?<![a-z0-9])(?:memory cards?|\d+\s?gb cards?)(?![a-z0-9])")),
     ("adapter", re.compile(r"(?<![a-z0-9])adapters?(?![a-z0-9])")),
 )
-NEGATION_TOKENS = frozenset({"no", "without", "w/o", "missing", "minus"})
 EXCLUDES_LENS_RE = re.compile(
     r"(?<![a-z0-9])(?:body only|no lens|no lenses|without lens|without a lens)(?![a-z0-9])"
+    r"(?! (?:adapters?|caps?|hoods?|cloth|pen|bag|case|filters?|mount))"
 )
 BODY_WORD_RE = re.compile(r"(?<![a-z0-9])(?:body|camera)(?![a-z0-9])")
 LENS_WORD_RE = re.compile(r"(?<![a-z0-9])lens(?![a-z0-9])")
@@ -1049,6 +1053,8 @@ SUGGEST_LIMIT = 3
 
 Phrase matching everywhere uses `(?<![a-z0-9])` + `re.escape(phrase)` + `(?![a-z0-9])`.
 
+The negation constants (`FEATURE_WORDS`, `LIST_WORDS`, `CUE_WORDS` and the cue regexes) live in `kitwise/negation.py`; its module docstring and §7.2 describe them.
+
 **`suggestion_tokens(text)`** turns text into tokens for "Did you mean …?":
 1. Split `normalize(text)` on spaces.
 2. Strip a trailing `mm` from any token longer than 2 characters, so `16-50mm` becomes `16-50`.
@@ -1060,6 +1066,7 @@ Phrase matching everywhere uses `(?<![a-z0-9])` + `re.escape(phrase)` + `(?![a-z
 - `aliases`: the rows of `ALIAS_VOCABULARY` (§8.3), kept in the order returned: alias length descending, then alias ascending. Each row has `alias`, `product_ids` (sorted), `kinds`, `generic`, and `mount_keywords` (one list per product id).
 - `brand_keywords`: from `BRAND_KEYWORDS`.
 - For each alias row, `tokens = set(suggestion_tokens(alias))`, precomputed once.
+- `list_words`: `LIST_WORDS` plus every word of every alias and brand keyword, minus `CUE_WORDS`. These are the words that may sit between a cue and its item ("no original Sony NP-FZ100 battery or charger").
 
 **`Vocabulary.suggest(text, kind_hint) -> list[str]`** produces the "Did you mean …?" candidates. It is the parser's job, not a compatibility decision:
 1. `mention = set(suggestion_tokens(text))`.
@@ -1074,16 +1081,28 @@ Phrase matching everywhere uses `(?<![a-z0-9])` + `re.escape(phrase)` + `(?![a-z
    - Group `k`, as in `$1.1k`, is `float(k) * 1000`, rounded to 2 decimals.
    - Otherwise use the `d`/`dc` or `u`/`uc` groups, with commas removed.
 2. **Title:** the first non-empty line, stripped, cut to 80 characters.
-3. **Clauses:** split the raw text with `CLAUSE_SPLIT_RE`, `normalize` each part, and drop empty parts. For each clause, in order:
+3. **Clauses:** split the raw text with `CLAUSE_SPLIT_RE`, `normalize` each part, and drop empty parts. Each clause also gets a context:
+   - **Sentence:** clauses joined only by commas form one sentence. A clause's context holds the tokens of the clauses before and after it in its sentence, with `,` tokens between them.
+   - **Header list:** within a paragraph (paragraphs are split by `PARAGRAPH_SPLIT_RE`), a clause that is only a negative cue, such as "Not included:" or "Does not come with", opens a list. Every later clause of the paragraph is inside it, until a clause that starts with a positive cue such as "Included" or "Comes with".
+
+   An item, either an accepted alias match or a generic keyword, is **negated** when, in this order:
+   1. Its own clause says so: after skipping list words, the text right after it is a negative cue that ends the clause ("charger and battery not included", "charger is not included"), or the text right before it ends with a negative cue ("no charger", "w/o battery", "does not come with a charger"). Then it is negated.
+   2. Otherwise, a positive cue right after it ("battery included") or right before it ("with battery", "+ 2 batts") means it is not negated.
+   3. Otherwise, it is negated if its clause is inside a header list, if the sentence before it ends with a list cue (every negative cue except `no`) after skipping list words ("NOT included: charger, battery", "without battery, charger or card"), or if the sentence after it starts with a negative cue that ends a clause ("battery, charger not included").
+
+   An item word of an accessory kind is a **feature**, not an item, when the next word is in `FEATURE_WORDS` ("battery charges over USB", "battery grip", "dual SD card slots"). A feature is skipped: no offer, no hit, but its span stays taken.
+
+   For each clause, in order:
    - **Alias matching, two passes over the vocabulary.**
      - Pass 1 uses only non-generic aliases. Pass 2 uses only generic aliases, and skips any alias whose kind already has an unambiguous non-generic match in this clause.
      - Within a pass, aliases are taken longest-first. Every occurrence is accepted unless it overlaps an already accepted span.
      - Process the accepted matches in position order:
+       - **Feature or negated:** skip a feature. A negated match adds its kind to `excluded` and makes no offer and no unresolved mention.
        - **Generation suffix:** if `GENERATION_SUFFIX_RE` matches the text right after the span, the match becomes unresolved: `text` is the alias plus the suffix, stripped; `kind_hint` is the alias kind; `reason` is `unknown_variant`. Example: "canon eos r6 mark ii".
        - **More than one product:** keep the candidates whose mount `keywords` appear as phrases in the clause. If exactly one remains, resolve to it. Otherwise the match becomes unresolved with `reason` `ambiguous`, `text` = the alias, and `candidates` = the sorted product ids.
        - **Otherwise:** add an offer `{product_id, kind}`.
    - **Generic keywords** (`GENERIC_KEYWORD_RES`, in that order). Skip any occurrence that overlaps a span, or whose kind already has an unambiguous match in this clause. For the rest:
-     - It is `negated` if any of the up to 3 tokens before it in the clause is in `NEGATION_TOKENS`, or the next tokens are `not included`, or the next token is `missing`.
+     - Skip it if it is a feature. Otherwise it is `negated` by the rules above.
      - Record `{kind, negated, text}`, where `text` is one token before the keyword plus the keyword.
      - Add its span.
    - **Lens exclusion:** if `EXCLUDES_LENS_RE` matches the clause, add `lens` to `excluded`.

@@ -1,11 +1,20 @@
 from __future__ import annotations
 
 import re
-from typing import Any
+from typing import Any, Callable
 
+from kitwise.negation import (
+    HEADER_NEGATIVE_RE,
+    HEADER_POSITIVE_RE,
+    ClauseContext,
+    describes_feature,
+    list_words,
+    negated,
+)
 from kitwise.queries import ALIAS_VOCABULARY, BRAND_KEYWORDS
 
 CLAUSE_SPLIT_RE = re.compile(r"[\n,;!?()]|(?<!\d)\.(?!\d)|\s-\s")
+PARAGRAPH_SPLIT_RE = re.compile(r"\n[ \t]*\n")
 PRICE_RE = re.compile(
     r"\$\s?(?P<k>\d+(?:\.\d+)?)\s?k\b"
     r"|\$\s?(?P<d>\d{1,3}(?:,\d{3})+|\d+)(?:\.(?P<dc>\d{1,2}))?"
@@ -24,9 +33,9 @@ GENERIC_KEYWORD_RES = (
     ("memory_card", re.compile(r"(?<![a-z0-9])(?:memory cards?|\d+\s?gb cards?)(?![a-z0-9])")),
     ("adapter", re.compile(r"(?<![a-z0-9])adapters?(?![a-z0-9])")),
 )
-NEGATION_TOKENS = frozenset({"no", "without", "w/o", "missing", "minus"})
 EXCLUDES_LENS_RE = re.compile(
     r"(?<![a-z0-9])(?:body only|no lens|no lenses|without lens|without a lens)(?![a-z0-9])"
+    r"(?! (?:adapters?|caps?|hoods?|cloth|pen|bag|case|filters?|mount))"
 )
 BODY_WORD_RE = re.compile(r"(?<![a-z0-9])(?:body|camera)(?![a-z0-9])")
 LENS_WORD_RE = re.compile(r"(?<![a-z0-9])lens(?![a-z0-9])")
@@ -121,6 +130,9 @@ class Vocabulary:
     def __init__(self, aliases: list[AliasEntry], brand_keywords: list[tuple[str, str, re.Pattern[str]]]) -> None:
         self.aliases = aliases
         self.brand_keywords = brand_keywords
+        self.list_words = list_words(
+            [row.alias for row in aliases] + [keyword for keyword, _brand_id, _pattern in brand_keywords]
+        )
 
     @classmethod
     def from_store(cls, store: Any) -> Vocabulary:
@@ -184,6 +196,40 @@ def _clauses(raw_text: str) -> list[str]:
     return clauses
 
 
+_CLAUSE_PARTS_RE = re.compile("(" + CLAUSE_SPLIT_RE.pattern + ")")
+
+
+def _sentences(paragraph: str) -> list[list[str]]:
+    """Group a paragraph's clauses into sentences: clauses joined by commas stay together."""
+    sentences: list[list[str]] = [[]]
+    for index, part in enumerate(_CLAUSE_PARTS_RE.split(paragraph)):
+        if index % 2:
+            if part != "," and sentences[-1]:
+                sentences.append([])
+            continue
+        clause = normalize(part)
+        if clause:
+            sentences[-1].append(clause)
+    return [sentence for sentence in sentences if sentence]
+
+
+def _clause_contexts(raw_text: str) -> list[tuple[str, ClauseContext]]:
+    """Return the clauses of ``_clauses`` in order, each with its ``ClauseContext``."""
+    found: list[tuple[str, ClauseContext]] = []
+    for paragraph in PARAGRAPH_SPLIT_RE.split(raw_text):
+        header = False
+        for sentence in _sentences(paragraph):
+            for index, clause in enumerate(sentence):
+                if HEADER_NEGATIVE_RE.match(clause):
+                    header = True
+                elif HEADER_POSITIVE_RE.match(clause):
+                    header = False
+                before = [token for part in sentence[:index] for token in part.split(" ") + [","]]
+                after = [token for part in sentence[index + 1:] for token in [","] + part.split(" ")]
+                found.append((clause, ClauseContext(before, after, header)))
+    return found
+
+
 def _title(raw_text: str) -> str:
     for line in raw_text.splitlines():
         stripped = line.strip()
@@ -228,15 +274,21 @@ def _context(
     return " ".join(parts)
 
 
-def _negated(tokens: list[tuple[str, int, int]], span: tuple[int, int]) -> bool:
-    start, end = span
-    previous = [token for token, _token_start, token_end in tokens if token_end <= start][-3:]
-    if any(token in NEGATION_TOKENS for token in previous):
-        return True
-    following = [token for token, token_start, _token_end in tokens if token_start >= end]
-    if following and following[0] == "missing":
-        return True
-    return len(following) >= 2 and following[0] == "not" and following[1] == "included"
+NegationCheck = Callable[[tuple[int, int]], bool]
+
+
+def _negation_check(
+    tokens: list[tuple[str, int, int]],
+    context: ClauseContext,
+    fillers: frozenset[str],
+) -> NegationCheck:
+    def check(span: tuple[int, int]) -> bool:
+        start, end = span
+        before = [token for token, _token_start, token_end in tokens if token_end <= start]
+        after = [token for token, token_start, _token_end in tokens if token_start >= end]
+        return negated(before, after, context, fillers)
+
+    return check
 
 
 def _collect(
@@ -276,9 +328,18 @@ def _apply_matches(
     unresolved: list[dict],
     nongeneric_kinds: set[str],
     unambiguous_kinds: set[str],
+    excluded: list[str] | None = None,
+    is_negated: NegationCheck | None = None,
 ) -> None:
     for start, end, row in matches:
         kind = row.kind
+        if is_negated is not None:
+            if kind in ACCESSORY_KINDS and describes_feature(clause, end):
+                continue
+            if is_negated((start, end)):
+                if kind is not None and excluded is not None:
+                    _add_unique(excluded, kind)
+                continue
         suffix = GENERATION_SUFFIX_RE.match(clause[end:])
         if suffix:
             unresolved.append({
@@ -315,6 +376,7 @@ def _generic_keywords(
     unambiguous_kinds: set[str],
     hits: list[dict],
     tokens: list[tuple[str, int, int]],
+    is_negated: NegationCheck,
 ) -> None:
     for kind, pattern in GENERIC_KEYWORD_RES:
         if kind in unambiguous_kinds:
@@ -323,12 +385,14 @@ def _generic_keywords(
             span = (match.start(), match.end())
             if _overlaps(span, spans):
                 continue
+            spans.append(span)
+            if kind in ACCESSORY_KINDS and describes_feature(clause, span[1]):
+                continue
             hits.append({
                 "kind": kind,
-                "negated": _negated(tokens, span),
+                "negated": is_negated(span),
                 "text": _context(tokens, span, match.group(0), before=1, after=0),
             })
-            spans.append(span)
 
 
 def _unknown_lenses(
@@ -468,15 +532,17 @@ def parse_listing(listing_id: str, raw_text: str, vocab: Vocabulary) -> dict:
     unresolved: list[dict] = []
     generic_hits: list[dict] = []
     excluded: list[str] = []
-    for clause in _clauses(raw_text):
+    for clause, context in _clause_contexts(raw_text):
         spans: list[tuple[int, int]] = []
         nongeneric_kinds: set[str] = set()
         unambiguous_kinds: set[str] = set()
         tokens = _token_spans(clause)
+        is_negated = _negation_check(tokens, context, vocab.list_words)
         specific = [row for row in vocab.aliases if not row.generic]
         specific_matches = _collect(specific, clause, spans)
         _apply_matches(
-            specific_matches, clause, offers, unresolved, nongeneric_kinds, unambiguous_kinds
+            specific_matches, clause, offers, unresolved, nongeneric_kinds, unambiguous_kinds,
+            excluded, is_negated,
         )
         generic_rows = [
             row
@@ -485,9 +551,10 @@ def parse_listing(listing_id: str, raw_text: str, vocab: Vocabulary) -> dict:
         ]
         generic_matches = _collect(generic_rows, clause, spans)
         _apply_matches(
-            generic_matches, clause, offers, unresolved, nongeneric_kinds, unambiguous_kinds
+            generic_matches, clause, offers, unresolved, nongeneric_kinds, unambiguous_kinds,
+            excluded, is_negated,
         )
-        _generic_keywords(clause, spans, unambiguous_kinds, generic_hits, tokens)
+        _generic_keywords(clause, spans, unambiguous_kinds, generic_hits, tokens, is_negated)
         if EXCLUDES_LENS_RE.search(clause):
             _add_unique(excluded, "lens")
         had_lens = _unknown_lenses(clause, spans, unresolved, tokens)
