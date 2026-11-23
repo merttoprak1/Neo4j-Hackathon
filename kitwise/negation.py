@@ -7,6 +7,11 @@ Before the rules parser counts an item word such as "battery" or "SD card", it a
 - ``negated``: does the listing say the item is not included, as in "no charger",
   "NOT included: charger, battery" or "charger and battery not included"?
 
+If none of those rules decides, an accessory still is not counted when a doubt word sits next
+to it ("I lost the charger", "everything except the charger", "charger not (use USB)"). This
+rule does not try to read the sentence. It only refuses to claim an accessory is included when
+the words around it cast doubt, so an unusual phrasing ends as MISSING, never as a false "ok".
+
 Commas join a list into one sentence, so a cue such as "not included:" reaches every item of
 the list. A line that is only a cue ("Not included:") opens a list that runs until a blank line
 or a line that starts with "Included".
@@ -42,6 +47,26 @@ CUE_WORDS = frozenset({
     "doesn", "does", "don", "do", "didn", "did", "isn", "aren", "is", "are", "t", "have", "has",
     "sold", "separately", "provided", "supplied",
 })
+
+# The doubt rule: words that cast doubt on an accessory next to them, words that stop the
+# search, and nouns that a doubt word may belong to instead ("3 batts no charger",
+# "battery, no issues").
+DOUBT_WORDS = frozenset({
+    "not", "no", "t", "except", "excluding", "without", "w/o", "minus", "lost", "missing", "broken",
+    "dead", "damaged", "faulty", "defective", "need", "needs", "needed", "separately", "never", "nor",
+    "neither", "lacks", "lacking",
+})
+DOUBT_BARRIERS = frozenset({
+    "but", "however", "although", "though", "while", "yet", "with", "w/", "includes", "including",
+    "included", "plus", "+", "comes", "also",
+})
+OTHER_NOUNS = frozenset({
+    "battery", "batteries", "batt", "batts", "charger", "chargers", "chrgr", "chgr", "card", "cards",
+    "sd", "lens", "lenses", "adapter", "strap", "box", "cap", "caps", "manual", "cable", "bag", "case",
+    "hood", "issues", "issue", "problems", "problem", "scratches", "scratch", "dents", "marks",
+    "fungus", "haze", "damage", "wear", "signs", "errors", "dust",
+})
+DOUBT_WINDOW = 4
 
 _NOT = r"(?:not|does not|do not|did not|doesn t|don t|didn t)"
 _HAVE = r"(?:include|includes|included|including|incl|inc|come with|comes with|have|has)"
@@ -110,7 +135,31 @@ def _skip_back(tokens: list[str], fillers: frozenset[str]) -> str:
     return " ".join(tokens[:end])
 
 
-def negated(before: list[str], after: list[str], context: ClauseContext, fillers: frozenset[str]) -> bool:
+def doubtful(before: list[str], after: list[str]) -> bool:
+    """Return True when a doubt word sits within ``DOUBT_WINDOW`` tokens of the item."""
+    for token in reversed(before[-DOUBT_WINDOW:]):
+        if token in DOUBT_BARRIERS:
+            break
+        if token in DOUBT_WORDS:
+            return True
+    for index, token in enumerate(after[:DOUBT_WINDOW]):
+        if token in DOUBT_BARRIERS:
+            break
+        if token in DOUBT_WORDS:
+            following = [word for word in after[index + 1:] if word not in ("the", "a", "an", "any")]
+            if following and following[0] in OTHER_NOUNS:
+                continue
+            return True
+    return False
+
+
+def negated(
+    before: list[str],
+    after: list[str],
+    context: ClauseContext,
+    fillers: frozenset[str],
+    cautious: bool = False,
+) -> bool:
     """Return True when the listing says the item between ``before`` and ``after`` is not included.
 
     ``before`` and ``after`` are the clause tokens around the item. The item's own clause
@@ -118,6 +167,7 @@ def negated(before: list[str], after: list[str], context: ClauseContext, fillers
     ("no charger"), then a positive one ("battery included", "with battery"). Only then do
     the list rules apply: an open "Not included:" list, a list cue before the comma list
     ("without battery, charger"), and a negative cue after it ("battery, charger not included").
+    Last, with ``cautious`` (accessories), a doubt word next to the item means not included.
     """
     rest = _skip(after, fillers)
     head = _skip_back(before, fillers)
@@ -129,4 +179,6 @@ def negated(before: list[str], after: list[str], context: ClauseContext, fillers
         return True
     if context.before and LIST_CUE_RE.search(_skip_back(context.before + before, fillers)):
         return True
-    return bool(context.after) and bool(POSTFIX_CUE_RE.match(_skip(after + context.after, fillers)))
+    if context.after and POSTFIX_CUE_RE.match(_skip(after + context.after, fillers)):
+        return True
+    return cautious and doubtful(before, after)

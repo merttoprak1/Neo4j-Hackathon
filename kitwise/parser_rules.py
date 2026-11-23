@@ -12,8 +12,9 @@ from kitwise.negation import (
     negated,
 )
 from kitwise.queries import ALIAS_VOCABULARY, BRAND_KEYWORDS
+from kitwise.spelling import alias_pattern, ends_in_generation, number_after
 
-CLAUSE_SPLIT_RE = re.compile(r"[\n,;!?()]|(?<!\d)\.(?!\d)|\s-\s")
+CLAUSE_SPLIT_RE = re.compile(r"[\n;!?()]|(?<!\d),|,(?!\d{3}(?!\d))|(?<!\d)\.(?!\d)|\s-\s")
 PARAGRAPH_SPLIT_RE = re.compile(r"\n[ \t]*\n")
 PRICE_RE = re.compile(
     r"\$\s?(?P<k>\d+(?:\.\d+)?)\s?k\b"
@@ -28,8 +29,8 @@ LENS_LIKE_RE = re.compile(
     r"(?<![a-z0-9.])\d{1,3}(?:-\d{1,3})?mm(?![a-z0-9])|(?<![a-z0-9.])\d{2,3}-\d{2,3}(?![a-z0-9])"
 )
 GENERIC_KEYWORD_RES = (
-    ("battery", re.compile(r"(?<![a-z0-9])(?:batter(?:y|ies)|batts?)(?![a-z0-9])")),
-    ("charger", re.compile(r"(?<![a-z0-9])(?:chargers?|chrgr|chgr)(?![a-z0-9])")),
+    ("battery", re.compile(r"(?<![a-z0-9])(?:bat{1,2}[ae]?r{1,2}(?:y|ies|ys)|batts?)(?![a-z0-9])")),
+    ("charger", re.compile(r"(?<![a-z0-9])(?:cha?r?ge?rs?)(?![a-z0-9])")),
     ("memory_card", re.compile(r"(?<![a-z0-9])(?:memory cards?|\d+\s?gb cards?)(?![a-z0-9])")),
     ("adapter", re.compile(r"(?<![a-z0-9])adapters?(?![a-z0-9])")),
 )
@@ -153,7 +154,7 @@ class Vocabulary:
                     kinds=[str(kind) for kind in row["kinds"]],
                     generic=bool(row["generic"]),
                     tokens=set(suggestion_tokens(alias)),
-                    pattern=_phrase_pattern(alias),
+                    pattern=alias_pattern(alias),
                     mount_patterns=[
                         [_phrase_pattern(word) for word in words if word]
                         for words in mount_keywords
@@ -274,7 +275,7 @@ def _context(
     return " ".join(parts)
 
 
-NegationCheck = Callable[[tuple[int, int]], bool]
+NegationCheck = Callable[[tuple[int, int], bool], bool]
 
 
 def _negation_check(
@@ -282,11 +283,11 @@ def _negation_check(
     context: ClauseContext,
     fillers: frozenset[str],
 ) -> NegationCheck:
-    def check(span: tuple[int, int]) -> bool:
+    def check(span: tuple[int, int], cautious: bool) -> bool:
         start, end = span
         before = [token for token, _token_start, token_end in tokens if token_end <= start]
         after = [token for token, token_start, _token_end in tokens if token_start >= end]
-        return negated(before, after, context, fillers)
+        return negated(before, after, context, fillers, cautious)
 
     return check
 
@@ -336,14 +337,18 @@ def _apply_matches(
         if is_negated is not None:
             if kind in ACCESSORY_KINDS and describes_feature(clause, end):
                 continue
-            if is_negated((start, end)):
+            if is_negated((start, end), kind in ACCESSORY_KINDS):
                 if kind is not None and excluded is not None:
                     _add_unique(excluded, kind)
                 continue
         suffix = GENERATION_SUFFIX_RE.match(clause[end:])
-        if suffix:
+        tail = suffix.group(0) if suffix else None
+        # Rules parser only: LLM item text can end in a price ("Canon EOS R6 $5").
+        if tail is None and is_negated is not None and kind == "body" and not ends_in_generation(row.alias):
+            tail = number_after(clause, end)
+        if tail is not None:
             unresolved.append({
-                "text": (row.alias + suffix.group(0)).strip(),
+                "text": (row.alias + tail).strip(),
                 "kind_hint": kind,
                 "reason": "unknown_variant",
                 "candidates": [],
@@ -390,7 +395,7 @@ def _generic_keywords(
                 continue
             hits.append({
                 "kind": kind,
-                "negated": is_negated(span),
+                "negated": is_negated(span, kind in ACCESSORY_KINDS),
                 "text": _context(tokens, span, match.group(0), before=1, after=0),
             })
 
@@ -415,6 +420,19 @@ def _unknown_lenses(
         })
         spans.append(span)
     return found
+
+
+MODEL_CODE_RE = re.compile(
+    r"^(?=[a-z0-9\-]*[a-z])(?=[a-z0-9\-]*\d)(?!f\d)(?!x\d+$)(?!\d+(?:gb|tb|mb|mm|k|x|st|nd|rd|th|pcs)$)[a-z0-9\-]+$"
+)
+
+
+def _loose_model_code(tokens: list[tuple[str, int, int]], spans: list[tuple[int, int]]) -> bool:
+    """Return True when a token that looks like a model code ("a7r3") is outside every span."""
+    return any(
+        MODEL_CODE_RE.match(token) and not _overlaps((start, end), spans)
+        for token, start, end in tokens
+    )
 
 
 def _brand_rule(clause: str, vocab: Vocabulary, unresolved: list[dict]) -> None:
@@ -558,7 +576,9 @@ def parse_listing(listing_id: str, raw_text: str, vocab: Vocabulary) -> dict:
         if EXCLUDES_LENS_RE.search(clause):
             _add_unique(excluded, "lens")
         had_lens = _unknown_lenses(clause, spans, unresolved, tokens)
-        if not specific_matches and not generic_matches and not had_lens:
+        matched = specific_matches + generic_matches
+        names_model = any(row.kind in ("body", "lens", None) for _start, _end, row in matched)
+        if not had_lens and not names_model and (not matched or _loose_model_code(tokens, spans)):
             _brand_rule(clause, vocab, unresolved)
     return _finalize(
         listing_id,

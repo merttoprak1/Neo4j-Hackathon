@@ -57,6 +57,14 @@ CASES = {
     "Sony a7 III body, 2 batteries fully charged": ([], [["sony-a7-iii", ["battery"]]]),
     "Canon EOS R6, no issues. LP-E6NH battery and LC-E6 charger.": (
         [], [["canon-eos-r6", []], ["canon-lp-e6", []], ["canon-lc-e6", []]]),
+    # A doubt word next to an accessory means it is not counted, without reading the sentence.
+    "Sony a7 III. It does have a battery but I lost the charger": (["charger"], [["sony-a7-iii", ["battery"]]]),
+    "Canon EOS R6 body, batt included, charger not (use usb-c)": (["charger"], [["canon-eos-r6", ["battery"]]]),
+    "Fujifilm X-T3 body, comes with everything except the charger": (["charger"], [["fujifilm-x-t3", []]]),
+    "Nikon Z6 body, needs a new battery": (["battery"], [["nikon-z6", []]]),
+    # ... but a doubt word that belongs to the next noun does not.
+    "Fujifilm X-T3 body, 3 batts no chrgr": (["charger"], [["fujifilm-x-t3", ["battery"]]]),
+    "Sony a7 III body, battery no issues": ([], [["sony-a7-iii", ["battery"]]]),
     # "No lens cap" or "no lens adapter" does not mean "no lens".
     "Canon EOS R6 with RF 24-105mm f/4L lens. No lens adapter, no lens cap.": (
         ["adapter"], [["canon-eos-r6", []], ["canon-rf-24-105-l", []]]),
