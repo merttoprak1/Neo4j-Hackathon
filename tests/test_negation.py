@@ -30,6 +30,8 @@ CASES = {
     "Sony a7 III body. Charger is not included.": (["charger"], [["sony-a7-iii", []]]),
     "Sony a7 III body. Charger not included in the box.": (["charger"], [["sony-a7-iii", []]]),
     "No charger or battery included": (["battery", "charger"], []),
+    # ... but a cue that ends a list of accessories never removes the camera.
+    "A6700, battery is not included, charger is": (["battery"], [["sony-a6700", ["charger"]]]),
     # "no" applies to its own item; a later "included" wins for the next one.
     "Sony a7 III body, no charger, battery included": (["charger"], [["sony-a7-iii", ["battery"]]]),
     "Sony a7 III body. No battery or charger, 64GB card": (
@@ -57,17 +59,22 @@ CASES = {
     "Sony a7 III body, 2 batteries fully charged": ([], [["sony-a7-iii", ["battery"]]]),
     "Canon EOS R6, no issues. LP-E6NH battery and LC-E6 charger.": (
         [], [["canon-eos-r6", []], ["canon-lp-e6", []], ["canon-lc-e6", []]]),
-    # A doubt word next to an accessory means it is not counted, without reading the sentence.
-    "Sony a7 III. It does have a battery but I lost the charger": (["charger"], [["sony-a7-iii", ["battery"]]]),
-    "Canon EOS R6 body, batt included, charger not (use usb-c)": (["charger"], [["canon-eos-r6", ["battery"]]]),
-    "Fujifilm X-T3 body, comes with everything except the charger": (["charger"], [["fujifilm-x-t3", []]]),
-    "Nikon Z6 body, needs a new battery": (["battery"], [["nikon-z6", []]]),
-    # ... but a doubt word that belongs to the next noun does not.
+    # A doubt word that belongs to the next noun does not cast doubt on the item.
     "Fujifilm X-T3 body, 3 batts no chrgr": (["charger"], [["fujifilm-x-t3", ["battery"]]]),
     "Sony a7 III body, battery no issues": ([], [["sony-a7-iii", ["battery"]]]),
     # "No lens cap" or "no lens adapter" does not mean "no lens".
     "Canon EOS R6 with RF 24-105mm f/4L lens. No lens adapter, no lens cap.": (
         ["adapter"], [["canon-eos-r6", []], ["canon-rf-24-105-l", []]]),
+}
+
+
+# A doubt word next to an accessory makes it unclear, without reading the sentence:
+# raw text → (offers as [product_id, includes], unclear kind)
+UNCLEAR = {
+    "Sony a7 III. It does have a battery but I lost the charger": ([["sony-a7-iii", ["battery"]]], "charger"),
+    "Canon EOS R6 body, batt included, charger not (use usb-c)": ([["canon-eos-r6", ["battery"]]], "charger"),
+    "Fujifilm X-T3 body, comes with everything except the charger": ([["fujifilm-x-t3", []]], "charger"),
+    "Nikon Z6 body, needs a new battery": ([["nikon-z6", []]], "battery"),
 }
 
 
@@ -89,6 +96,40 @@ class NegationTests(unittest.TestCase):
                 self.assertEqual(
                     [[offer["product_id"], offer["includes"]] for offer in parsed["offers"]], offers
                 )
+
+    def test_doubt_words_make_an_accessory_unclear(self) -> None:
+        for raw_text, (offers, kind) in UNCLEAR.items():
+            with self.subTest(raw_text=raw_text):
+                parsed = parse_listing("T1", raw_text, self.vocab)
+                self.assertEqual(parsed["excluded"], [])
+                self.assertEqual(
+                    [[offer["product_id"], offer["includes"]] for offer in parsed["offers"]], offers
+                )
+                self.assertEqual(
+                    [(item["kind_hint"], item["reason"]) for item in parsed["unresolved"]], [(kind, "unclear")]
+                )
+
+    def test_unclear_accessory_asks_the_seller(self) -> None:
+        # The graph decides what an unclear charger means: the a7 III charges over USB (WARN),
+        # the EOS R100 cannot (UNKNOWN). Both reports ask the seller.
+        for body, charging in (("Sony a7 III", "WARN"), ("Canon EOS R100", "UNKNOWN")):
+            with self.subTest(body=body):
+                text = body + " body. It does have a battery but I lost the charger"
+                parsed = [parse_listing(block["id"], block["raw_text"], self.vocab) for block in split_listings(text)]
+                report = evaluate(self.store, kit_from_parsed(parsed))
+                status = {row["requirement"]: row["status"] for row in report["bodies"][0]["requirements"]}
+                self.assertEqual(status["charging"], charging)
+                self.assertEqual(status["battery"], "OK")
+                self.assertIn("Ask the seller whether the charger is included", report["unknowns"][0]["ask_seller"])
+
+    def test_unread_model_code_is_unknown_not_no_body(self) -> None:
+        for raw_text, text in (("R8 body. Batt has seen better days but works.", "r8"),
+                               ("Panasonic G9 ii w/ battery and charger", "panasonic g9 ii")):
+            with self.subTest(raw_text=raw_text):
+                parsed = [parse_listing("P1", raw_text, self.vocab)]
+                report = evaluate(self.store, kit_from_parsed(parsed))
+                self.assertEqual(report["verdict"], "UNKNOWN")
+                self.assertIn((text, "body"), [(item["text"], item["kind_hint"]) for item in parsed[0]["unresolved"]])
 
     def test_not_included_list_is_missing_in_the_report(self) -> None:
         text = "Sony a7 III body. NOT included: charger, battery. 64GB SD card included. $900"

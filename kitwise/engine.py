@@ -139,7 +139,7 @@ def _battery_detail(row: dict) -> str:
     if reason == "included_with_body":
         return f"The {body} listing includes a battery ({standard})."
     if reason == "unresolved_mention":
-        return f"A battery is mentioned, but its model is unclear. {body} needs {standard}."
+        return f"A battery is mentioned, but KITWISE cannot tell which one or whether it is included. {body} needs {standard}."
     return f"{body} needs a {standard} battery."
 
 
@@ -155,7 +155,7 @@ def _charging_detail(row: dict) -> str:
     if reason == "usb_in_camera_only":
         return f"No charger, but {body} can charge its battery in camera over USB."
     if reason == "unresolved_mention":
-        return "A charger is mentioned, but its model is unclear."
+        return "A charger is mentioned, but KITWISE cannot tell which one or whether it is included."
     if reason == "usb_charging_unknown":
         return f"No charger, and KITWISE has no USB-charging record for {body}."
     return f"{body} cannot charge over USB and no charger is included."
@@ -181,7 +181,7 @@ def _memory_detail(row: dict) -> str:
     if reason == "included_with_body":
         return f"The {body} listing includes a memory card."
     if reason == "unresolved_mention":
-        return "A memory card is mentioned, but its type is unclear."
+        return "A memory card is mentioned, but KITWISE cannot tell which one or whether it is included."
     formats = " or ".join(row.get("accepted_formats") or [])
     sentence = f"{body} needs a memory card: {formats}."
     if req is not None:
@@ -256,6 +256,9 @@ def _ask_seller(item: dict, candidate_names: list[str]) -> str:
         return "Ask the seller which version it is: " + " or ".join(candidate_names) + "."
     if reason == "unknown_variant":
         return f"'{item.get('text')}' is a model KITWISE does not know yet, so it cannot check it."
+    if reason == "unclear":
+        label = _KIND_LABELS.get(item.get("kind_hint"), item.get("kind_hint") or "item")
+        return f"Ask the seller whether the {label} is included. The listing says: '{item.get('text')}'."
     if reason == "generic_without_body":
         label = _KIND_LABELS.get(item.get("kind_hint"), item.get("kind_hint") or "item")
         return f"Ask the seller which camera the {label} is for."

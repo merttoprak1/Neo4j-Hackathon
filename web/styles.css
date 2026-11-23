@@ -1324,3 +1324,27 @@ a.btn { text-decoration: none; }
   .error-state .btn { grid-column: 1 / -1; }
   .graph-card.is-expanded { inset: 6px; }
 }
+
+/* ------------------------------------------------------------ guide */
+.guide-steps { margin-top: 18px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.guide-list { gap: 12px; margin-top: 16px; max-width: 800px; font-size: 15px; line-height: 1.6; }
+.guide-list li::before { top: 6px; }
+.limit-list { display: grid; gap: 10px; margin: 16px 0 0; padding: 0; max-width: 800px; list-style: none; }
+.limit-list li {
+  position: relative;
+  padding: 14px 16px 14px 46px;
+  border: 1px solid var(--border); border-radius: 14px;
+  background: var(--surface);
+  color: var(--text-2); font-size: 15px; line-height: 1.6;
+}
+.limit-list li::before {
+  content: "!"; position: absolute; left: 15px; top: 15px;
+  display: grid; place-items: center;
+  width: 20px; height: 20px; border-radius: 50%;
+  background: color-mix(in srgb, var(--warn) 16%, transparent);
+  color: var(--text); font-size: 12px; font-weight: 800;
+}
+.limit-list a { color: var(--text); font-weight: 600; text-underline-offset: 3px; }
+.guide-note { margin: 8px 2px 0; font-size: 13px; color: var(--muted); }
+.guide-note a { color: var(--text); font-weight: 600; text-underline-offset: 3px; }
+.empty-state .guide-note { margin-top: 10px; font-size: 14px; }

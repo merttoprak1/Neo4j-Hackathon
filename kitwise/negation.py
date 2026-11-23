@@ -7,10 +7,11 @@ Before the rules parser counts an item word such as "battery" or "SD card", it a
 - ``negated``: does the listing say the item is not included, as in "no charger",
   "NOT included: charger, battery" or "charger and battery not included"?
 
-If none of those rules decides, an accessory still is not counted when a doubt word sits next
-to it ("I lost the charger", "everything except the charger", "charger not (use USB)"). This
-rule does not try to read the sentence. It only refuses to claim an accessory is included when
-the words around it cast doubt, so an unusual phrasing ends as MISSING, never as a false "ok".
+If none of those rules decides, an accessory with a doubt word next to it ("I lost the charger",
+"everything except the charger", "charger not (use USB)") is ``unclear``. This rule does not try to
+read the sentence. It only refuses to claim an accessory is included when the words around it
+cast doubt; the parser then records an unresolved mention, so the report asks the seller instead
+of showing a false "ok".
 
 Commas join a list into one sentence, so a cue such as "not included:" reaches every item of
 the list. A line that is only a cue ("Not included:") opens a list that runs until a blank line
@@ -135,6 +136,20 @@ def _skip_back(tokens: list[str], fillers: frozenset[str]) -> str:
     return " ".join(tokens[:end])
 
 
+def _opens_list(tokens: list[str], fillers: frozenset[str]) -> bool:
+    """Return True when a list cue opens the comma list that ends with ``tokens``.
+
+    The cue must be followed by an item, not by the comma: "not included: charger, battery"
+    opens a list, but "battery is not included, charger is" does not.
+    """
+    end = len(tokens)
+    while end > 0 and _filler(tokens[end - 1], fillers):
+        end -= 1
+    if end == len(tokens) or tokens[end] == ",":
+        return False
+    return bool(LIST_CUE_RE.search(" ".join(tokens[:end])))
+
+
 def doubtful(before: list[str], after: list[str]) -> bool:
     """Return True when a doubt word sits within ``DOUBT_WINDOW`` tokens of the item."""
     for token in reversed(before[-DOUBT_WINDOW:]):
@@ -153,32 +168,38 @@ def doubtful(before: list[str], after: list[str]) -> bool:
     return False
 
 
-def negated(
+IN, OUT, UNCLEAR = "in", "out", "unclear"
+
+
+def inclusion(
     before: list[str],
     after: list[str],
     context: ClauseContext,
     fillers: frozenset[str],
     cautious: bool = False,
-) -> bool:
-    """Return True when the listing says the item between ``before`` and ``after`` is not included.
+) -> str:
+    """Return ``OUT`` when the listing says the item between ``before`` and ``after`` is not
+    included, ``UNCLEAR`` when doubt words surround an accessory (``cautious``), else ``IN``.
 
     ``before`` and ``after`` are the clause tokens around the item. The item's own clause
     decides first: a negative cue right after it ("charger not included") or right before it
     ("no charger"), then a positive one ("battery included", "with battery"). Only then do
     the list rules apply: an open "Not included:" list, a list cue before the comma list
     ("without battery, charger"), and a negative cue after it ("battery, charger not included").
-    Last, with ``cautious`` (accessories), a doubt word next to the item means not included.
+    Last, with ``cautious`` (accessories), a doubt word next to the item makes it unclear.
     """
     rest = _skip(after, fillers)
     head = _skip_back(before, fillers)
     if POSTFIX_CUE_RE.match(rest) or PREFIX_CUE_RE.search(head):
-        return True
+        return OUT
     if POSTFIX_POSITIVE_RE.match(rest) or PREFIX_POSITIVE_RE.search(head):
-        return False
+        return IN
     if context.header:
-        return True
-    if context.before and LIST_CUE_RE.search(_skip_back(context.before + before, fillers)):
-        return True
-    if context.after and POSTFIX_CUE_RE.match(_skip(after + context.after, fillers)):
-        return True
-    return cautious and doubtful(before, after)
+        return OUT
+    if context.before and _opens_list(context.before + before, fillers):
+        return OUT
+    # A cue that ends a comma list applies to accessories only: "battery, charger not included",
+    # but not the camera in "A6700, battery is not included".
+    if cautious and context.after and POSTFIX_CUE_RE.match(_skip(after + context.after, fillers)):
+        return OUT
+    return UNCLEAR if cautious and doubtful(before, after) else IN

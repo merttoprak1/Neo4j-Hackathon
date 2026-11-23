@@ -6,10 +6,12 @@ from typing import Any, Callable
 from kitwise.negation import (
     HEADER_NEGATIVE_RE,
     HEADER_POSITIVE_RE,
+    OUT,
+    UNCLEAR,
     ClauseContext,
     describes_feature,
+    inclusion,
     list_words,
-    negated,
 )
 from kitwise.queries import ALIAS_VOCABULARY, BRAND_KEYWORDS
 from kitwise.spelling import alias_pattern, ends_in_generation, number_after
@@ -275,7 +277,12 @@ def _context(
     return " ".join(parts)
 
 
-NegationCheck = Callable[[tuple[int, int], bool], bool]
+NegationCheck = Callable[[tuple[int, int], bool], str]
+
+
+def _unclear(clause: str, kind: str | None) -> dict:
+    """An accessory the listing mentions with doubt: the report asks the seller about it."""
+    return {"text": clause[:80], "kind_hint": kind, "reason": "unclear", "candidates": []}
 
 
 def _negation_check(
@@ -283,11 +290,11 @@ def _negation_check(
     context: ClauseContext,
     fillers: frozenset[str],
 ) -> NegationCheck:
-    def check(span: tuple[int, int], cautious: bool) -> bool:
+    def check(span: tuple[int, int], cautious: bool) -> str:
         start, end = span
         before = [token for token, _token_start, token_end in tokens if token_end <= start]
         after = [token for token, token_start, _token_end in tokens if token_start >= end]
-        return negated(before, after, context, fillers, cautious)
+        return inclusion(before, after, context, fillers, cautious)
 
     return check
 
@@ -337,9 +344,13 @@ def _apply_matches(
         if is_negated is not None:
             if kind in ACCESSORY_KINDS and describes_feature(clause, end):
                 continue
-            if is_negated((start, end), kind in ACCESSORY_KINDS):
+            state = is_negated((start, end), kind in ACCESSORY_KINDS)
+            if state == OUT:
                 if kind is not None and excluded is not None:
                     _add_unique(excluded, kind)
+                continue
+            if state == UNCLEAR:
+                unresolved.append(_unclear(clause, kind))
                 continue
         suffix = GENERATION_SUFFIX_RE.match(clause[end:])
         tail = suffix.group(0) if suffix else None
@@ -382,6 +393,7 @@ def _generic_keywords(
     hits: list[dict],
     tokens: list[tuple[str, int, int]],
     is_negated: NegationCheck,
+    unresolved: list[dict],
 ) -> None:
     for kind, pattern in GENERIC_KEYWORD_RES:
         if kind in unambiguous_kinds:
@@ -393,9 +405,13 @@ def _generic_keywords(
             spans.append(span)
             if kind in ACCESSORY_KINDS and describes_feature(clause, span[1]):
                 continue
+            state = is_negated(span, kind in ACCESSORY_KINDS)
+            if state == UNCLEAR:
+                unresolved.append(_unclear(clause, kind))
+                continue
             hits.append({
                 "kind": kind,
-                "negated": is_negated(span, kind in ACCESSORY_KINDS),
+                "negated": state == OUT,
                 "text": _context(tokens, span, match.group(0), before=1, after=0),
             })
 
@@ -423,8 +439,17 @@ def _unknown_lenses(
 
 
 MODEL_CODE_RE = re.compile(
-    r"^(?=[a-z0-9\-]*[a-z])(?=[a-z0-9\-]*\d)(?!f\d)(?!x\d+$)(?!\d+(?:gb|tb|mb|mm|k|x|st|nd|rd|th|pcs)$)[a-z0-9\-]+$"
+    r"^(?=[a-z0-9\-]*[a-z])(?=[a-z0-9\-]*\d)(?!f\d)(?!x\d+$)(?!(?:mk|m|mark)\d$)"
+    r"(?!(?:v|u|c|uhs|iso|ev|ip|nd|uv|usb|hdmi)-?\d)"
+    r"(?!\d+(?:-\d+)?(?:gb|tb|mb|mm|k|x|st|nd|rd|th|pcs|mp|fps|p|hz|w|v|mah|wh|s|ms|cm|g|kg|lbs?|oz|yrs?|mo|min|h|hrs?)$)"
+    r"[a-z0-9\-]+$"
 )
+# Words that make a model code next to them an accessory part number ("DMW-BLK22 battery").
+ACCESSORY_NEIGHBORS = frozenset({
+    "battery", "batteries", "batt", "batts", "charger", "chargers", "card", "cards", "grip", "strap",
+    "cage", "flash", "filter", "mic", "microphone", "tripod", "cable", "bag", "case", "adapter",
+})
+GENERATION_WORDS = frozenset({"ii", "iii", "iv", "v", "vi", "mark", "mk", "s", "r", "pro"})
 
 
 def _loose_model_code(tokens: list[tuple[str, int, int]], spans: list[tuple[int, int]]) -> bool:
@@ -435,21 +460,51 @@ def _loose_model_code(tokens: list[tuple[str, int, int]], spans: list[tuple[int,
     )
 
 
-def _brand_rule(clause: str, vocab: Vocabulary, unresolved: list[dict]) -> None:
+def _loose_codes(
+    clause: str,
+    tokens: list[tuple[str, int, int]],
+    spans: list[tuple[int, int]],
+    vocab: Vocabulary,
+) -> list[dict]:
+    """Return model codes the parser could not read ("R8", "G9 II"), as candidate mentions."""
+    words = [token for token, _start, _end in tokens]
+    brands = {keyword for keyword, _brand_id, _pattern in vocab.brand_keywords}
+    found: list[dict] = []
+    for index, (token, start, end) in enumerate(tokens):
+        if not MODEL_CODE_RE.match(token) or _overlaps((start, end), spans):
+            continue
+        neighbors = words[max(index - 1, 0):index] + words[index + 1:index + 2]
+        if any(word in ACCESSORY_NEIGHBORS for word in neighbors):
+            continue
+        first = index - 1 if index and words[index - 1] in brands else index
+        last = index + 1
+        while last < len(words) and last - index <= 2 and words[last] in GENERATION_WORDS:
+            last += 1
+        found.append({
+            "text": " ".join(words[first:last]),
+            "kind_hint": "lens" if LENS_WORD_RE.search(clause) else "body",
+            "reason": "no_match",
+            "candidates": [],
+        })
+    return found
+
+
+def _brand_rule(clause: str, vocab: Vocabulary, unresolved: list[dict]) -> bool:
     if not any(pattern.search(clause) for _keyword, _brand_id, pattern in vocab.brand_keywords):
-        return
+        return False
     if BODY_WORD_RE.search(clause):
         kind_hint = "body"
     elif LENS_WORD_RE.search(clause):
         kind_hint = "lens"
     else:
-        return
+        return False
     unresolved.append({
         "text": clause[:80],
         "kind_hint": kind_hint,
         "reason": "no_match",
         "candidates": [],
     })
+    return True
 
 
 def _finalize(
@@ -462,6 +517,7 @@ def _finalize(
     generic_hits: list[dict],
     excluded: list[str],
     vocab: Vocabulary,
+    loose: list[dict] | None = None,
 ) -> dict:
     deduped: list[dict] = []
     seen_products: set[str] = set()
@@ -471,6 +527,8 @@ def _finalize(
         seen_products.add(offer["product_id"])
         deduped.append(offer)
     body_ids = [offer["product_id"] for offer in deduped if offer["kind"] == "body"]
+    if loose and not body_ids and not any(item["kind_hint"] == "body" for item in unresolved):
+        unresolved.extend(loose)
     includes: list[str] = []
     has_adapter = any(offer["kind"] == "adapter" for offer in deduped)
     for hit in generic_hits:
@@ -550,6 +608,7 @@ def parse_listing(listing_id: str, raw_text: str, vocab: Vocabulary) -> dict:
     unresolved: list[dict] = []
     generic_hits: list[dict] = []
     excluded: list[str] = []
+    loose: list[dict] = []
     for clause, context in _clause_contexts(raw_text):
         spans: list[tuple[int, int]] = []
         nongeneric_kinds: set[str] = set()
@@ -572,14 +631,16 @@ def parse_listing(listing_id: str, raw_text: str, vocab: Vocabulary) -> dict:
             generic_matches, clause, offers, unresolved, nongeneric_kinds, unambiguous_kinds,
             excluded, is_negated,
         )
-        _generic_keywords(clause, spans, unambiguous_kinds, generic_hits, tokens, is_negated)
+        _generic_keywords(clause, spans, unambiguous_kinds, generic_hits, tokens, is_negated, unresolved)
         if EXCLUDES_LENS_RE.search(clause):
             _add_unique(excluded, "lens")
         had_lens = _unknown_lenses(clause, spans, unresolved, tokens)
         matched = specific_matches + generic_matches
         names_model = any(row.kind in ("body", "lens", None) for _start, _end, row in matched)
-        if not had_lens and not names_model and (not matched or _loose_model_code(tokens, spans)):
-            _brand_rule(clause, vocab, unresolved)
+        if not had_lens and not names_model:
+            branded = (not matched or _loose_model_code(tokens, spans)) and _brand_rule(clause, vocab, unresolved)
+            if not branded:
+                loose.extend(_loose_codes(clause, tokens, spans, vocab))
     return _finalize(
         listing_id,
         _title(raw_text),
@@ -590,6 +651,7 @@ def parse_listing(listing_id: str, raw_text: str, vocab: Vocabulary) -> dict:
         generic_hits,
         excluded,
         vocab,
+        loose,
     )
 
 
