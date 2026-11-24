@@ -146,7 +146,7 @@
  },
  {
   "anchor": "### 7.4 LLM reading, merged with the rules: `kitwise/parser_llm.py`, `llm_providers.py`, `llm_merge.py`",
-  "title": "7.4 LLM reading, merged with the rules (Gemini, Anthropic, OpenAI, Ollama)",
+  "title": "7.4 Gemini reading, merged with the rules",
   "group": "Build, parsing, evaluation"
  },
  {

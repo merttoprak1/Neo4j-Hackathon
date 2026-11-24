@@ -1,8 +1,8 @@
-"""LLM providers for listing extraction: one HTTP call each, standard library only.
+"""The Gemini call for listing extraction, standard library only.
 
-A provider only returns the model's text answer. ``kitwise/parser_llm.py`` validates it,
-resolves it through the catalog and merges it with the rules parser. Availability checks
-never touch the network.
+It only returns the model's text answer. ``kitwise/parser_llm.py`` validates it, resolves it
+through the catalog and merges it with the rules parser. Availability checks never touch the
+network.
 """
 
 from __future__ import annotations
@@ -15,7 +15,6 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from urllib.parse import urlparse
 
 from kitwise.parser_rules import LLM_KINDS
 
@@ -54,14 +53,9 @@ GEMINI_SCHEMA = {
     "required": ["items"],
 }
 
-TIMEOUT_SECONDS = 30
-LLM_PROVIDERS = ("gemini", "anthropic", "openai", "ollama")
-_ANTHROPIC_URL = "https://api.anthropic.com/v1/messages"
-_OPENAI_URL = "https://api.openai.com/v1/chat/completions"
+LLM_PROVIDERS = ("gemini",)
 _GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 _GEMINI_MODELS_URL = "https://generativelanguage.googleapis.com/v1beta/models?pageSize=200"
-_ANTHROPIC_VERSION = "2023-06-01"
-_DEFAULT_ANTHROPIC_MODEL = "claude-opus-5-5"
 # Fast models first: extraction needs no long thinking, and the newest models are often busy.
 # KITWISE_GEMINI_MODEL sets other models, separated by commas, to try first.
 _DEFAULT_GEMINI_MODELS = ("gemini-2.5-flash", "gemini-flash-lite-latest", "gemini-flash-latest")
@@ -74,23 +68,16 @@ _GEMINI_RETRY_CODES = (404, 429, 500, 502, 503, 504)
 _GEMINI_FLASH_RE = re.compile(r"^gemini-(\d+(?:\.\d+)?)-flash(-lite)?$")
 # Used when the model list itself can't be read.
 _GEMINI_FALLBACKS = ("gemini-2.5-flash", "gemini-flash-lite-latest", "gemini-2.5-flash-lite")
-_DEFAULT_OLLAMA_ORIGIN = "http://127.0.0.1:11434"
-_LOOPBACK_HOSTS = ("localhost", "127.0.0.1", "::1")
-_OLLAMA_URL_REASON = "KITWISE_OLLAMA_URL must be http or https on localhost"
 
 
 def available_providers() -> dict:
-    """Return availability for ``rules`` and each LLM provider.
+    """Return availability for ``rules`` and ``gemini``, without a network call.
 
-    An unavailable provider's ``reason`` names the environment variable that blocks it.
-    This function does not make a network call.
+    When Gemini is unavailable, its ``reason`` names the missing key.
     """
     return {
         "rules": {"available": True, "reason": "offline, deterministic"},
         "gemini": _gemini(),
-        "anthropic": _named("ANTHROPIC_API_KEY"),
-        "openai": _openai(),
-        "ollama": _ollama(),
     }
 
 
@@ -101,50 +88,10 @@ def provider_available(provider: str) -> bool:
 
 
 def complete(provider: str, raw_text: str) -> tuple[str, str]:
-    """Send one listing to ``provider``; return ``(model, answer_text)``."""
-    if provider == "gemini":
-        return _gemini_complete(raw_text)
-    model = _model(provider)
-    if provider == "anthropic":
-        headers = {
-            "x-api-key": os.environ.get("ANTHROPIC_API_KEY", "").strip(),
-            "anthropic-version": _ANTHROPIC_VERSION,
-            "content-type": "application/json",
-        }
-        payload = {
-            "model": model,
-            "max_tokens": 1024,
-            "system": SYSTEM_PROMPT,
-            "messages": [{"role": "user", "content": raw_text}],
-        }
-        return model, _anthropic_text(_post_json(_ANTHROPIC_URL, headers, payload))
-    if provider == "ollama":
-        url = _ollama_chat_url()
-        if url is None:
-            raise ValueError("ollama_url")
-        payload = {
-            "model": model,
-            "stream": False,
-            "format": "json",
-            "messages": [
-                {"role": "system", "content": SYSTEM_PROMPT},
-                {"role": "user", "content": raw_text},
-            ],
-        }
-        return model, _ollama_text(_post_ollama(url, payload))
-    headers = {
-        "authorization": "Bearer " + os.environ.get("OPENAI_API_KEY", "").strip(),
-        "content-type": "application/json",
-    }
-    payload = {
-        "model": model,
-        "response_format": {"type": "json_object"},
-        "messages": [
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": raw_text},
-        ],
-    }
-    return model, _openai_text(_post_json(_OPENAI_URL, headers, payload))
+    """Send one listing to Gemini; return ``(model, answer_text)``."""
+    if provider != "gemini":
+        raise ValueError("provider")
+    return _gemini_complete(raw_text)
 
 
 def gemini_models() -> list[str]:
@@ -258,84 +205,17 @@ def _close(exc: BaseException) -> None:
             return
 
 
-def _present(name: str) -> bool:
-    return bool(os.environ.get(name, "").strip())
-
-
-def _missing(name: str) -> dict:
-    return {"available": False, "reason": "set " + name}
-
-
-def _named(name: str) -> dict:
-    if _present(name):
-        return {"available": True, "reason": ""}
-    return _missing(name)
-
-
 def _gemini_key() -> str:
     return (os.environ.get("GEMINI_API_KEY", "").strip() or os.environ.get("GOOGLE_API_KEY", "").strip())
 
 
 def _gemini() -> dict:
     if not _gemini_key():
-        return _missing("GEMINI_API_KEY")
+        return {"available": False, "reason": "set GEMINI_API_KEY"}
     return {"available": True, "reason": ""}
 
 
-def _openai() -> dict:
-    # The OpenAI model has no default, so a key alone is not enough.
-    if not _present("OPENAI_API_KEY"):
-        return _missing("OPENAI_API_KEY")
-    if not _present("KITWISE_OPENAI_MODEL"):
-        return _missing("KITWISE_OPENAI_MODEL")
-    return {"available": True, "reason": ""}
-
-
-def _ollama() -> dict:
-    # No default model: a hidden name would pretend a local server exists.
-    if not _present("KITWISE_OLLAMA_MODEL"):
-        return _missing("KITWISE_OLLAMA_MODEL")
-    if _ollama_chat_url() is None:
-        return {"available": False, "reason": _OLLAMA_URL_REASON}
-    return {"available": True, "reason": ""}
-
-
-def _ollama_chat_url() -> str | None:
-    """Return the loopback ``/api/chat`` URL, or None when it is not local."""
-    raw = os.environ.get("KITWISE_OLLAMA_URL", "").strip() or _DEFAULT_OLLAMA_ORIGIN
-    try:
-        parsed = urlparse(raw)
-        host = parsed.hostname
-        port = parsed.port
-    except ValueError:
-        # urlparse("http://[::1") raises. available_providers() must not.
-        return None
-    if parsed.scheme not in ("http", "https") or not isinstance(host, str):
-        return None
-    if host not in _LOOPBACK_HOSTS:
-        return None
-    if parsed.username is not None or parsed.password is not None:
-        return None
-    if parsed.params or parsed.query or parsed.fragment:
-        return None
-    if parsed.path not in ("", "/"):
-        return None
-    authority = "[" + host + "]" if host == "::1" else host
-    if port is not None:
-        authority = authority + ":" + str(port)
-    return parsed.scheme + "://" + authority + "/api/chat"
-
-
-def _model(provider: str) -> str:
-    if provider == "anthropic":
-        chosen = os.environ.get("KITWISE_ANTHROPIC_MODEL", "").strip()
-        return chosen or _DEFAULT_ANTHROPIC_MODEL
-    if provider == "ollama":
-        return os.environ.get("KITWISE_OLLAMA_MODEL", "").strip()
-    return os.environ.get("KITWISE_OPENAI_MODEL", "").strip()
-
-
-def _post_json(url: str, headers: dict[str, str], payload: dict, timeout: float = TIMEOUT_SECONDS) -> dict:
+def _post_json(url: str, headers: dict[str, str], payload: dict, timeout: float) -> dict:
     request = urllib.request.Request(
         url,
         data=json.dumps(payload).encode("utf-8"),
@@ -343,23 +223,6 @@ def _post_json(url: str, headers: dict[str, str], payload: dict, timeout: float 
         method="POST",
     )
     with urllib.request.urlopen(request, timeout=timeout) as response:
-        body = response.read()
-    data = json.loads(body.decode("utf-8"))
-    if not isinstance(data, dict):
-        raise ValueError("response")
-    return data
-
-
-def _post_ollama(url: str, payload: dict) -> dict:
-    # ProxyHandler({}) ignores http_proxy. urlopen would send the listing away.
-    request = urllib.request.Request(
-        url,
-        data=json.dumps(payload).encode("utf-8"),
-        headers={"content-type": "application/json"},
-        method="POST",
-    )
-    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-    with opener.open(request, timeout=TIMEOUT_SECONDS) as response:
         body = response.read()
     data = json.loads(body.decode("utf-8"))
     if not isinstance(data, dict):
@@ -384,32 +247,3 @@ def _gemini_text(payload: dict) -> str:
     if not texts:
         raise ValueError("text")
     return "".join(texts)
-
-
-def _ollama_text(payload: dict) -> str:
-    message = payload.get("message")
-    if not isinstance(message, dict):
-        raise ValueError("message")
-    text = message.get("content")
-    if not isinstance(text, str):
-        raise ValueError("content")
-    return text
-
-
-def _anthropic_text(payload: dict) -> str:
-    parts: list[str] = []
-    for block in payload["content"]:
-        if not isinstance(block, dict) or block.get("type") != "text":
-            continue
-        text = block["text"]
-        if not isinstance(text, str):
-            raise ValueError("text")
-        parts.append(text)
-    return "".join(parts)
-
-
-def _openai_text(payload: dict) -> str:
-    text = payload["choices"][0]["message"]["content"]
-    if not isinstance(text, str):
-        raise ValueError("content")
-    return text

@@ -39,67 +39,67 @@ Line numbers are lines of this file; read a section by its range. Edits shift th
 - L1014-1070 7.1 Constants (`kitwise/parser_rules.py`, copy exactly)
 - L1071-1138 7.2 Rules parser: `parse_listing(listing_id, raw_text, vocab) -> ParsedListing`
 - L1139-1148 7.3 `ParsedListing` (JSON contract)
-- L1149-1207 7.4 LLM reading, merged with the rules (Gemini, Anthropic, OpenAI, Ollama)
-- L1208-1213 7.5 Pasted text
-- L1214-1215 8. Evaluation engine: `kitwise/engine.py`
-- L1216-1223 8.1 Inputs
-- L1224-1256 8.2 Parameters and query sequence
-- L1257-1666 8.3 Evaluation Cypher (`kitwise/queries.py`, copy exactly)
-- L1667-1689 8.4 Verdict precedence (the only decision logic in Python)
-- L1690-1722 8.5 Report JSON (the shape for the API, `--json` and the UI)
-- L1723-1813 8.6 Sentence templates (exact strings)
+- L1149-1201 7.4 Gemini reading, merged with the rules
+- L1202-1207 7.5 Pasted text
+- L1208-1209 8. Evaluation engine: `kitwise/engine.py`
+- L1210-1217 8.1 Inputs
+- L1218-1250 8.2 Parameters and query sequence
+- L1251-1660 8.3 Evaluation Cypher (`kitwise/queries.py`, copy exactly)
+- L1661-1683 8.4 Verdict precedence (the only decision logic in Python)
+- L1684-1716 8.5 Report JSON (the shape for the API, `--json` and the UI)
+- L1717-1807 8.6 Sentence templates (exact strings)
 
 **CLI, API, web, agents, README**
-- L1814-1815 9. CLI: `python -m kitwise <command>`
-- L1816-1840 9.1 Commands
-- L1841-1874 9.2 Text report format
-- L1875-1896 9.3 Example files
-- L1897-1936 10. HTTP API: `kitwise/server.py`
-- L1937-1938 11. Web UI: `web/index.html`, `web/app.js`, `web/styles.css`
-- L1939-1945 11.1 Principles
-- L1946-1958 11.2 Layout
-- L1959-1983 11.3 Input panel
-- L1984-2014 11.4 Results panel, top to bottom
-- L2015-2023 11.5 Evidence strip
-- L2024-2029 11.6 States
-- L2030-2038 11.7 Theme tokens
-- L2039-2056 11.8 Manual QA checklist (include it in your phase 6 report)
-- L2057-2103 11.9 Graph view: `web/graph.js` (no libraries)
-- L2104-2105 12. Agent and Neo4j tool access
-- L2106-2119 12.1 `.mcp.json` (Claude Code project config)
-- L2120-2138 12.2 Codex configuration (a README snippet for humans)
-- L2139-2191 12.3 Neo4j Browser on the Relate store
-- L2192-2228 12.4 Optional: push to a Neo4j Sandbox or Aura (the owner runs it)
-- L2229-2256 12.5 Optional: an NVL snapshot for the README (the owner runs it; Python 3.11+)
-- L2257-2258 13. README
-- L2259-2331 13.1 Required structure
-- L2332-2345 13.2 `scripts/check_readme.py`
+- L1808-1809 9. CLI: `python -m kitwise <command>`
+- L1810-1834 9.1 Commands
+- L1835-1868 9.2 Text report format
+- L1869-1890 9.3 Example files
+- L1891-1930 10. HTTP API: `kitwise/server.py`
+- L1931-1932 11. Web UI: `web/index.html`, `web/app.js`, `web/styles.css`
+- L1933-1939 11.1 Principles
+- L1940-1952 11.2 Layout
+- L1953-1977 11.3 Input panel
+- L1978-2008 11.4 Results panel, top to bottom
+- L2009-2017 11.5 Evidence strip
+- L2018-2023 11.6 States
+- L2024-2032 11.7 Theme tokens
+- L2033-2050 11.8 Manual QA checklist (include it in your phase 6 report)
+- L2051-2097 11.9 Graph view: `web/graph.js` (no libraries)
+- L2098-2099 12. Agent and Neo4j tool access
+- L2100-2113 12.1 `.mcp.json` (Claude Code project config)
+- L2114-2132 12.2 Codex configuration (a README snippet for humans)
+- L2133-2185 12.3 Neo4j Browser on the Relate store
+- L2186-2222 12.4 Optional: push to a Neo4j Sandbox or Aura (the owner runs it)
+- L2223-2250 12.5 Optional: an NVL snapshot for the README (the owner runs it; Python 3.11+)
+- L2251-2252 13. README
+- L2253-2325 13.1 Required structure
+- L2326-2339 13.2 `scripts/check_readme.py`
 
 **Phases and golden tests**
-- L2346-2352 14. Phased build plan and verification gates
-- L2353-2367 Phase 0: Bootstrap
-- L2368-2393 Phase 1: Seed data, store and build
-- L2394-2409 Phase 2: Rules parser
-- L2410-2431 Phase 3: Evaluation engine
-- L2432-2452 Phase 4: CLI
-- L2453-2478 Phase 5: HTTP API
-- L2479-2495 Phase 6: Web UI
-- L2496-2514 Phase 7: Optional LLM extraction
-- L2515-2549 Phase 8: Agent and Neo4j tool access
-- L2550-2575 Phase 9: README, fresh-clone smoke test and submission
-- L2576-2577 15. Acceptance tests and golden expectations
-- L2578-2614 15.1 `tests/golden/parsed_listings.json`
-- L2615-2756 15.2 `tests/golden/kits.json`
-- L2757-2763 15.3 Evidence golden (kit-b, lens requirement)
-- L2764-2773 15.4 Pasted-text cases
-- L2774-2806 15.5 Graph golden (kit-b, `report["graph"]`)
-- L2807-2822 15.6 Saved Neo4j Browser queries (`tests/test_browser_queries.py`)
+- L2340-2346 14. Phased build plan and verification gates
+- L2347-2361 Phase 0: Bootstrap
+- L2362-2387 Phase 1: Seed data, store and build
+- L2388-2403 Phase 2: Rules parser
+- L2404-2425 Phase 3: Evaluation engine
+- L2426-2446 Phase 4: CLI
+- L2447-2472 Phase 5: HTTP API
+- L2473-2489 Phase 6: Web UI
+- L2490-2503 Phase 7: Optional LLM extraction
+- L2504-2538 Phase 8: Agent and Neo4j tool access
+- L2539-2564 Phase 9: README, fresh-clone smoke test and submission
+- L2565-2566 15. Acceptance tests and golden expectations
+- L2567-2603 15.1 `tests/golden/parsed_listings.json`
+- L2604-2745 15.2 `tests/golden/kits.json`
+- L2746-2752 15.3 Evidence golden (kit-b, lens requirement)
+- L2753-2762 15.4 Pasted-text cases
+- L2763-2795 15.5 Graph golden (kit-b, `report["graph"]`)
+- L2796-2811 15.6 Saved Neo4j Browser queries (`tests/test_browser_queries.py`)
 
 **Demo, submission, handoff**
-- L2823-2836 16. Demo video script (about 1:55; the owner records it)
-- L2837-2850 17. Devpost submission checklist
-- L2851-2870 18. Risks and mitigations
-- L2871-2922 19. Codex handoff prompt
+- L2812-2825 16. Demo video script (about 1:55; the owner records it)
+- L2826-2839 17. Devpost submission checklist
+- L2840-2859 18. Risks and mitigations
+- L2860-2911 19. Codex handoff prompt
 <!-- /shard-pro:contents -->
 
 **This is the build plan for OpenAI Codex. Read `AGENTS.md` first; it holds the rules.**
@@ -251,7 +251,7 @@ Chatbots answer these questions with confident guesses. KITWISE answers from typ
 │   ├── negation.py                "not included" lists, the doubt rule, feature words (§7.2)
 │   ├── spelling.py                spelling-tolerant alias patterns, numbers after a body name (§7.1)
 │   ├── parser_llm.py              LLM reading: validate, ground, resolve (§7.4)
-│   ├── llm_providers.py           Gemini, Anthropic, OpenAI and Ollama calls (§7.4)
+│   ├── llm_providers.py           the Gemini call and its model fallback (§7.4)
 │   ├── llm_merge.py               merge an LLM reading with the rules parser's (§7.4)
 │   ├── engine.py                  evaluate() → report (§8)
 │   ├── cli.py                     python -m kitwise … (§9)
@@ -1155,17 +1155,11 @@ An LLM reads the listing; the graph still decides. The rules parser always runs 
 | Env var | Meaning |
 |---|---|
 | `GEMINI_API_KEY` (or `GOOGLE_API_KEY`), `KITWISE_GEMINI_MODEL` | Gemini; `KITWISE_GEMINI_MODEL` may list several models, separated by commas, to try first (a leading `models/` is dropped). By default KITWISE tries `gemini-2.5-flash`, `gemini-flash-lite-latest`, then `gemini-flash-latest`. When a model answers 404, 429, 500, 502, 503 or 504, or times out (15 s), the next is tried; once those are used up, the key's own stable Flash models are listed (`GET /v1beta/models`, newest first, lite last). At most 5 models within 45 seconds. Thinking is kept low: `thinkingBudget: 0` for Gemini 2.5 Flash, `thinkingLevel: low` for Gemini 3 Flash models, nothing for aliases. |
-| `ANTHROPIC_API_KEY`, `KITWISE_ANTHROPIC_MODEL` | Anthropic; the model defaults to `claude-opus-5-5` |
-| `OPENAI_API_KEY`, `KITWISE_OPENAI_MODEL` | OpenAI; **the model is required, with no default** |
-| `KITWISE_OLLAMA_MODEL`, `KITWISE_OLLAMA_URL` | A local Ollama server; the model is required; the URL defaults to `http://127.0.0.1:11434` and must be a loopback http(s) origin |
 
-**`available_providers()`** (no network call) returns `rules`, `gemini`, `anthropic`, `openai` and `ollama`, each `{available, reason}`. An unavailable provider's `reason` names what is missing, for example `"set GEMINI_API_KEY"`.
+**`available_providers()`** (no network call) returns `rules` and `gemini`, each `{available, reason}`; without a key, Gemini's `reason` is `"set GEMINI_API_KEY"`. Gemini is the only LLM reader: an earlier version also had Anthropic, OpenAI and a local Ollama server, removed to keep one reader to document, test and demo. Any other parser name is a 400 `bad_parser` (API) or a usage error (CLI).
 
 **Transport** (`kitwise/llm_providers.py`): `urllib.request`, a 30-second timeout, no SDKs.
 - **Gemini:** `POST https://generativelanguage.googleapis.com/v1beta/models/<model>:generateContent` with headers `x-goog-api-key` (the key never goes in the URL) and `content-type: application/json`. The body is `{systemInstruction: {parts: [{text: SYSTEM_PROMPT}]}, contents: [{role: "user", parts: [{text: raw_text}]}], generationConfig: {responseMimeType: "application/json", responseSchema: GEMINI_SCHEMA, temperature: 0}}`. `GEMINI_SCHEMA` requires `items[]` with `text`, `kind` (enum `LLM_KINDS`) and `included`, and allows `unclear` and `name`. The answer is the concatenation of `candidates[0].content.parts[*].text`, skipping parts marked `thought`.
-- **Anthropic:** `POST https://api.anthropic.com/v1/messages` with headers `x-api-key`, `anthropic-version: 2023-06-01` and `content-type: application/json`. The body is `{model, max_tokens: 1024, system: SYSTEM_PROMPT, messages: [{"role": "user", "content": raw_text}]}`. The answer is the concatenation of the `content[*].text` blocks of type `"text"`.
-- **OpenAI:** `POST https://api.openai.com/v1/chat/completions` with `authorization: Bearer …`. The body is `{model, response_format: {"type": "json_object"}, messages: [system, user]}`. The answer is `choices[0].message.content`.
-- **Ollama:** `POST <origin>/api/chat` through an opener with `ProxyHandler({})`, so a proxy can't send the listing elsewhere. The body is `{model, stream: false, format: "json", messages: [system, user]}`. The answer is `message.content`.
 
 **System prompt (exact):**
 ```text
@@ -1201,7 +1195,7 @@ Then apply `EXCLUDES_LENS_RE` over the raw text's clauses, and finalize as in §
 
 **Fallback.** In `parse_listing_llm(listing_id, raw_text, vocab, provider)`, the following all return the rules parse with `parser` set to `"rules (fallback: <provider> unavailable)"` or `"rules (fallback: <provider> failed: <ExceptionClass>)"`: the provider is unavailable; a network error; an HTTP error (including a free tier's 429); a JSON error; a schema error.
 
-**Privacy:** the UI shows a notice whenever an LLM parser is selected: for Gemini, that the listing text is sent to Google and that on the free tier Google may use it to improve its products; for Ollama, that the text stays on this machine; otherwise, "Listing text will be sent to <provider>."
+**Privacy:** when Gemini is selected, the UI says that the listing text is sent to Google Gemini to pick out the items, that the graph still decides, and that on the free tier Google may use the text to improve its products.
 
 **Measuring readers:** `scripts/compare_readers.py` scores the rules parser, an LLM alone and the merge on `tests/fixtures/reader_cases.json` (80 held-out listings with their right answers). It caches LLM answers (`--cached-only` rescores saved answers with no calls), reports which models answered, and never prints a key. Don't tune the parser to these listings.
 
@@ -1820,7 +1814,7 @@ Requirements always appear in the order `lens`, `battery`, `charging`, `memory_c
 | `stats` | JSON: `nodes`, `relationships`, `labels`, `relationship_types`, `store`, `fingerprint` |
 | `kits` | JSON: the `LIST_KITS` rows |
 | `evaluate --kit ID [--json]` | evaluate a demo kit; prints the text report (§9.2), or the full report with `--json` |
-| `evaluate --file PATH\|- [--parser rules\|gemini\|anthropic\|openai\|ollama] [--json]` | split and parse pasted listings (§7.5), then evaluate |
+| `evaluate --file PATH\|- [--parser rules\|gemini] [--json]` | split and parse pasted listings (§7.5), then evaluate |
 | `evaluate --listing TEXT [--listing TEXT …] [--parser …] [--json]` | each `--listing` is one whole listing, exactly as copied, never split. `--kit`, `--file` and `--listing` are mutually exclusive |
 | `parse --file PATH [--parser …]` | JSON: list of `ParsedListing` |
 | `query "CYPHER" [--param NAME=JSON …]` | read-only `{columns, rows}` envelope. Values that are not valid JSON are treated as strings. This is the fallback for the relate CLI. |
@@ -1910,7 +1904,7 @@ Tamron 28-75mm f/2.8 Di III for Nikon Z, $550
 | `GET /api/parsers` | `available_providers()` |
 | `GET /api/kits` | the `LIST_KITS` rows |
 | `GET /api/kits/{id}/evaluate` | the report (§8.5). The id must match `[a-z0-9-]{1,40}`; an unknown kit returns 404 `unknown_kit`. |
-| `POST /api/evaluate` | body `{"listings": [str, …], "parser": …}` (**preferred**; each string is one listing, never split), or `{"text": str, "parser": …}` (split on `---` lines, §7.5). Send exactly one of `listings` or `text`. Parser: `"rules"` (default), `"gemini"`, `"anthropic"`, `"openai"` or `"ollama"` (§7.4); an unknown parser is a 400 `bad_parser`. Returns `{"parsed": [ParsedListing…], "report": {…}}`, with listing ids `P1`, `P2`, … in order |
+| `POST /api/evaluate` | body `{"listings": [str, …], "parser": …}` (**preferred**; each string is one listing, never split), or `{"text": str, "parser": …}` (split on `---` lines, §7.5). Send exactly one of `listings` or `text`. Parser: `"rules"` (default) or `"gemini"` (§7.4); any other parser is a 400 `bad_parser`. Returns `{"parsed": [ParsedListing…], "report": {…}}`, with listing ids `P1`, `P2`, … in order |
 
 **Errors** are JSON: `{"error": {"code", "message"}}`.
 
@@ -2497,18 +2491,13 @@ Then go through the manual QA checklist in §11.8 with `python -m kitwise serve`
 
 **Tasks:**
 - `parser_llm.py`, `llm_providers.py` and `llm_merge.py` (§7.4); `scripts/compare_readers.py` and `tests/fixtures/reader_cases.json`.
-- `tests/test_gemini.py`: the Gemini request (URL, `x-goog-api-key`, schema, no key in the URL), fallbacks (no key, 429, empty or blocked answer, bad schema), grounding, a name resolved through the catalog, the merge keeping every rules finding, a disagreement becoming a question, and a body-name conflict.
-- `tests/test_llm.py`. It monkeypatches the HTTP function and makes **no network calls**. It checks:
-  - the Anthropic success path, including the request URL, the headers and the default model `claude-opus-5-5`;
-  - code-fence stripping;
-  - schema errors;
-  - fallbacks for no key, timeout and bad JSON;
-  - that `openai` is unavailable without `KITWISE_OPENAI_MODEL`.
+- `tests/test_gemini.py`: the Gemini request (URL, `x-goog-api-key`, schema, thinking settings, no key in the URL), moving to the next model, fallbacks (no key, 429, timeout, empty or blocked answer, bad schema), grounding, a name resolved through the catalog, the merge keeping every rules finding, a disagreement becoming a question, and a body-name conflict.
+- `tests/test_llm.py`, with **no network calls**: the exact prompt, that only `rules` and `gemini` are offered, code-fence stripping, answer validation (including `unclear` and `name`), and catalog resolution with the price taken from the listing.
 
 **Gate:**
 ```bash
-python -m unittest tests.test_llm -v
-env -u ANTHROPIC_API_KEY python -m kitwise evaluate --file examples/listings.txt --parser anthropic --json | \
+python -m unittest tests.test_llm tests.test_gemini -v
+env -u GEMINI_API_KEY -u GOOGLE_API_KEY python -m kitwise evaluate --file examples/listings.txt --parser gemini --json | \
   python -c "import json,sys; r=json.load(sys.stdin); assert all(l['parser'].startswith('rules (fallback') for l in r['listings']); print('fallback ok')"
 ```
 
@@ -2863,7 +2852,7 @@ Row counts on the committed store, in file order:
 | Python 3.9 is end-of-life | Support 3.9 for the widest audience; recommend 3.11+ in the README. |
 | Camera-fact errors | Facts are curated at family level (§5.3). Unverified facts stay null and become UNKNOWN (the RP's and R10's USB charging). The README carries a disclaimer. The owner spot-checks §5.1 before submitting. |
 | Judges paste listings outside the catalog | The catalog covers the most-traded used mirrorless systems (219 products). Anything else gets UNKNOWN plus did-you-mean suggestions checked against the kit, so it isn't a dead end. |
-| LLM model names change, or a free tier's quota runs out | The LLM path is optional and merged with the rules; Gemini tries `gemini-2.5-flash`, then other Flash models when one is busy, out of quota or slow (`KITWISE_GEMINI_MODEL` sets the order); the OpenAI model must be set explicitly; any failure, including HTTP 429, falls back to rules. |
+| LLM model names change, or a free tier's quota runs out | The LLM path is optional and merged with the rules; Gemini tries `gemini-2.5-flash`, then other Flash models when one is busy, out of quota or slow (`KITWISE_GEMINI_MODEL` sets the order); any failure, including HTTP 429, falls back to rules. |
 | An API key leaks | Keys live only in the environment or the gitignored `kitwise.env`; the Gemini key goes in a header, never a URL; `compare_readers.py` never prints it. |
 
 ---

@@ -194,25 +194,16 @@ Without a key, KITWISE reads listings with its offline rules parser. With a free
 
 The listing text then goes to Google. On Gemini's free tier, Google may use it to improve its products; the page says so whenever Gemini is selected. KITWISE tries the fast `gemini-2.5-flash` first. When a model is busy, out of free quota or slow, it moves on to the next Flash model your key can use, and after 45 seconds without an answer it falls back to the rules. `KITWISE_GEMINI_MODEL` (comma-separated) sets your own order.
 
-Other providers work the same way:
-
 | Variable | Role |
 | --- | --- |
 | `GEMINI_API_KEY` (or `GOOGLE_API_KEY`) | turns on Gemini |
 | `KITWISE_GEMINI_MODEL` | optional; models to try first, comma-separated (default `gemini-2.5-flash`, `gemini-flash-lite-latest`, `gemini-flash-latest`, then the key's other Flash models) |
-| `ANTHROPIC_API_KEY` | required for Anthropic |
-| `KITWISE_ANTHROPIC_MODEL` | optional; default `claude-opus-5-5` |
-| `OPENAI_API_KEY` | required for OpenAI |
-| `KITWISE_OPENAI_MODEL` | required for OpenAI; there is no default |
-| `KITWISE_OLLAMA_MODEL` | required for Ollama; there is no default model |
-| `KITWISE_OLLAMA_URL` | optional origin; default `http://127.0.0.1:11434`. Only `http` or `https` on `localhost`, `127.0.0.1`, or `::1` |
 
 ```bash
 python -m kitwise evaluate --file examples/messy.txt --parser gemini
-python -m kitwise evaluate --file examples/listings.txt --parser ollama
 ```
 
-With no key, `--parser gemini` returns the rules verdict without contacting the network. Ollama listing text stays on this machine.
+With no key, `--parser gemini` returns the rules verdict without contacting the network. Gemini is the only LLM reader; an earlier version also offered Anthropic, OpenAI and a local Ollama model.
 
 **How well each reader does.** `python scripts/compare_readers.py` scores the rules parser on 80 unusual listings with known answers (`tests/fixtures/reader_cases.json`); add `--llm gemini` to score Gemini alone and Gemini merged with the rules (`--cached-only` rescores saved answers without new calls). Each detail (body, lens, battery, charger, memory card) is correct, asked (UNKNOWN or a question for the seller), missed, or wrong.
 

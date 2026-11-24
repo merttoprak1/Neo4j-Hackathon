@@ -6,6 +6,7 @@ import http.client
 import io
 import json
 import os
+import socket
 import unittest
 import urllib.error
 import urllib.request
@@ -18,15 +19,7 @@ from kitwise.parser_llm import SYSTEM_PROMPT, available_providers, parse_listing
 from kitwise.parser_rules import Vocabulary, parse_listing
 from kitwise.store import Store, store_path
 
-_BLANK = {
-    "GEMINI_API_KEY": "",
-    "GOOGLE_API_KEY": "",
-    "KITWISE_GEMINI_MODEL": "",
-    "ANTHROPIC_API_KEY": "",
-    "OPENAI_API_KEY": "",
-    "KITWISE_OPENAI_MODEL": "",
-    "KITWISE_OLLAMA_MODEL": "",
-}
+_BLANK = {"GEMINI_API_KEY": "", "GOOGLE_API_KEY": "", "KITWISE_GEMINI_MODEL": ""}
 _URL = "https://generativelanguage.googleapis.com/v1beta/models/{}:generateContent"
 
 
@@ -142,12 +135,13 @@ class GeminiTests(unittest.TestCase):
             ({"promptFeedback": {"blockReason": "OTHER"}}, "gemini failed: ValueError"),
             (_answer([{"text": "tripod", "kind": "stand", "included": True}]), "gemini failed: ValueError"),
             (b"not json", "gemini failed: JSONDecodeError"),
+            (socket.timeout("timed out"), "gemini failed: " + socket.timeout.__name__),
         )
         for payload, label in cases:
             with self.subTest(label=label):
                 parsed, calls = self._read("Sony a7 III body", payload, GEMINI_API_KEY="k")
                 # A quota error moves on: the model list (refused too), then the fixed fallbacks.
-                self.assertEqual(len(calls), 5 if payload is quota else 1)
+                self.assertEqual(len(calls), 5 if isinstance(payload, (urllib.error.HTTPError, socket.timeout)) else 1)
                 expected = parse_listing("P1", "Sony a7 III body", self.vocab)
                 expected["parser"] = "rules (fallback: " + label + ")"
                 self.assertEqual(parsed, expected)

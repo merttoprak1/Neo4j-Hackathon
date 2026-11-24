@@ -138,7 +138,7 @@ def _empty(rules: dict, label: str) -> dict:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Compare listing readers on held-out listings.")
-    parser.add_argument("--llm", choices=("gemini", "anthropic", "openai", "ollama"), help="also run this LLM")
+    parser.add_argument("--llm", choices=("gemini",), help="also run Gemini")
     parser.add_argument("--cache", default=str(Path(tempfile.gettempdir()) / "kitwise-reader-cache.json"))
     parser.add_argument("--delay", type=float, default=4.5, help="seconds between LLM calls (free tiers)")
     parser.add_argument("--set", choices=("A", "B", "C"), help="only this set of listings")

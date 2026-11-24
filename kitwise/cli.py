@@ -228,8 +228,8 @@ def _parser() -> argparse.ArgumentParser:
         "--parser",
         dest="parser_name",
         default="rules",
-        choices=("rules", "gemini", "anthropic", "openai", "ollama"),
-        help="listing parser: rules, gemini, anthropic, openai, or ollama",
+        choices=("rules", "gemini"),
+        help="listing parser: rules, or gemini (needs GEMINI_API_KEY)",
     )
 
     parse_command = commands.add_parser("parse", help="parse pasted listings and print JSON")
@@ -238,8 +238,8 @@ def _parser() -> argparse.ArgumentParser:
         "--parser",
         dest="parser_name",
         default="rules",
-        choices=("rules", "gemini", "anthropic", "openai", "ollama"),
-        help="listing parser: rules, gemini, anthropic, openai, or ollama",
+        choices=("rules", "gemini"),
+        help="listing parser: rules, or gemini (needs GEMINI_API_KEY)",
     )
 
     serve_command = commands.add_parser("serve", help="serve the local API on 127.0.0.1")

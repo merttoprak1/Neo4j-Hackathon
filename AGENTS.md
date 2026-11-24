@@ -65,7 +65,7 @@ KITWISE checks whether used camera parts bought from marketplace listings will w
    - apply the fixed verdict precedence (spec §8.4),
    - render the fixed sentence templates (spec §8.6).
 3. **Never guess.** If a mention does not resolve to exactly one catalog product, the answer is `UNKNOWN` plus an "ask the seller" line.
-4. **Works without keys.** With no network and no API keys, the app runs on the rules parser. With a key (Gemini by default, from the environment or the gitignored `kitwise.env`), it reads listings with the LLM merged with the rules parser. Any LLM failure falls back to the rules parser. This is the project's choice so judges can run it with no setup; the hackathon itself does not require offline use.
+4. **Works without keys.** With no network and no API keys, the app runs on the rules parser. With a Gemini key (from the environment or the gitignored `kitwise.env`), it reads listings with Gemini merged with the rules parser. Gemini is the only LLM reader. Any LLM failure falls back to the rules parser. This is the project's choice so judges can run it with no setup; the hackathon itself does not require offline use.
 
 ## Working agreement
 

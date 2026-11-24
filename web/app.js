@@ -41,7 +41,7 @@
     af_limited: "Limited autofocus",
     manual_focus_only: "Manual focus only"
   };
-  var PARSER_LABELS = { rules: "Rules", gemini: "Gemini", anthropic: "Anthropic", openai: "OpenAI", ollama: "Ollama" };
+  var PARSER_LABELS = { rules: "Rules", gemini: "Gemini" };
   var LINK_ONLY_MESSAGE = "Paste the listing's text (title and description), not its link — KITWISE works offline.";
   var OFFLINE_MESSAGE = "Can't reach the local KITWISE server. Is python -m kitwise serve still running?";
   var EMPTY_GRAPH = { nodes: [], edges: [] };
@@ -406,7 +406,7 @@
     return PARSER_LABELS[name] || (name.charAt(0).toUpperCase() + name.slice(1));
   }
 
-  /* Known parsers first, then any other one the server reports (for example a local model). */
+  /* Known parsers first, then any other one the server reports. */
   function renderParsers(parsers) {
     var select = $("parser-select");
     var names = Object.keys(PARSER_LABELS).concat(Object.keys(parsers || {}).filter(function (name) {
@@ -436,16 +436,10 @@
   function updatePrivacy() {
     var note = $("privacy-note");
     var name = state.parser;
-    if (name === "ollama") {
-      note.hidden = false;
-      note.textContent = "Listing text stays on this machine and is sent only to local Ollama.";
-    } else if (name === "gemini") {
+    if (name === "gemini") {
       note.hidden = false;
       note.textContent = "Listing text is sent to Google Gemini to pick out the items; the graph still decides. " +
         "On Gemini's free tier, Google may use the text to improve its products.";
-    } else if (name === "anthropic" || name === "openai") {
-      note.hidden = false;
-      note.textContent = "Listing text will be sent to " + PARSER_LABELS[name] + ".";
     } else {
       note.hidden = true;
       note.textContent = "";
