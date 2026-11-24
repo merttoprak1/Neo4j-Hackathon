@@ -76,9 +76,11 @@ class WebAssetTests(unittest.TestCase):
     def test_parser_privacy_copy(self) -> None:
         text = (WEB / "app.js").read_text(encoding="utf-8")
         self.assertIn(
-            'PARSER_LABELS = { rules: "Rules", anthropic: "Anthropic", openai: "OpenAI", ollama: "Ollama" }',
+            'PARSER_LABELS = { rules: "Rules", gemini: "Gemini", anthropic: "Anthropic", openai: "OpenAI", ollama: "Ollama" }',
             text,
         )
+        self.assertIn('name === "gemini"', text)
+        self.assertIn("On Gemini's free tier, Google may use the text to improve its products.", text)
         self.assertIn('name === "ollama"', text)
         self.assertIn(
             "Listing text stays on this machine and is sent only to local Ollama.",

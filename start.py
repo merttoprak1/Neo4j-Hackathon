@@ -4,6 +4,9 @@
 The first run creates ``.venv`` and installs ``requirements.txt`` (internet needed once).
 Every run starts the local server on 127.0.0.1, waits until it answers, and opens the
 browser. If KITWISE is already running, it only opens the browser. Stop with Ctrl+C.
+
+API keys can live in ``kitwise.env`` next to this file (gitignored). With ``GEMINI_API_KEY``
+there, the page reads listings with Gemini merged with the offline rules parser.
 """
 
 from __future__ import annotations
@@ -11,6 +14,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import signal
 import socket
 import subprocess
@@ -23,6 +27,8 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parent
 VENV = ROOT / ".venv"
+LOCAL_ENV = ROOT / "kitwise.env"
+_ENV_LINE_RE = re.compile(r"^\s*(?:export\s+)?([A-Z][A-Z0-9_]*)\s*=\s*(.*?)\s*$")
 HOST = "127.0.0.1"
 DEFAULT_PORT = 8765
 PORT_TRIES = 20
@@ -110,9 +116,35 @@ def choose_port(wanted: int) -> tuple[int, bool]:
     raise SystemExit("No free port between %d and %d." % (wanted, wanted + PORT_TRIES - 1))
 
 
-def start_server(python: Path, port: int) -> subprocess.Popen:
+def read_local_env(path: Path = LOCAL_ENV) -> dict[str, str]:
+    """Return the ``KEY=value`` lines of ``kitwise.env``; blank values and comments are skipped."""
+    values: dict[str, str] = {}
+    if not path.is_file():
+        return values
+    for line in path.read_text(encoding="utf-8-sig").splitlines():
+        match = _ENV_LINE_RE.match(line)
+        if not match or line.lstrip().startswith("#"):
+            continue
+        key, value = match.groups()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+            value = value[1:-1].strip()
+        if value:
+            values[key] = value
+    return values
+
+
+def server_env(local: dict[str, str], base: dict[str, str] | None = None) -> dict[str, str]:
+    """Return the server's environment: telemetry off, plus ``kitwise.env`` values the shell lacks."""
+    env = dict(os.environ if base is None else base, DO_NOT_TRACK="1")
+    for key, value in local.items():
+        if not env.get(key, "").strip():
+            env[key] = value
+    return env
+
+
+def start_server(python: Path, port: int, env: dict[str, str] | None = None) -> subprocess.Popen:
     """Start ``python -m kitwise serve`` with telemetry off."""
-    env = dict(os.environ, DO_NOT_TRACK="1")
+    env = env if env is not None else server_env({})
     return subprocess.Popen(
         [str(python), "-m", "kitwise", "serve", "--port", str(port)],
         cwd=str(ROOT),
@@ -181,9 +213,14 @@ def main(argv: list[str] | None = None) -> int:
         open_browser(url, args.no_browser)
         return 0
 
+    env = server_env(read_local_env())
+    if env.get("GEMINI_API_KEY", "").strip() or env.get("GOOGLE_API_KEY", "").strip():
+        say("Gemini key found: listings are read with Gemini plus the offline rules.")
+    else:
+        say("No Gemini key: listings are read with the offline rules. See kitwise.env.example.")
     say("Starting KITWISE at " + url)
     install_signal_handlers()
-    process = start_server(python, port)
+    process = start_server(python, port, env)
     try:
         if not wait_until_up(process, port):
             stop(process)

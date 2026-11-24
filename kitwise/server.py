@@ -33,7 +33,7 @@ _MAX_BODY_BYTES = 64 * 1024
 _MAX_LISTINGS = 20
 _MAX_LISTING_CHARS = 5000
 _MAX_TOTAL_CHARS = 20000
-_PARSERS = {"rules", "anthropic", "openai", "ollama"}
+_PARSERS = {"rules", "gemini", "anthropic", "openai", "ollama"}
 _KIT_PATH = re.compile(r"^/api/kits/([a-z0-9-]{1,40})/evaluate$")
 _WEB = Path(__file__).resolve().parents[1] / "web"
 _PAGES = {
@@ -245,7 +245,7 @@ def _evaluate_pasted(store: Any, body: bytes) -> tuple[int, str, bytes]:
         return error
     parser_name = data.get("parser", "rules")
     if not _allowed_parser(parser_name):
-        return _error(400, "bad_parser", "parser must be rules, anthropic, openai, or ollama.")
+        return _error(400, "bad_parser", "parser must be rules, gemini, anthropic, openai, or ollama.")
     if len(texts) > _MAX_LISTINGS:
         return _error(413, "too_many_listings", "At most 20 listings.")
     if any(len(text) > _MAX_LISTING_CHARS for text in texts):

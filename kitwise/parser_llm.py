@@ -1,17 +1,24 @@
-"""Optional LLM extraction.
+"""Optional LLM extraction, merged with the rules parser.
 
-The model only proposes mentions. Alias resolution and price stay in the
-rules parser. ``urllib`` runs only after a provider is available, and tests
-stub that call.
+The model only proposes mentions; ``kitwise/llm_providers.py`` makes the call. Here the
+answer is validated, its items are kept only when the listing contains their words, they are
+resolved through the catalog's aliases, and the result is merged with the rules parser's
+reading (``kitwise/llm_merge.py``). Price always comes from the rules parser. Any failure
+returns the rules parse with a fallback label.
 """
 
 from __future__ import annotations
 
 import json
-import os
-import urllib.request
-from urllib.parse import urlparse
 
+from kitwise.llm_merge import grounded, merge_parses
+from kitwise.llm_providers import (
+    LLM_PROVIDERS,
+    SYSTEM_PROMPT,
+    available_providers,
+    complete,
+    provider_available,
+)
 from kitwise.parser_rules import (
     ACCESSORY_KINDS,
     EXCLUDES_LENS_RE,
@@ -28,45 +35,24 @@ from kitwise.parser_rules import (
     parse_price,
 )
 
-SYSTEM_PROMPT = (
-    "You extract camera-gear mentions from one used-marketplace listing. "
-    "Return ONLY a JSON object: "
-    '{"items": [{"text": string, "kind": "body"|"lens"|"adapter"|"battery"|"charger"|"memory_card"|"other", "included": boolean}]}. '
-    "Copy each product's words exactly as written in the listing (brand, model, focal length, aperture). "
-    "Set included=false when the listing says the item is NOT included (for example 'no charger'). "
-    "Only extract: do not assess compatibility, list only items the listing mentions, and keep model numbers exactly as written without filling in missing ones."
-)
+__all__ = [
+    "LLM_PROVIDERS",
+    "SYSTEM_PROMPT",
+    "available_providers",
+    "parse_listing_from_items",
+    "parse_listing_llm",
+    "validate_items",
+]
 
-_TIMEOUT_SECONDS = 30
-_ANTHROPIC_URL = "https://api.anthropic.com/v1/messages"
-_OPENAI_URL = "https://api.openai.com/v1/chat/completions"
-_ANTHROPIC_VERSION = "2023-06-01"
-_DEFAULT_ANTHROPIC_MODEL = "claude-opus-5-5"
-_DEFAULT_OLLAMA_ORIGIN = "http://127.0.0.1:11434"
-_LOOPBACK_HOSTS = ("localhost", "127.0.0.1", "::1")
-_OLLAMA_URL_REASON = "KITWISE_OLLAMA_URL must be http or https on localhost"
-_LLM_PROVIDERS = ("anthropic", "openai", "ollama")
-
-
-def available_providers() -> dict:
-    """Return availability for ``rules``, ``anthropic``, ``openai``, and ``ollama``.
-
-    An unavailable provider's ``reason`` names the environment variable
-    that blocks it. This function does not make a network call.
-    """
-    return {
-        "rules": {"available": True, "reason": "offline, deterministic"},
-        "anthropic": _named("ANTHROPIC_API_KEY"),
-        "openai": _openai(),
-        "ollama": _ollama(),
-    }
+_NAME_LIMIT = 120
 
 
 def validate_items(payload: str) -> list[dict]:
     """Return at most 30 mention items from one model payload.
 
-    A leading and trailing Markdown code fence is removed before the JSON
-    parse. Raise ``ValueError`` on a schema violation. Invalid JSON raises
+    A leading and trailing Markdown code fence is removed before the JSON parse. Each item
+    has ``text``, ``kind`` and ``included``, plus ``unclear`` and ``name`` when the model
+    gave them. Raise ``ValueError`` on a schema violation. Invalid JSON raises
     ``json.JSONDecodeError``.
     """
     if not isinstance(payload, str):
@@ -92,16 +78,18 @@ def parse_listing_from_items(
 ) -> dict:
     """Resolve model mentions through the catalog.
 
-    Price always comes from ``PRICE_RE`` on ``raw_text``. ``parser_name`` is
-    stored as given, usually ``anthropic:<model>``, ``openai:<model>``, or
-    ``ollama:<model>``.
+    Price always comes from ``PRICE_RE`` on ``raw_text``. ``parser_name`` is stored as
+    given, usually ``<provider>:<model>``. ``llm_notes.read_as`` lists the items resolved
+    only through the model's standard ``name``.
     """
     offers: list[dict] = []
     unresolved: list[dict] = []
     generic_hits: list[dict] = []
     excluded: list[str] = []
+    read_as: list[dict] = []
+    conflicts: list[str] = []
     for item in items:
-        _resolve_item(item, vocab, offers, unresolved, generic_hits, excluded)
+        _resolve_item(item, vocab, offers, unresolved, generic_hits, excluded, read_as, conflicts)
     for clause in _clauses(raw_text):
         if EXCLUDES_LENS_RE.search(clause):
             _add_unique(excluded, "lens")
@@ -117,6 +105,7 @@ def parse_listing_from_items(
         vocab,
     )
     parsed["parser"] = parser_name
+    parsed["llm_notes"] = {"read_as": read_as, "ignored": [], "conflicts": conflicts}
     return parsed
 
 
@@ -126,92 +115,26 @@ def parse_listing_llm(
     vocab: Vocabulary,
     provider: str,
 ) -> dict:
-    """Extract mentions with one provider, or return the rules parse.
+    """Read a listing with one provider merged with the rules parser, or return the rules parse.
 
-    An unavailable provider sets ``parser`` to
-    ``rules (fallback: <provider> unavailable)``. A network, HTTP, JSON, or
-    schema failure sets
+    An unavailable provider sets ``parser`` to ``rules (fallback: <provider> unavailable)``.
+    A network, HTTP, JSON, or schema failure sets
     ``rules (fallback: <provider> failed: <ExceptionClass>)``.
     """
-    if provider not in _LLM_PROVIDERS or not _provider_available(provider):
+    if not provider_available(provider):
         return _with_parser(listing_id, raw_text, vocab, _unavailable(provider))
     try:
-        model, answer = _complete(provider, raw_text)
+        model, answer = complete(provider, raw_text)
         items = validate_items(answer)
     except Exception as exc:
         # HTTPError owns the response body. Close it or the connection leaks.
         _close_quietly(exc)
         return _with_parser(listing_id, raw_text, vocab, _failed(provider, exc))
-    return parse_listing_from_items(
-        listing_id,
-        raw_text,
-        items,
-        vocab,
-        provider + ":" + model,
-    )
-
-
-def _present(name: str) -> bool:
-    return bool(os.environ.get(name, "").strip())
-
-
-def _missing(name: str) -> dict:
-    return {"available": False, "reason": "set " + name}
-
-
-def _named(name: str) -> dict:
-    if _present(name):
-        return {"available": True, "reason": ""}
-    return _missing(name)
-
-
-def _openai() -> dict:
-    # The OpenAI model has no default, so a key alone is not enough.
-    if not _present("OPENAI_API_KEY"):
-        return _missing("OPENAI_API_KEY")
-    if not _present("KITWISE_OPENAI_MODEL"):
-        return _missing("KITWISE_OPENAI_MODEL")
-    return {"available": True, "reason": ""}
-
-
-def _ollama() -> dict:
-    # No default model: a hidden name would pretend a local server exists.
-    if not _present("KITWISE_OLLAMA_MODEL"):
-        return _missing("KITWISE_OLLAMA_MODEL")
-    if _ollama_chat_url() is None:
-        return {"available": False, "reason": _OLLAMA_URL_REASON}
-    return {"available": True, "reason": ""}
-
-
-def _ollama_chat_url() -> str | None:
-    """Return the loopback ``/api/chat`` URL, or None when it is not local."""
-    raw = os.environ.get("KITWISE_OLLAMA_URL", "").strip() or _DEFAULT_OLLAMA_ORIGIN
-    try:
-        parsed = urlparse(raw)
-        host = parsed.hostname
-        port = parsed.port
-    except ValueError:
-        # urlparse("http://[::1") raises. available_providers() must not.
-        return None
-    if parsed.scheme not in ("http", "https") or not isinstance(host, str):
-        return None
-    if host not in _LOOPBACK_HOSTS:
-        return None
-    if parsed.username is not None or parsed.password is not None:
-        return None
-    if parsed.params or parsed.query or parsed.fragment:
-        return None
-    if parsed.path not in ("", "/"):
-        return None
-    authority = "[" + host + "]" if host == "::1" else host
-    if port is not None:
-        authority = authority + ":" + str(port)
-    return parsed.scheme + "://" + authority + "/api/chat"
-
-
-def _provider_available(provider: str) -> bool:
-    info = available_providers().get(provider)
-    return isinstance(info, dict) and bool(info.get("available"))
+    label = provider + ":" + model
+    kept, ignored = grounded(items, raw_text)
+    llm = parse_listing_from_items(listing_id, raw_text, kept, vocab, label)
+    rules = parse_listing(listing_id, raw_text, vocab)
+    return merge_parses(rules, llm, kept, ignored, vocab, label)
 
 
 def _unavailable(provider: str) -> str:
@@ -269,7 +192,18 @@ def _validate_item(item: object) -> dict:
             raise ValueError("included")
     else:
         included = True
-    return {"text": text, "kind": kind, "included": included}
+    validated = {"text": text, "kind": kind, "included": included}
+    if "unclear" in item:
+        if not isinstance(item["unclear"], bool):
+            raise ValueError("unclear")
+        if item["unclear"]:
+            validated["unclear"] = True
+    name = item.get("name")
+    if name is not None and not isinstance(name, str):
+        raise ValueError("name")
+    if isinstance(name, str) and name.strip() and len(name) <= _NAME_LIMIT:
+        validated["name"] = name.strip()
+    return validated
 
 
 def _resolve_item(
@@ -279,6 +213,8 @@ def _resolve_item(
     unresolved: list[dict],
     generic_hits: list[dict],
     excluded: list[str],
+    read_as: list[dict],
+    conflicts: list[str],
 ) -> None:
     if not isinstance(item, dict):
         raise ValueError("item")
@@ -289,8 +225,39 @@ def _resolve_item(
     included = item.get("included", True)
     if not isinstance(text, str) or not isinstance(kind, str) or not isinstance(included, bool):
         raise ValueError("item")
+    if item.get("unclear"):
+        unresolved.append({"text": text, "kind_hint": kind, "reason": "unclear", "candidates": []})
+        return
     clause = normalize(text)
-    if _alias_match(vocab, clause, included, kind, offers, unresolved, excluded):
+    offer_count = len(offers)
+    unresolved_count = len(unresolved)
+    matched = _alias_match(vocab, clause, included, kind, offers, unresolved, excluded)
+    name = item.get("name")
+    if included and isinstance(name, str) and kind == "body" and len(offers) == offer_count + 1:
+        # The words named a body; the model's standard name must agree, or it is a conflict
+        # ("EOS R5 C" read by the words as the EOS R5): ask the seller instead of guessing.
+        found = offers[-1]["product_id"]
+        named = vocab.exact_product(name, kind)
+        if named != found and (named is not None or not vocab.same_product(name, found)):
+            del offers[offer_count:]
+            conflicts.append(found)
+            unresolved.append({
+                "text": text if named is not None else name,
+                "kind_hint": kind,
+                "reason": "ambiguous" if named is not None else "unknown_variant",
+                "candidates": sorted({found, named}) if named is not None else [],
+            })
+            return
+    if included and isinstance(name, str) and len(offers) == offer_count and kind not in ACCESSORY_KINDS:
+        # The words did not name one product; the model's standard name may, if it is a
+        # catalog name in full.
+        product_id = vocab.exact_product(name, kind)
+        if product_id is not None:
+            del unresolved[unresolved_count:]
+            offers.append({"product_id": product_id, "kind": kind})
+            read_as.append({"text": text, "name": name, "product_id": product_id})
+            return
+    if matched:
         return
     if kind in ACCESSORY_KINDS or kind == "adapter":
         generic_hits.append({"kind": kind, "negated": not included, "text": text})
@@ -355,129 +322,3 @@ def _alias_match(
             _add_unique(excluded, item_kind)
         return True
     return bool(specific_matches)
-
-
-def _model(provider: str) -> str:
-    if provider == "anthropic":
-        chosen = os.environ.get("KITWISE_ANTHROPIC_MODEL", "").strip()
-        return chosen or _DEFAULT_ANTHROPIC_MODEL
-    if provider == "ollama":
-        return os.environ.get("KITWISE_OLLAMA_MODEL", "").strip()
-    return os.environ.get("KITWISE_OPENAI_MODEL", "").strip()
-
-
-def _complete(provider: str, raw_text: str) -> tuple[str, str]:
-    model = _model(provider)
-    if provider == "anthropic":
-        url = _ANTHROPIC_URL
-        headers = {
-            "x-api-key": os.environ.get("ANTHROPIC_API_KEY", "").strip(),
-            "anthropic-version": _ANTHROPIC_VERSION,
-            "content-type": "application/json",
-        }
-        payload = {
-            "model": model,
-            "max_tokens": 1024,
-            "system": SYSTEM_PROMPT,
-            "messages": [{"role": "user", "content": raw_text}],
-        }
-        data = _post_json(url, headers, payload)
-    elif provider == "ollama":
-        url = _ollama_chat_url()
-        if url is None:
-            raise ValueError("ollama_url")
-        payload = {
-            "model": model,
-            "stream": False,
-            "format": "json",
-            "messages": [
-                {"role": "system", "content": SYSTEM_PROMPT},
-                {"role": "user", "content": raw_text},
-            ],
-        }
-        data = _post_ollama(url, payload)
-    else:
-        url = _OPENAI_URL
-        headers = {
-            "authorization": "Bearer " + os.environ.get("OPENAI_API_KEY", "").strip(),
-            "content-type": "application/json",
-        }
-        payload = {
-            "model": model,
-            "response_format": {"type": "json_object"},
-            "messages": [
-                {"role": "system", "content": SYSTEM_PROMPT},
-                {"role": "user", "content": raw_text},
-            ],
-        }
-        data = _post_json(url, headers, payload)
-    return model, _answer(provider, data)
-
-
-def _post_json(url: str, headers: dict[str, str], payload: dict) -> dict:
-    request = urllib.request.Request(
-        url,
-        data=json.dumps(payload).encode("utf-8"),
-        headers=headers,
-        method="POST",
-    )
-    with urllib.request.urlopen(request, timeout=_TIMEOUT_SECONDS) as response:
-        body = response.read()
-    data = json.loads(body.decode("utf-8"))
-    if not isinstance(data, dict):
-        raise ValueError("response")
-    return data
-
-
-def _post_ollama(url: str, payload: dict) -> dict:
-    # ProxyHandler({}) ignores http_proxy. urlopen would send the listing away.
-    request = urllib.request.Request(
-        url,
-        data=json.dumps(payload).encode("utf-8"),
-        headers={"content-type": "application/json"},
-        method="POST",
-    )
-    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-    with opener.open(request, timeout=_TIMEOUT_SECONDS) as response:
-        body = response.read()
-    data = json.loads(body.decode("utf-8"))
-    if not isinstance(data, dict):
-        raise ValueError("response")
-    return data
-
-
-def _answer(provider: str, payload: dict) -> str:
-    if provider == "anthropic":
-        return _anthropic_text(payload)
-    if provider == "ollama":
-        return _ollama_text(payload)
-    return _openai_text(payload)
-
-
-def _ollama_text(payload: dict) -> str:
-    message = payload.get("message")
-    if not isinstance(message, dict):
-        raise ValueError("message")
-    text = message.get("content")
-    if not isinstance(text, str):
-        raise ValueError("content")
-    return text
-
-
-def _anthropic_text(payload: dict) -> str:
-    parts: list[str] = []
-    for block in payload["content"]:
-        if not isinstance(block, dict) or block.get("type") != "text":
-            continue
-        text = block["text"]
-        if not isinstance(text, str):
-            raise ValueError("text")
-        parts.append(text)
-    return "".join(parts)
-
-
-def _openai_text(payload: dict) -> str:
-    text = payload["choices"][0]["message"]["content"]
-    if not isinstance(text, str):
-        raise ValueError("content")
-    return text

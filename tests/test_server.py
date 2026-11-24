@@ -159,6 +159,16 @@ class ServerTests(unittest.TestCase):
         )
         urlopen.assert_not_called()
 
+        gemini_blank = dict(blank, GEMINI_API_KEY="", GOOGLE_API_KEY="", KITWISE_GEMINI_MODEL="")
+        with mock.patch.dict(os.environ, gemini_blank), mock.patch("urllib.request.urlopen") as urlopen:
+            status, body = self._post({"listings": self.kit_b_texts, "parser": "gemini"})
+        self.assertEqual(status, 200)
+        self.assertEqual(body["report"]["verdict"], rules_body["report"]["verdict"])
+        self.assertTrue(
+            all(row["parser"].startswith("rules (fallback: gemini unavailable)") for row in body["parsed"])
+        )
+        urlopen.assert_not_called()
+
     def test_ollama_parser_falls_back_without_a_request(self) -> None:
         rules_status, rules_body = self._post({"listings": self.kit_b_texts, "parser": "rules"})
         self.assertEqual(rules_status, 200)

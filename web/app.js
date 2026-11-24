@@ -41,7 +41,7 @@
     af_limited: "Limited autofocus",
     manual_focus_only: "Manual focus only"
   };
-  var PARSER_LABELS = { rules: "Rules", anthropic: "Anthropic", openai: "OpenAI", ollama: "Ollama" };
+  var PARSER_LABELS = { rules: "Rules", gemini: "Gemini", anthropic: "Anthropic", openai: "OpenAI", ollama: "Ollama" };
   var LINK_ONLY_MESSAGE = "Paste the listing's text (title and description), not its link — KITWISE works offline.";
   var OFFLINE_MESSAGE = "Can't reach the local KITWISE server. Is python -m kitwise serve still running?";
   var EMPTY_GRAPH = { nodes: [], edges: [] };
@@ -419,13 +419,16 @@
       option.value = name;
       option.disabled = !info.available;
       if (name === "rules") {
-        option.selected = true;
         option.textContent = info.available ? "Rules (offline)" : "Rules (" + info.reason + ")";
+      } else if (name === "gemini" && info.available) {
+        option.textContent = "Gemini + rules (recommended)";
       } else {
         option.textContent = info.available ? parserLabel(name) : parserLabel(name) + " (" + info.reason + ")";
       }
       select.appendChild(option);
     });
+    /* With a Gemini key the page reads with Gemini by default; otherwise with the offline rules. */
+    select.value = parsers.gemini && parsers.gemini.available ? "gemini" : "rules";
     state.parser = select.value || "rules";
     updatePrivacy();
   }
@@ -436,6 +439,10 @@
     if (name === "ollama") {
       note.hidden = false;
       note.textContent = "Listing text stays on this machine and is sent only to local Ollama.";
+    } else if (name === "gemini") {
+      note.hidden = false;
+      note.textContent = "Listing text is sent to Google Gemini to pick out the items; the graph still decides. " +
+        "On Gemini's free tier, Google may use the text to improve its products.";
     } else if (name === "anthropic" || name === "openai") {
       note.hidden = false;
       note.textContent = "Listing text will be sent to " + PARSER_LABELS[name] + ".";
@@ -1552,6 +1559,29 @@
     host.appendChild(list);
   }
 
+  /* What an AI reading added (a name it resolved) or ignored (words not in the listing). */
+  function appendLlmNotes(block, notes) {
+    var list;
+    if (!notes || (!(notes.read_as || []).length && !(notes.ignored || []).length)) {
+      return;
+    }
+    list = el("ul", "llm-notes");
+    (notes.read_as || []).forEach(function (note) {
+      var line = el("li");
+      line.appendChild(icon("sparkles"));
+      line.appendChild(el("span", null, "AI read “" + note.text + "” as " + (note.product_name || note.name) +
+        ". The graph confirmed it is a catalog product."));
+      list.appendChild(line);
+    });
+    (notes.ignored || []).forEach(function (text) {
+      var line = el("li", "is-ignored");
+      line.appendChild(icon("x-circle"));
+      line.appendChild(el("span", null, "Ignored “" + text + "”: the AI named it, but the listing doesn't contain it."));
+      list.appendChild(line);
+    });
+    block.appendChild(list);
+  }
+
   function metaLine(label, values) {
     var line = el("span");
     line.appendChild(el("b", null, label + ": "));
@@ -1590,6 +1620,7 @@
       meta.appendChild(metaLine("Includes", includes));
       meta.appendChild(metaLine("Excluded", listing.excluded || []));
       block.appendChild(meta);
+      appendLlmNotes(block, listing.llm_notes);
       host.appendChild(block);
     });
   }

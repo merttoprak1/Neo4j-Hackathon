@@ -23,12 +23,16 @@ from kitwise.parser_rules import Vocabulary, parse_listing
 from kitwise.store import Store, store_path
 
 _SYSTEM_PROMPT = (
-    "You extract camera-gear mentions from one used-marketplace listing. "
+    "You extract camera-gear mentions from one used-marketplace listing, which can be in any language. "
     "Return ONLY a JSON object: "
-    '{"items": [{"text": string, "kind": "body"|"lens"|"adapter"|"battery"|"charger"|"memory_card"|"other", "included": boolean}]}. '
-    "Copy each product's words exactly as written in the listing (brand, model, focal length, aperture). "
-    "Set included=false when the listing says the item is NOT included (for example 'no charger'). "
-    "Only extract: do not assess compatibility, list only items the listing mentions, and keep model numbers exactly as written without filling in missing ones."
+    '{"items": [{"text": string, "kind": "body"|"lens"|"adapter"|"battery"|"charger"|"memory_card"|"other", '
+    '"included": boolean, "unclear": boolean, "name": string}]}. '
+    "text: copy the item's words exactly as written in the listing (brand, model, focal length, aperture). "
+    "included: false when the listing says the item is not included, missing, lost, broken or sold separately (for example 'no charger'). "
+    "unclear: true when the listing does not make clear whether the item is included. "
+    "name: the standard brand and model name of a camera body, lens or adapter, only when the listing identifies it; "
+    "never guess a model and never fill in a missing model number. "
+    "Only extract: do not assess compatibility, and list only items the listing mentions."
 )
 _LISTING = "Canon EOS R6 body, battery and charger included, $1,100"
 _ITEMS = {
@@ -39,6 +43,9 @@ _ITEMS = {
     ]
 }
 _BLANK_LLM = {
+    "GEMINI_API_KEY": "",
+    "GOOGLE_API_KEY": "",
+    "KITWISE_GEMINI_MODEL": "",
     "ANTHROPIC_API_KEY": "",
     "OPENAI_API_KEY": "",
     "KITWISE_ANTHROPIC_MODEL": "",

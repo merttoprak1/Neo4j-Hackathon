@@ -1,0 +1,726 @@
+{
+ "about": "Held-out listings for comparing listing readers (scripts/compare_readers.py). Set A shaped the rules parser's doubt and spelling rules; sets B and C were written after those rules, and set C was never used to change the parser. Do not tune the parser to these listings, or the comparison stops meaning anything.",
+ "truth": "body and lens: a catalog product id, null when not in the listing, or OUT when the listing names a product that is not in the catalog (the right answer is UNKNOWN). battery, charger, memory_card: in, out, or null when the listing doesn't say.",
+ "cases": [
+  {
+   "set": "A",
+   "text": "selling my trusty a7iii, comes w/ the og battery + wall charger, no card sorry",
+   "body": "sony-a7-iii",
+   "lens": null,
+   "battery": "in",
+   "charger": "in",
+   "memory_card": "out"
+  },
+  {
+   "set": "A",
+   "text": "R6ii body only — shutter ~12k. batt included, charger not (use usb-c)",
+   "body": "canon-eos-r6-ii",
+   "lens": null,
+   "battery": "in",
+   "charger": "out",
+   "memory_card": null
+  },
+  {
+   "set": "A",
+   "text": "Nikon Zed 6 mark two, w/ FTZ, 2 x EN-EL15b",
+   "body": "nikon-z6-ii",
+   "lens": null,
+   "battery": "in",
+   "charger": null,
+   "memory_card": null
+  },
+  {
+   "set": "A",
+   "text": "Fujifilm XT-4 (silver) + 18-55 kit, batteries x3, no charger",
+   "body": "fujifilm-x-t4",
+   "lens": "fujifilm-xf-18-55",
+   "battery": "in",
+   "charger": "out",
+   "memory_card": null
+  },
+  {
+   "set": "A",
+   "text": "Sony Alpha 7 IV mirrorless camera body. Original box, strap, battery, USB cable. Charger NOT included.",
+   "body": "sony-a7-iv",
+   "lens": null,
+   "battery": "in",
+   "charger": "out",
+   "memory_card": null
+  },
+  {
+   "set": "A",
+   "text": "a6400 w kit lens 16-50, 1 batt, 64 gig sd",
+   "body": "sony-a6400",
+   "lens": "sony-e-pz-16-50",
+   "battery": "in",
+   "charger": null,
+   "memory_card": "in"
+  },
+  {
+   "set": "A",
+   "text": "Canon EOS R 6 Mark II",
+   "body": "canon-eos-r6-ii",
+   "lens": null,
+   "battery": null,
+   "charger": null,
+   "memory_card": null
+  },
+  {
+   "set": "A",
+   "text": "Z6 2 + 24-70 f4 S, one battery, XQD 64gb",
+   "body": "nikon-z6-ii",
+   "lens": "nikon-z-24-70-f4",
+   "battery": "in",
+   "charger": null,
+   "memory_card": "in"
+  },
+  {
+   "set": "A",
+   "text": "Sony A7R3 body + NP-FZ100 x2",
+   "body": "OUT",
+   "lens": null,
+   "battery": "in",
+   "charger": null,
+   "memory_card": null
+  },
+  {
+   "set": "A",
+   "text": "Canon R5 w/ RF 24-105L, 2 batts (LP-E6NH), no charger, CFexpress 128GB incl.",
+   "body": "canon-eos-r5",
+   "lens": "canon-rf-24-105-l",
+   "battery": "in",
+   "charger": "out",
+   "memory_card": "in"
+  },
+  {
+   "set": "A",
+   "text": "fuji x s10 with xc 15-45 and 2 batteries",
+   "body": "fujifilm-x-s10",
+   "lens": "fujifilm-xc-15-45",
+   "battery": "in",
+   "charger": null,
+   "memory_card": null
+  },
+  {
+   "set": "A",
+   "text": "NIKON Z50 + 16-50 DX VR kit lens. comes w batt but no charger",
+   "body": "nikon-z50",
+   "lens": "nikon-z-dx-16-50",
+   "battery": "in",
+   "charger": "out",
+   "memory_card": null
+  },
+  {
+   "set": "A",
+   "text": "Sony a7c, battery x1, charger yes, card no",
+   "body": "sony-a7c",
+   "lens": null,
+   "battery": "in",
+   "charger": "in",
+   "memory_card": "out"
+  },
+  {
+   "set": "A",
+   "text": "EOS RP + EF adapter + 50mm 1.8 stm",
+   "body": "canon-eos-rp",
+   "lens": "canon-ef-50-f18-stm",
+   "battery": null,
+   "charger": null,
+   "memory_card": null
+  },
+  {
+   "set": "A",
+   "text": "Selling Panasonic Lumix S5 body with battery",
+   "body": "OUT",
+   "lens": null,
+   "battery": "in",
+   "charger": null,
+   "memory_card": null
+  },
+  {
+   "set": "A",
+   "text": "sony a 7 iii body",
+   "body": "sony-a7-iii",
+   "lens": null,
+   "battery": null,
+   "charger": null,
+   "memory_card": null
+  },
+  {
+   "set": "A",
+   "text": "Canon R10 + RF-S 18-45, charger included, battery missing",
+   "body": "canon-eos-r10",
+   "lens": "canon-rf-s-18-45",
+   "battery": "out",
+   "charger": "in",
+   "memory_card": null
+  },
+  {
+   "set": "A",
+   "text": "X-T30 II w/ XF 35mm f2",
+   "body": "fujifilm-x-t30-ii",
+   "lens": "fujifilm-xf-35-f2",
+   "battery": null,
+   "charger": null,
+   "memory_card": null
+  },
+  {
+   "set": "A",
+   "text": "Sony ZV-E10 kit (16-50), w/ 3rd party battery",
+   "body": "sony-zv-e10",
+   "lens": "sony-e-pz-16-50",
+   "battery": "in",
+   "charger": null,
+   "memory_card": null
+  },
+  {
+   "set": "A",
+   "text": "Nikon Zf black, includes EN-EL15c and charger MH-25a",
+   "body": "nikon-zf",
+   "lens": null,
+   "battery": "in",
+   "charger": "in",
+   "memory_card": null
+  },
+  {
+   "set": "A",
+   "text": "Canon EOS R7 body - battery & charger included - no SD",
+   "body": "canon-eos-r7",
+   "lens": null,
+   "battery": "in",
+   "charger": "in",
+   "memory_card": "out"
+  },
+  {
+   "set": "A",
+   "text": "Sony a7 III. It does have a battery but I lost the charger",
+   "body": "sony-a7-iii",
+   "lens": null,
+   "battery": "in",
+   "charger": "out",
+   "memory_card": null
+  },
+  {
+   "set": "A",
+   "text": "Fujifilm X-T3, comes with everything except the charger: battery, strap, 64GB card",
+   "body": "fujifilm-x-t3",
+   "lens": null,
+   "battery": "in",
+   "charger": "out",
+   "memory_card": "in"
+  },
+  {
+   "set": "A",
+   "text": "Sony A7iii (body) — no batt, no chgr, no card :(",
+   "body": "sony-a7-iii",
+   "lens": null,
+   "battery": "out",
+   "charger": "out",
+   "memory_card": "out"
+  },
+  {
+   "set": "A",
+   "text": "Olympus OM-D E-M10 III body",
+   "body": "OUT",
+   "lens": null,
+   "battery": null,
+   "charger": null,
+   "memory_card": null
+  },
+  {
+   "set": "A",
+   "text": "canon r50 kit w 18-45 + extra battery, charger is missing",
+   "body": "canon-eos-r50",
+   "lens": "canon-rf-s-18-45",
+   "battery": "in",
+   "charger": "out",
+   "memory_card": null
+  },
+  {
+   "set": "A",
+   "text": "Sony A7 IV + Sigma 24-70 2.8 DG DN Art (E mount)",
+   "body": "sony-a7-iv",
+   "lens": "OUT",
+   "battery": null,
+   "charger": null,
+   "memory_card": null
+  },
+  {
+   "set": "A",
+   "text": "Nikon Z6III, needs a new battery (old one dead, not included)",
+   "body": "nikon-z6-iii",
+   "lens": null,
+   "battery": "out",
+   "charger": null,
+   "memory_card": null
+  },
+  {
+   "set": "A",
+   "text": "Fuji X-H2S body only, batteries: 2 (NP-W235), no charger (charges via usb-c)",
+   "body": "fujifilm-x-h2s",
+   "lens": null,
+   "battery": "in",
+   "charger": "out",
+   "memory_card": null
+  },
+  {
+   "set": "A",
+   "text": "Canon R8 with battery, charger not in the box, 128 gb sd card",
+   "body": "canon-eos-r8",
+   "lens": null,
+   "battery": "in",
+   "charger": "out",
+   "memory_card": "in"
+  },
+  {
+   "set": "B",
+   "text": "Moving sale!! my old a6000 w/ 16-50 pancake, 2 batts, wall charger. card not incl",
+   "body": "sony-a6000",
+   "lens": "sony-e-pz-16-50",
+   "battery": "in",
+   "charger": "in",
+   "memory_card": "out"
+  },
+  {
+   "set": "B",
+   "text": "Canon R6 Mk II, ~15k actuations. Battery yes. Charger? no, charge it over usb-c",
+   "body": "canon-eos-r6-ii",
+   "lens": null,
+   "battery": "in",
+   "charger": "out",
+   "memory_card": null
+  },
+  {
+   "set": "B",
+   "text": "nikon z fc + 28mm 2.8 SE, battery, no charging brick",
+   "body": "nikon-zfc",
+   "lens": "nikon-z-28-f28",
+   "battery": "in",
+   "charger": "out",
+   "memory_card": null
+  },
+  {
+   "set": "B",
+   "text": "FUJI X-T5 BODY BLACK *MINT* BOX/ PAPERS, 1x NP-W235",
+   "body": "fujifilm-x-t5",
+   "lens": null,
+   "battery": "in",
+   "charger": null,
+   "memory_card": null
+  },
+  {
+   "set": "B",
+   "text": "A7S3 body for video folks. Two batteries. SD and CFexpress A not included",
+   "body": "sony-a7s-iii",
+   "lens": null,
+   "battery": "in",
+   "charger": null,
+   "memory_card": "out"
+  },
+  {
+   "set": "B",
+   "text": "sony a7rv + 24-70 gm2, batteries x4, charger, 2 cfexpress",
+   "body": "sony-a7r-v",
+   "lens": "sony-fe-24-70-gm-ii",
+   "battery": "in",
+   "charger": "in",
+   "memory_card": "in"
+  },
+  {
+   "set": "B",
+   "text": "Canon EOS R100 w/ 18-45 kit. comes with battery n charger",
+   "body": "canon-eos-r100",
+   "lens": "canon-rf-s-18-45",
+   "battery": "in",
+   "charger": "in",
+   "memory_card": null
+  },
+  {
+   "set": "B",
+   "text": "Selling Z8. No battery (sold separately), no card, charger is included",
+   "body": "nikon-z8",
+   "lens": null,
+   "battery": "out",
+   "charger": "in",
+   "memory_card": "out"
+  },
+  {
+   "set": "B",
+   "text": "Fujifilm X100V like new with charger",
+   "body": "OUT",
+   "lens": null,
+   "battery": null,
+   "charger": "in",
+   "memory_card": null
+  },
+  {
+   "set": "B",
+   "text": "Canon 5D Mark IV body with 2 batteries",
+   "body": "OUT",
+   "lens": null,
+   "battery": "in",
+   "charger": null,
+   "memory_card": null
+  },
+  {
+   "set": "B",
+   "text": "Sony a9 mk2 sports body, battery & grip",
+   "body": "sony-a9-ii",
+   "lens": null,
+   "battery": "in",
+   "charger": null,
+   "memory_card": null
+  },
+  {
+   "set": "B",
+   "text": "XS20 + 18-55 2.8-4 (kit) + extra NP-W235",
+   "body": "fujifilm-x-s20",
+   "lens": "fujifilm-xf-18-55",
+   "battery": "in",
+   "charger": null,
+   "memory_card": null
+  },
+  {
+   "set": "B",
+   "text": "Nikon Z 5 + 24-50, 1 battery, the charger got lost in a move",
+   "body": "nikon-z5",
+   "lens": "nikon-z-24-50",
+   "battery": "in",
+   "charger": "out",
+   "memory_card": null
+  },
+  {
+   "set": "B",
+   "text": "R8 body. Batt has seen better days but works. No charger.",
+   "body": "canon-eos-r8",
+   "lens": null,
+   "battery": "in",
+   "charger": "out",
+   "memory_card": null
+  },
+  {
+   "set": "B",
+   "text": "Sony A7 Mark 4 body with 3rd party charger, missing the battery",
+   "body": "sony-a7-iv",
+   "lens": null,
+   "battery": "out",
+   "charger": "in",
+   "memory_card": null
+  },
+  {
+   "set": "B",
+   "text": "EOS R50 white + RF-S 18-45 + 64GB sandisk extreme",
+   "body": "canon-eos-r50",
+   "lens": "canon-rf-s-18-45",
+   "battery": null,
+   "charger": null,
+   "memory_card": "in"
+  },
+  {
+   "set": "B",
+   "text": "X-T3 w/ Fringer EF-FX Pro II + Canon EF 50 1.8 STM",
+   "body": "fujifilm-x-t3",
+   "lens": "canon-ef-50-f18-stm",
+   "battery": null,
+   "charger": null,
+   "memory_card": null
+  },
+  {
+   "set": "B",
+   "text": "Nikon Z6iii w FTZ2 adapter + AF-S 50mm f/1.8G, no battery!!",
+   "body": "nikon-z6-iii",
+   "lens": "nikon-af-s-50-f18g",
+   "battery": "out",
+   "charger": null,
+   "memory_card": null
+  },
+  {
+   "set": "B",
+   "text": "sony zve10 mk2, comes w/ battery, no charger, no sd",
+   "body": "sony-zv-e10-ii",
+   "lens": null,
+   "battery": "in",
+   "charger": "out",
+   "memory_card": "out"
+  },
+  {
+   "set": "B",
+   "text": "Canon R7 + 18-150, batteries not incl., charger incl.",
+   "body": "canon-eos-r7",
+   "lens": "canon-rf-s-18-150",
+   "battery": "out",
+   "charger": "in",
+   "memory_card": null
+  },
+  {
+   "set": "B",
+   "text": "X-E4 silver w XF 27 2.8, battery incl but charger missing",
+   "body": "fujifilm-x-e4",
+   "lens": "fujifilm-xf-27-f28",
+   "battery": "in",
+   "charger": "out",
+   "memory_card": null
+  },
+  {
+   "set": "B",
+   "text": "Sony A1 body only, w/o batt",
+   "body": "sony-a1",
+   "lens": null,
+   "battery": "out",
+   "charger": null,
+   "memory_card": null
+  },
+  {
+   "set": "B",
+   "text": "nikon zf w/ 40mm f2 se. battery? yes. charger? nope",
+   "body": "nikon-zf",
+   "lens": "nikon-z-40-f2",
+   "battery": "in",
+   "charger": "out",
+   "memory_card": null
+  },
+  {
+   "set": "B",
+   "text": "Canon R5 mark ii + RF 24-70 2.8L, 3 x LP-E6P, CFE B 512gb",
+   "body": "canon-eos-r5-ii",
+   "lens": "canon-rf-24-70-f28l",
+   "battery": "in",
+   "charger": null,
+   "memory_card": "in"
+  },
+  {
+   "set": "B",
+   "text": "A6700, battery is not included, charger is",
+   "body": "sony-a6700",
+   "lens": null,
+   "battery": "out",
+   "charger": "in",
+   "memory_card": null
+  },
+  {
+   "set": "B",
+   "text": "Z30 vlog kit (16-50 + tripod grip), battery, card reader",
+   "body": "nikon-z30",
+   "lens": "nikon-z-dx-16-50",
+   "battery": "in",
+   "charger": null,
+   "memory_card": null
+  },
+  {
+   "set": "B",
+   "text": "Fuji XH2 w/ 16-80 f4, two NP-W235, no charger but USB-C works",
+   "body": "fujifilm-x-h2",
+   "lens": "fujifilm-xf-16-80",
+   "battery": "in",
+   "charger": "out",
+   "memory_card": null
+  },
+  {
+   "set": "B",
+   "text": "Sony a7c ii, battery not working, needs replacement",
+   "body": "sony-a7c-ii",
+   "lens": null,
+   "battery": "out",
+   "charger": null,
+   "memory_card": null
+  },
+  {
+   "set": "B",
+   "text": "Canon EOS RP body + battery grip + 1 batt",
+   "body": "canon-eos-rp",
+   "lens": null,
+   "battery": "in",
+   "charger": null,
+   "memory_card": null
+  },
+  {
+   "set": "B",
+   "text": "Panasonic G9 ii w/ battery and charger",
+   "body": "OUT",
+   "lens": null,
+   "battery": "in",
+   "charger": "in",
+   "memory_card": null
+  },
+  {
+   "set": "C",
+   "text": "Upgrading so letting go of my Sony A7 Mk III, 2 OEM batteries, Sony charger, no SD",
+   "body": "sony-a7-iii",
+   "lens": null,
+   "battery": "in",
+   "charger": "in",
+   "memory_card": "out"
+  },
+  {
+   "set": "C",
+   "text": "canon eos r body only. it's missing the battery door but works fine. 1 batt incl.",
+   "body": "canon-eos-r",
+   "lens": null,
+   "battery": "in",
+   "charger": null,
+   "memory_card": null
+  },
+  {
+   "set": "C",
+   "text": "Nikon Z7II + 24-120 f/4 S. I'll include 2 batteries. Charger not part of the deal",
+   "body": "nikon-z7-ii",
+   "lens": "nikon-z-24-120-f4-s",
+   "battery": "in",
+   "charger": "out",
+   "memory_card": null
+  },
+  {
+   "set": "C",
+   "text": "Fujifilm X-T50 charcoal, kit with XC 15-45, battery, NO charger and no memory card",
+   "body": "fujifilm-x-t50",
+   "lens": "fujifilm-xc-15-45",
+   "battery": "in",
+   "charger": "out",
+   "memory_card": "out"
+  },
+  {
+   "set": "C",
+   "text": "A7IV, comes w/ 2 batts. charger lost. 128GB V60 SD included",
+   "body": "sony-a7-iv",
+   "lens": null,
+   "battery": "in",
+   "charger": "out",
+   "memory_card": "in"
+  },
+  {
+   "set": "C",
+   "text": "R6 mark iii w/ RF 24-105 f4L, everything but the charger",
+   "body": "canon-eos-r6-iii",
+   "lens": "canon-rf-24-105-l",
+   "battery": null,
+   "charger": "out",
+   "memory_card": null
+  },
+  {
+   "set": "C",
+   "text": "Sony FX30 cinema line body. Batteries x3 and dual charger",
+   "body": "sony-fx30",
+   "lens": null,
+   "battery": "in",
+   "charger": "in",
+   "memory_card": null
+  },
+  {
+   "set": "C",
+   "text": "nikon z50 ii w 18-140, battery? ya. charger? nah",
+   "body": "nikon-z50-ii",
+   "lens": "nikon-z-dx-18-140",
+   "battery": "in",
+   "charger": "out",
+   "memory_card": null
+  },
+  {
+   "set": "C",
+   "text": "Ricoh GR IIIx with 2 batteries",
+   "body": "OUT",
+   "lens": null,
+   "battery": "in",
+   "charger": null,
+   "memory_card": null
+  },
+  {
+   "set": "C",
+   "text": "Canon R100 + 18-45, battery included, I don't have the charger anymore",
+   "body": "canon-eos-r100",
+   "lens": "canon-rf-s-18-45",
+   "battery": "in",
+   "charger": "out",
+   "memory_card": null
+  },
+  {
+   "set": "C",
+   "text": "Fuji XS-10 body, has 3 batteries, charger, 64GB sandisk",
+   "body": "fujifilm-x-s10",
+   "lens": null,
+   "battery": "in",
+   "charger": "in",
+   "memory_card": "in"
+  },
+  {
+   "set": "C",
+   "text": "Selling sony alpha a6100 with the 16-50 kit, bought 2021, battery & charger",
+   "body": "sony-a6100",
+   "lens": "sony-e-pz-16-50",
+   "battery": "in",
+   "charger": "in",
+   "memory_card": null
+  },
+  {
+   "set": "C",
+   "text": "Z9 body, no batteries included (EN-EL18d sold separately), 2x CFexpress B 325GB",
+   "body": "nikon-z9",
+   "lens": null,
+   "battery": "out",
+   "charger": null,
+   "memory_card": "in"
+  },
+  {
+   "set": "C",
+   "text": "EOS R5 C body",
+   "body": "OUT",
+   "lens": null,
+   "battery": null,
+   "charger": null,
+   "memory_card": null
+  },
+  {
+   "set": "C",
+   "text": "Canon RP. Battery: yes. Charger: no.",
+   "body": "canon-eos-rp",
+   "lens": null,
+   "battery": "in",
+   "charger": "out",
+   "memory_card": null
+  },
+  {
+   "set": "C",
+   "text": "XT30 mk2 w/ 35mm f2, battery works great, charger got damaged so not included",
+   "body": "fujifilm-x-t30-ii",
+   "lens": "fujifilm-xf-35-f2",
+   "battery": "in",
+   "charger": "out",
+   "memory_card": null
+  },
+  {
+   "set": "C",
+   "text": "Sony a7cr, no box, comes with battery + charger, 256gb card",
+   "body": "sony-a7cr",
+   "lens": null,
+   "battery": "in",
+   "charger": "in",
+   "memory_card": "in"
+  },
+  {
+   "set": "C",
+   "text": "Nikon Z 8 w FTZ II + AF-S 85mm 1.8G, no charger (charges in camera)",
+   "body": "nikon-z8",
+   "lens": "nikon-af-s-85-f18g",
+   "battery": null,
+   "charger": "out",
+   "memory_card": null
+  },
+  {
+   "set": "C",
+   "text": "canon r10 kit, the battery is dead and needs replacing, charger incl",
+   "body": "canon-eos-r10",
+   "lens": null,
+   "battery": "out",
+   "charger": "in",
+   "memory_card": null
+  },
+  {
+   "set": "C",
+   "text": "X-H2 with XF 16-55 2.8 + 2 x NP-W235 + Fuji BC-W235 charger",
+   "body": "fujifilm-x-h2",
+   "lens": "fujifilm-xf-16-55-f28",
+   "battery": "in",
+   "charger": "in",
+   "memory_card": null
+  }
+ ]
+}
