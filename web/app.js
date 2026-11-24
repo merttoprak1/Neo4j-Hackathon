@@ -53,7 +53,8 @@
     check: "Check a kit · KITWISE",
     how: "How it works · KITWISE",
     about: "About · KITWISE",
-    legal: "Disclaimer & privacy · KITWISE"
+    legal: "Disclaimer & privacy · KITWISE",
+    guide: "Guide · KITWISE"
   };
 
   var state = {
@@ -1659,7 +1660,7 @@
     if (/^#kit=/.test(hash) || hash === "#paste" || hash === "#/check") {
       return "check";
     }
-    match = /^#\/(how|about|legal)$/.exec(hash);
+    match = /^#\/(how|guide|about|legal)$/.exec(hash);
     return match ? match[1] : "home";
   }
 
@@ -1904,9 +1905,20 @@
     });
   }
 
+  /* Show Ctrl instead of the Mac command key on other systems. */
+  function setModifierKey() {
+    var platform = String((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "");
+    if (!/mac|iphone|ipad/i.test(platform)) {
+      document.querySelectorAll("[data-mod-key]").forEach(function (node) {
+        node.textContent = "Ctrl";
+      });
+    }
+  }
+
   function boot() {
     var start = readHash();
     showView(routeOf(String(window.location.hash || "")), false);
+    setModifierKey();
     loadTheme();
     bindTabs();
     bindPaste();

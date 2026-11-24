@@ -65,6 +65,7 @@
         <a class="nav-link" href="#/" data-nav="home">Home</a>
         <a class="nav-link mobile-only" href="#/check" data-nav="check">Check a kit</a>
         <a class="nav-link" href="#/how" data-nav="how">How it works</a>
+        <a class="nav-link" href="#/guide" data-nav="guide">Guide</a>
         <a class="nav-link" href="#/about" data-nav="about">About</a>
         <a class="nav-link" href="#/legal" data-nav="legal">Disclaimer</a>
       </nav>
@@ -140,7 +141,7 @@
             <li class="step"><span class="step-num">2</span><h3>The graph checks every connection</h3><p>Each part is matched to the catalog. Then Relate follows mounts, adapters, sensor coverage, battery families, card formats and speed classes.</p></li>
             <li class="step"><span class="step-num">3</span><h3>Get a clear answer</h3><p>A verdict, the cheapest way to finish the kit, questions for the seller, and the exact path behind each answer.</p></li>
           </ol>
-          <p class="section-link"><a class="link-arrow" href="#/how">Read the full walkthrough<svg class="icon"><use href="#i-arrow-right"></use></svg></a></p>
+          <p class="section-link"><a class="link-arrow" href="#/guide">How to use it, step by step<svg class="icon"><use href="#i-arrow-right"></use></svg></a></p>
         </section>
 
         <section class="section" aria-labelledby="features-title">
@@ -155,7 +156,7 @@
             <article class="feature"><span class="tile-icon"><svg class="icon"><use href="#i-message"></use></svg></span><h3>Questions for the seller</h3><p>When a listing is vague, you get the exact question to ask instead of a guess.</p></article>
             <article class="feature"><span class="tile-icon"><svg class="icon"><use href="#i-route"></use></svg></span><h3>Proof for every answer</h3><p>Each check opens into the graph path that decided it. Nothing is hidden.</p></article>
             <article class="feature"><span class="tile-icon"><svg class="icon"><use href="#i-lock"></use></svg></span><h3>Private by default</h3><p>Everything runs on your computer. Listings stay local unless you choose a cloud AI reading mode (Anthropic or OpenAI).</p></article>
-            <article class="feature"><span class="tile-icon"><svg class="icon"><use href="#i-help"></use></svg></span><h3>Honest about limits</h3><p>Anything that isn't exactly one known product stays UNKNOWN. No guesses, ever.</p></article>
+            <article class="feature"><span class="tile-icon"><svg class="icon"><use href="#i-help"></use></svg></span><h3>Honest about limits</h3><p>A product that doesn't match exactly one catalog item stays UNKNOWN, with the question to ask. KITWISE asks instead of guessing.</p></article>
           </div>
         </section>
 
@@ -220,7 +221,7 @@
             </label>
             <textarea id="listings-input" rows="6" placeholder="Paste a listing here — the whole thing, as it is. Paste the next one when you're ready."></textarea>
             <div class="paste-foot">
-              <span class="hint"><kbd>⌘</kbd><kbd>↵</kbd> to add typed text</span>
+              <span class="hint"><kbd data-mod-key>⌘</kbd><kbd>↵</kbd> to add typed text</span>
               <button type="button" id="add-listing" class="btn btn-soft btn-sm" data-lock="1">
                 <svg class="icon"><use href="#i-plus"></use></svg>Add listing
               </button>
@@ -249,6 +250,7 @@
             </button>
           </div>
           <p class="auto-note"><svg class="icon"><use href="#i-refresh"></use></svg>Results update automatically as you paste.</p>
+          <p class="guide-note"><a href="#/guide">How to paste listings and read the results</a></p>
 
           <div class="parser-field">
             <label for="parser-select">Reading mode</label>
@@ -271,6 +273,7 @@
           </div>
           <h2>Check a camera kit before you buy</h2>
           <p>Pick a demo kit or paste listings. KITWISE follows the real connections — mounts, adapters, batteries, cards — and tells you what works, what's missing and what to ask the seller.</p>
+          <p class="guide-note">New here? <a href="#/guide">Read the one-minute guide</a>.</p>
           <div class="empty-actions">
             <button type="button" class="btn btn-primary" data-goto="kits"><svg class="icon"><use href="#i-sparkles"></use></svg>Browse demo kits</button>
             <button type="button" class="btn btn-soft" data-goto="paste"><svg class="icon"><use href="#i-clipboard"></use></svg>Paste listings</button>
@@ -473,6 +476,74 @@ relate / kitwise-demo</pre>
         </div>
       </div>
 
+      <div class="view" data-view="guide" hidden>
+        <header class="page-hero">
+          <p class="eyebrow">Guide</p>
+          <h1 tabindex="-1">How to use KITWISE</h1>
+          <p class="lead">Check a kit in about a minute: paste the listings, read the verdict, and ask the seller about anything KITWISE can't confirm. This page also lists what it can't read yet.</p>
+        </header>
+        <div class="page-body">
+          <section class="page-section" aria-labelledby="guide-steps-title">
+            <h2 id="guide-steps-title">Check a kit in four steps</h2>
+            <ol class="steps guide-steps">
+              <li class="step"><span class="step-num">1</span><h3>Open Check a kit</h3><p>Pick a demo kit to see an example, or choose <strong>Paste listings</strong> to check your own.</p></li>
+              <li class="step"><span class="step-num">2</span><h3>Paste one listing at a time</h3><p>Copy the whole listing (title, description and price) and paste it into the box. Each paste becomes its own card. If you type instead, press <strong>Add listing</strong>. To paste several listings at once, put a line of three dashes (<code>---</code>) between them.</p></li>
+              <li class="step"><span class="step-num">3</span><h3>Build the whole kit</h3><p>All the cards together form one kit, even when they come from different sellers. Add the body, the lenses and the accessories you plan to buy. Results update as you paste; edit or remove a card to try another combination.</p></li>
+              <li class="step"><span class="step-num">4</span><h3>Read the answer</h3><p>The verdict comes first, then the checks for each camera body, the cheapest fixes and the questions for the seller. The next section explains each part.</p></li>
+            </ol>
+          </section>
+
+          <section class="page-section" aria-labelledby="guide-report-title">
+            <h2 id="guide-report-title">Reading the report</h2>
+            <p>Each camera body gets four checks: lens, battery, charging and memory card. Each check has one of four statuses.</p>
+            <div class="table-wrap">
+              <table class="rel-table rules-table">
+                <thead><tr><th scope="col">What it means</th><th scope="col">Status</th></tr></thead>
+                <tbody>
+                  <tr><td>The kit covers this need. <strong>Show graph path</strong> opens the path in the graph that proves it.</td><td><span class="status st-OK"><svg class="icon"><use href="#i-check-circle"></use></svg>OK</span></td></tr>
+                  <tr><td>It works, with a catch: for example, the camera can only charge over USB, or an SD card is too slow (or of unknown speed) for 4K video.</td><td><span class="status st-WARN"><svg class="icon"><use href="#i-alert"></use></svg>Warning</span></td></tr>
+                  <tr><td>Nothing in the kit covers this need. <strong>Cheapest fixes</strong> lists the lowest-priced catalog item that closes the gap.</td><td><span class="status st-MISSING"><svg class="icon"><use href="#i-x-circle"></use></svg>Missing</span></td></tr>
+                  <tr><td>KITWISE can't confirm this from the listings. <strong>Ask the seller</strong> gives you the question to ask, often with <strong>Did you mean</strong> suggestions and whether each one would fit.</td><td><span class="status st-UNKNOWN"><svg class="icon"><use href="#i-help"></use></svg>Unknown</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="note">The verdict at the top combines the checks into READY, NEEDS PARTS, UNKNOWN or NO BODY; <a href="#/how">How it works</a> shows the exact rules. The cost tiles show what the listings ask (<strong>Listed</strong>), what the fixes add (<strong>To complete</strong>) and the <strong>Estimated</strong> total. A total marked “not final” still has unknowns or unpriced listings.</p>
+          </section>
+
+          <section class="page-section" aria-labelledby="guide-tips-title">
+            <h2 id="guide-tips-title">Tips for a better answer</h2>
+            <ul class="check-list guide-list">
+              <li><span><strong>Paste the text, not the link.</strong> KITWISE works offline and never opens marketplace pages.</span></li>
+              <li><span><strong>Keep the seller's words.</strong> Shorthand and common spellings are fine: “A7III”, “R6 mk2”, “XT-4”, “batts”, “chrgr”.</span></li>
+              <li><span><strong>Make sure the listing says what's included.</strong> “Battery included”, “no charger” and “Not included: charger, battery” are read reliably. If a listing is vague, ask the seller and add the answer to the card.</span></li>
+              <li><span><strong>Check what was read.</strong> Open <strong>What KITWISE read</strong> at the bottom of the report: each listing shows the products found and its Includes and Excluded lines. If something is wrong, edit the card.</span></li>
+              <li><span><strong>Use English listings.</strong> The default reader reads English only. See the limits below.</span></li>
+            </ul>
+          </section>
+
+          <section class="page-section" aria-labelledby="guide-limits-title">
+            <h2 id="guide-limits-title">What KITWISE can't read yet</h2>
+            <p>The default reader is a set of rules, not an AI. It reads common wording well and is built to say UNKNOWN or ask the seller rather than guess, but it has limits:</p>
+            <ul class="limit-list">
+              <li><strong>English only.</strong> Listings in other languages aren't read. An optional AI reading mode (Anthropic, OpenAI or a local Ollama model) can extract them, and the graph still makes every decision.</li>
+              <li><strong>Only catalog products.</strong> The catalog has 72 mirrorless bodies on Sony E, Canon RF, Nikon Z and Fujifilm X, with their lenses and accessories. Anything else is UNKNOWN. A close variant that isn't in the catalog can be read as its base model: the Canon EOS R5 C is read as the EOS R5.</li>
+              <li><strong>Unusual wording.</strong> When a doubtful word sits next to an accessory (“I lost the charger”, “everything except the charger”), KITWISE asks the seller instead of counting it. Question-and-answer lines such as “Charger? nah”, or “everything but the charger”, can still be read as included.</li>
+              <li><strong>Names it has never seen.</strong> A model code it can't match, such as “R8” or “G9 II”, is reported as UNKNOWN. A name spelled out in words, such as “Zed 6 mark two”, can be missed altogether.</li>
+              <li><strong>A number right after a model name</strong>, as in “Z6 2”, is never guessed. It stays UNKNOWN.</li>
+              <li><strong>Facts and prices are curated for this demo.</strong> See <a href="#/legal">Disclaimer &amp; privacy</a>.</li>
+            </ul>
+          </section>
+
+          <aside class="callout">
+            <span class="callout-icon"><svg class="icon"><use href="#i-message"></use></svg></span>
+            <div>
+              <h2>When in doubt, ask the seller</h2>
+              <p>KITWISE is a well-informed second opinion. Use its questions, and confirm anything that matters with the seller before you pay.</p>
+            </div>
+          </aside>
+        </div>
+      </div>
+
       <div class="view" data-view="about" hidden>
         <header class="page-hero">
           <p class="eyebrow">About</p>
@@ -510,7 +581,7 @@ relate / kitwise-demo</pre>
             <h2 id="faq-title">Frequently asked questions</h2>
             <div class="faq">
               <details><summary>Can I paste a link to a listing?<svg class="icon chev"><use href="#i-chevron"></use></svg></summary><p>No. KITWISE works offline and never visits marketplaces. Copy the listing's text (title, description and price) and paste that instead.</p></details>
-              <details><summary>What if it doesn't recognize something?<svg class="icon chev"><use href="#i-chevron"></use></svg></summary><p>It says so. The item stays UNKNOWN, KITWISE suggests the closest catalog products, and it gives you the question to ask the seller.</p></details>
+              <details><summary>What if it doesn't recognize something?<svg class="icon chev"><use href="#i-chevron"></use></svg></summary><p>Usually it says so: the item stays UNKNOWN, KITWISE suggests the closest catalog products, and it gives you the question to ask the seller. Unusual wording can still slip through, so check <strong>What KITWISE read</strong> in the report. The <a href="#/guide">Guide</a> lists the known limits.</p></details>
               <details><summary>Are the prices real?<svg class="icon chev"><use href="#i-chevron"></use></svg></summary><p>No. Prices are illustrative estimates for this demo, not live market data. Always check the actual price with the seller.</p></details>
               <details><summary>Does it use AI?<svg class="icon chev"><use href="#i-chevron"></use></svg></summary><p>Not by default. The standard reading mode is an offline rules parser. You can switch to an Anthropic or OpenAI reading mode with your own API key, or to a model that runs on your own computer through Ollama, but even then the AI only extracts mentions. The graph makes every decision.</p></details>
               <details><summary>Is my data stored or shared?<svg class="icon chev"><use href="#i-chevron"></use></svg></summary><p>No. There's no account, no cookies and no analytics, and the page loads nothing from the internet. See <a href="#/legal">Disclaimer &amp; privacy</a> for details.</p></details>
@@ -555,6 +626,7 @@ relate / kitwise-demo</pre>
               <h2><svg class="icon"><use href="#i-book"></use></svg>Catalog limits</h2>
               <ul>
                 <li>Only products in the catalog are known. Everything else is reported as UNKNOWN.</li>
+                <li>The offline reader reads English listings and common wording. The <a href="#/guide">Guide</a> lists what it can't read yet.</li>
                 <li>The 4K card speed is the minimum for each body's standard 4K recording. Higher-bitrate modes can need faster cards.</li>
                 <li>Batteries are grouped by family. Some bodies charge in camera only with the newest member of a family.</li>
                 <li>A few facts are deliberately left unknown when the maker doesn't clearly document them, such as USB charging on the Canon EOS RP, R10, R3 and R1 and the Fujifilm X-H1.</li>
@@ -602,6 +674,7 @@ relate / kitwise-demo</pre>
             <li><a href="#/check">Check a kit</a></li>
             <li><a href="#paste">Paste listings</a></li>
             <li><a href="#/how">How it works</a></li>
+            <li><a href="#/guide">Guide</a></li>
           </ul>
         </nav>
         <nav aria-label="Project">

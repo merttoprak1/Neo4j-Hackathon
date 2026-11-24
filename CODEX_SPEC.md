@@ -15,91 +15,91 @@ Line numbers are lines of this file; read a section by its range. Edits shift th
 - L165-175 1.4 Non-goals
 - L176-190 1.5 Status vocabulary (locked)
 - L191-217 2. Architecture
-- L218-274 3. Repository layout
+- L218-278 3. Repository layout
 
 **Graph model and seed data**
-- L275-276 4. Graph model
-- L277-299 4.1 Node labels
-- L300-325 4.2 Relationships
-- L326-346 4.3 What the graph encodes (compatibility semantics)
-- L347-350 4.4 Constraints
-- L351-379 4.5 Expected counts (gate values)
-- L380-381 5. Seed data (copy exactly)
-- L382-707 5.1 `data/seed/catalog.json`
-- L708-742 5.2 `data/seed/listings.json`
-- L743-758 5.3 Data notes (put a short version in the README's limitations)
+- L279-280 4. Graph model
+- L281-303 4.1 Node labels
+- L304-329 4.2 Relationships
+- L330-350 4.3 What the graph encodes (compatibility semantics)
+- L351-354 4.4 Constraints
+- L355-383 4.5 Expected counts (gate values)
+- L384-385 5. Seed data (copy exactly)
+- L386-711 5.1 `data/seed/catalog.json`
+- L712-746 5.2 `data/seed/listings.json`
+- L747-762 5.3 Data notes (put a short version in the README's limitations)
 
 **Build, parsing, evaluation**
-- L759-760 6. Build pipeline
-- L761-787 6.1 `scripts/build_graph.py`: behavior contract
-- L788-955 6.2 Build Cypher (`kitwise/queries.py`, copy exactly)
-- L956-983 6.3 Inspection and fingerprint Cypher (copy exactly)
-- L984-1000 6.4 `kitwise/store.py`: contract
-- L1001-1004 7. Parsing
-- L1005-1056 7.1 Constants (`kitwise/parser_rules.py`, copy exactly)
-- L1057-1109 7.2 Rules parser: `parse_listing(listing_id, raw_text, vocab) -> ParsedListing`
-- L1110-1119 7.3 `ParsedListing` (JSON contract)
-- L1120-1172 7.4 Optional LLM extraction: `kitwise/parser_llm.py`
-- L1173-1178 7.5 Pasted text
-- L1179-1180 8. Evaluation engine: `kitwise/engine.py`
-- L1181-1188 8.1 Inputs
-- L1189-1221 8.2 Parameters and query sequence
-- L1222-1631 8.3 Evaluation Cypher (`kitwise/queries.py`, copy exactly)
-- L1632-1654 8.4 Verdict precedence (the only decision logic in Python)
-- L1655-1687 8.5 Report JSON (the shape for the API, `--json` and the UI)
-- L1688-1777 8.6 Sentence templates (exact strings)
+- L763-764 6. Build pipeline
+- L765-791 6.1 `scripts/build_graph.py`: behavior contract
+- L792-959 6.2 Build Cypher (`kitwise/queries.py`, copy exactly)
+- L960-987 6.3 Inspection and fingerprint Cypher (copy exactly)
+- L988-1004 6.4 `kitwise/store.py`: contract
+- L1005-1008 7. Parsing
+- L1009-1065 7.1 Constants (`kitwise/parser_rules.py`, copy exactly)
+- L1066-1133 7.2 Rules parser: `parse_listing(listing_id, raw_text, vocab) -> ParsedListing`
+- L1134-1143 7.3 `ParsedListing` (JSON contract)
+- L1144-1196 7.4 Optional LLM extraction: `kitwise/parser_llm.py`
+- L1197-1202 7.5 Pasted text
+- L1203-1204 8. Evaluation engine: `kitwise/engine.py`
+- L1205-1212 8.1 Inputs
+- L1213-1245 8.2 Parameters and query sequence
+- L1246-1655 8.3 Evaluation Cypher (`kitwise/queries.py`, copy exactly)
+- L1656-1678 8.4 Verdict precedence (the only decision logic in Python)
+- L1679-1711 8.5 Report JSON (the shape for the API, `--json` and the UI)
+- L1712-1802 8.6 Sentence templates (exact strings)
 
 **CLI, API, web, agents, README**
-- L1778-1779 9. CLI: `python -m kitwise <command>`
-- L1780-1804 9.1 Commands
-- L1805-1838 9.2 Text report format
-- L1839-1860 9.3 Example files
-- L1861-1900 10. HTTP API: `kitwise/server.py`
-- L1901-1902 11. Web UI: `web/index.html`, `web/app.js`, `web/styles.css`
-- L1903-1909 11.1 Principles
-- L1910-1921 11.2 Layout
-- L1922-1946 11.3 Input panel
-- L1947-1976 11.4 Results panel, top to bottom
-- L1977-1985 11.5 Evidence strip
-- L1986-1991 11.6 States
-- L1992-2000 11.7 Theme tokens
-- L2001-2018 11.8 Manual QA checklist (include it in your phase 6 report)
-- L2019-2065 11.9 Graph view: `web/graph.js` (no libraries)
-- L2066-2067 12. Agent and Neo4j tool access
-- L2068-2081 12.1 `.mcp.json` (Claude Code project config)
-- L2082-2100 12.2 Codex configuration (a README snippet for humans)
-- L2101-2153 12.3 Neo4j Browser on the Relate store
-- L2154-2190 12.4 Optional: push to a Neo4j Sandbox or Aura (the owner runs it)
-- L2191-2218 12.5 Optional: an NVL snapshot for the README (the owner runs it; Python 3.11+)
-- L2219-2220 13. README
-- L2221-2293 13.1 Required structure
-- L2294-2307 13.2 `scripts/check_readme.py`
+- L1803-1804 9. CLI: `python -m kitwise <command>`
+- L1805-1829 9.1 Commands
+- L1830-1863 9.2 Text report format
+- L1864-1885 9.3 Example files
+- L1886-1925 10. HTTP API: `kitwise/server.py`
+- L1926-1927 11. Web UI: `web/index.html`, `web/app.js`, `web/styles.css`
+- L1928-1934 11.1 Principles
+- L1935-1947 11.2 Layout
+- L1948-1972 11.3 Input panel
+- L1973-2002 11.4 Results panel, top to bottom
+- L2003-2011 11.5 Evidence strip
+- L2012-2017 11.6 States
+- L2018-2026 11.7 Theme tokens
+- L2027-2044 11.8 Manual QA checklist (include it in your phase 6 report)
+- L2045-2091 11.9 Graph view: `web/graph.js` (no libraries)
+- L2092-2093 12. Agent and Neo4j tool access
+- L2094-2107 12.1 `.mcp.json` (Claude Code project config)
+- L2108-2126 12.2 Codex configuration (a README snippet for humans)
+- L2127-2179 12.3 Neo4j Browser on the Relate store
+- L2180-2216 12.4 Optional: push to a Neo4j Sandbox or Aura (the owner runs it)
+- L2217-2244 12.5 Optional: an NVL snapshot for the README (the owner runs it; Python 3.11+)
+- L2245-2246 13. README
+- L2247-2319 13.1 Required structure
+- L2320-2333 13.2 `scripts/check_readme.py`
 
 **Phases and golden tests**
-- L2308-2314 14. Phased build plan and verification gates
-- L2315-2329 Phase 0: Bootstrap
-- L2330-2355 Phase 1: Seed data, store and build
-- L2356-2371 Phase 2: Rules parser
-- L2372-2393 Phase 3: Evaluation engine
-- L2394-2414 Phase 4: CLI
-- L2415-2440 Phase 5: HTTP API
-- L2441-2457 Phase 6: Web UI
-- L2458-2475 Phase 7: Optional LLM extraction
-- L2476-2510 Phase 8: Agent and Neo4j tool access
-- L2511-2536 Phase 9: README, fresh-clone smoke test and submission
-- L2537-2538 15. Acceptance tests and golden expectations
-- L2539-2575 15.1 `tests/golden/parsed_listings.json`
-- L2576-2717 15.2 `tests/golden/kits.json`
-- L2718-2724 15.3 Evidence golden (kit-b, lens requirement)
-- L2725-2734 15.4 Pasted-text cases
-- L2735-2767 15.5 Graph golden (kit-b, `report["graph"]`)
-- L2768-2783 15.6 Saved Neo4j Browser queries (`tests/test_browser_queries.py`)
+- L2334-2340 14. Phased build plan and verification gates
+- L2341-2355 Phase 0: Bootstrap
+- L2356-2381 Phase 1: Seed data, store and build
+- L2382-2397 Phase 2: Rules parser
+- L2398-2419 Phase 3: Evaluation engine
+- L2420-2440 Phase 4: CLI
+- L2441-2466 Phase 5: HTTP API
+- L2467-2483 Phase 6: Web UI
+- L2484-2501 Phase 7: Optional LLM extraction
+- L2502-2536 Phase 8: Agent and Neo4j tool access
+- L2537-2562 Phase 9: README, fresh-clone smoke test and submission
+- L2563-2564 15. Acceptance tests and golden expectations
+- L2565-2601 15.1 `tests/golden/parsed_listings.json`
+- L2602-2743 15.2 `tests/golden/kits.json`
+- L2744-2750 15.3 Evidence golden (kit-b, lens requirement)
+- L2751-2760 15.4 Pasted-text cases
+- L2761-2793 15.5 Graph golden (kit-b, `report["graph"]`)
+- L2794-2809 15.6 Saved Neo4j Browser queries (`tests/test_browser_queries.py`)
 
 **Demo, submission, handoff**
-- L2784-2797 16. Demo video script (about 1:55; the owner records it)
-- L2798-2811 17. Devpost submission checklist
-- L2812-2830 18. Risks and mitigations
-- L2831-2882 19. Codex handoff prompt
+- L2810-2823 16. Demo video script (about 1:55; the owner records it)
+- L2824-2837 17. Devpost submission checklist
+- L2838-2856 18. Risks and mitigations
+- L2857-2908 19. Codex handoff prompt
 <!-- /shard-pro:contents -->
 
 **This is the build plan for OpenAI Codex. Read `AGENTS.md` first; it holds the rules.**
@@ -183,7 +183,7 @@ Chatbots answer these questions with confident guesses. KITWISE answers from typ
 | Lens caveats | `crop_mode`, `af_limited`, `manual_focus_only` |
 | Memory card caveats | `too_slow_for_4k`, `speed_unknown` |
 | Kit verdict | `READY`, `NEEDS_PARTS`, `UNKNOWN`, `NO_BODY` |
-| Unresolved reason | `ambiguous`, `unknown_variant`, `no_match`, `generic_without_body` |
+| Unresolved reason | `ambiguous`, `unknown_variant`, `no_match`, `generic_without_body`, `unclear` |
 | Fix action | `buy_lens`, `buy_adapter`, `buy_battery`, `buy_charger`, `buy_memory_card` |
 
 ---
@@ -223,6 +223,7 @@ Chatbots answer these questions with confident guesses. KITWISE answers from typ
 ├── CODEX_SPEC.md                  this plan (exists)
 ├── README.md                      §13 (exact headings)
 ├── LICENSE                        Apache-2.0
+├── start.py  start.command  start.bat   one-command launcher: .venv + install + serve + open browser
 ├── requirements.txt               exactly: relate-db==1.2.0
 ├── requirements-docs.txt          optional snapshot only (§12.5): relate-db==1.2.0, neo4j-viz>=1.13.0 (Python 3.11+)
 ├── .gitignore                     __pycache__/, *.pyc, .venv/, .venv-docs/, data/.building-*.rl, *.auth-token, neo4j.env, .DS_Store
@@ -246,6 +247,8 @@ Chatbots answer these questions with confident guesses. KITWISE answers from typ
 │   ├── queries.py                 every Cypher statement as a module constant (§6.2, §8.3)
 │   ├── store.py                   Store wrapper: run, envelope, stats, fingerprint (§6.4)
 │   ├── parser_rules.py            normalize, rules parser, item resolver, split_listings (§7)
+│   ├── negation.py                "not included" lists, the doubt rule, feature words (§7.2)
+│   ├── spelling.py                spelling-tolerant alias patterns, numbers after a body name (§7.1)
 │   ├── parser_llm.py              optional LLM extraction (§7.4)
 │   ├── engine.py                  evaluate() → report (§8)
 │   ├── cli.py                     python -m kitwise … (§9)
@@ -265,6 +268,7 @@ Chatbots answer these questions with confident guesses. KITWISE answers from typ
 │   ├── fixtures/dummy.env            §14 Phase 8: fake credentials for the dry-run push gate
 │   ├── test_store.py   test_parser.py   test_engine.py   test_cli.py
 │   ├── test_server.py  test_llm.py      test_web_assets.py
+│   ├── test_negation.py  test_spelling.py  test_start.py
 │   └── test_browser_queries.py       §15.6
 └── web/
     ├── index.html   app.js   graph.js   styles.css   (§11; no external URLs)
@@ -1005,7 +1009,8 @@ The parser only extracts mentions and maps them to catalog products through the 
 ### 7.1 Constants (`kitwise/parser_rules.py`, copy exactly)
 
 ```python
-CLAUSE_SPLIT_RE = re.compile(r"[\n,;!?()]|(?<!\d)\.(?!\d)|\s-\s")
+CLAUSE_SPLIT_RE = re.compile(r"[\n;!?()]|(?<!\d),|,(?!\d{3}(?!\d))|(?<!\d)\.(?!\d)|\s-\s")
+PARAGRAPH_SPLIT_RE = re.compile(r"\n[ \t]*\n")
 PRICE_RE = re.compile(
     r"\$\s?(?P<k>\d+(?:\.\d+)?)\s?k\b"
     r"|\$\s?(?P<d>\d{1,3}(?:,\d{3})+|\d+)(?:\.(?P<dc>\d{1,2}))?"
@@ -1019,14 +1024,14 @@ LENS_LIKE_RE = re.compile(
     r"(?<![a-z0-9.])\d{1,3}(?:-\d{1,3})?mm(?![a-z0-9])|(?<![a-z0-9.])\d{2,3}-\d{2,3}(?![a-z0-9])"
 )
 GENERIC_KEYWORD_RES = (
-    ("battery", re.compile(r"(?<![a-z0-9])(?:batter(?:y|ies)|batts?)(?![a-z0-9])")),
-    ("charger", re.compile(r"(?<![a-z0-9])(?:chargers?|chrgr|chgr)(?![a-z0-9])")),
+    ("battery", re.compile(r"(?<![a-z0-9])(?:bat{1,2}[ae]?r{1,2}(?:y|ies|ys)|batts?)(?![a-z0-9])")),
+    ("charger", re.compile(r"(?<![a-z0-9])(?:cha?r?ge?rs?)(?![a-z0-9])")),
     ("memory_card", re.compile(r"(?<![a-z0-9])(?:memory cards?|\d+\s?gb cards?)(?![a-z0-9])")),
     ("adapter", re.compile(r"(?<![a-z0-9])adapters?(?![a-z0-9])")),
 )
-NEGATION_TOKENS = frozenset({"no", "without", "w/o", "missing", "minus"})
 EXCLUDES_LENS_RE = re.compile(
     r"(?<![a-z0-9])(?:body only|no lens|no lenses|without lens|without a lens)(?![a-z0-9])"
+    r"(?! (?:adapters?|caps?|hoods?|cloth|pen|bag|case|filters?|mount))"
 )
 BODY_WORD_RE = re.compile(r"(?<![a-z0-9])(?:body|camera)(?![a-z0-9])")
 LENS_WORD_RE = re.compile(r"(?<![a-z0-9])lens(?![a-z0-9])")
@@ -1047,7 +1052,11 @@ SUGGEST_LIMIT = 3
 4. `re.sub(r"[^a-z0-9./+\-]+", " ", t)`.
 5. Collapse whitespace and strip.
 
-Phrase matching everywhere uses `(?<![a-z0-9])` + `re.escape(phrase)` + `(?![a-z0-9])`.
+Phrase matching for mount and brand keywords uses `(?<![a-z0-9])` + `re.escape(phrase)` + `(?![a-z0-9])`. Alias patterns come from `kitwise/spelling.py` (`alias_pattern`), which keeps the same boundaries but accepts common spellings, so the catalog does not need every one:
+- **Generations:** an alias that ends in a Roman numeral, such as "a7 iii", also matches "a7 mark iii", "a7 mk3", "a7 mk 3", "a7 m3", "a7iii" and "a7 lll". A bare digit ("z6 2") is not accepted.
+- **Separators:** a space in an alias also matches a hyphen ("eos-r6"); a hyphen next to a letter is optional ("xt3", "x t3"); a space may sit between a digit and the next letter ("f4 l"); in a hyphenated model code, a space or hyphen may sit between a letter and the next digit ("x-t 3", "xt-4").
+
+The negation and doubt constants live in `kitwise/negation.py`; its module docstring and §7.2 describe them.
 
 **`suggestion_tokens(text)`** turns text into tokens for "Did you mean …?":
 1. Split `normalize(text)` on spaces.
@@ -1060,6 +1069,7 @@ Phrase matching everywhere uses `(?<![a-z0-9])` + `re.escape(phrase)` + `(?![a-z
 - `aliases`: the rows of `ALIAS_VOCABULARY` (§8.3), kept in the order returned: alias length descending, then alias ascending. Each row has `alias`, `product_ids` (sorted), `kinds`, `generic`, and `mount_keywords` (one list per product id).
 - `brand_keywords`: from `BRAND_KEYWORDS`.
 - For each alias row, `tokens = set(suggestion_tokens(alias))`, precomputed once.
+- `list_words`: `LIST_WORDS` plus every word of every alias and brand keyword, minus `CUE_WORDS`. These are the words that may sit between a cue and its item ("no original Sony NP-FZ100 battery or charger").
 
 **`Vocabulary.suggest(text, kind_hint) -> list[str]`** produces the "Did you mean …?" candidates. It is the parser's job, not a compatibility decision:
 1. `mention = set(suggestion_tokens(text))`.
@@ -1074,21 +1084,35 @@ Phrase matching everywhere uses `(?<![a-z0-9])` + `re.escape(phrase)` + `(?![a-z
    - Group `k`, as in `$1.1k`, is `float(k) * 1000`, rounded to 2 decimals.
    - Otherwise use the `d`/`dc` or `u`/`uc` groups, with commas removed.
 2. **Title:** the first non-empty line, stripped, cut to 80 characters.
-3. **Clauses:** split the raw text with `CLAUSE_SPLIT_RE`, `normalize` each part, and drop empty parts. For each clause, in order:
+3. **Clauses:** split the raw text with `CLAUSE_SPLIT_RE`, `normalize` each part, and drop empty parts. Each clause also gets a context:
+   - **Sentence:** clauses joined only by commas form one sentence. A clause's context holds the tokens of the clauses before and after it in its sentence, with `,` tokens between them.
+   - **Header list:** within a paragraph (paragraphs are split by `PARAGRAPH_SPLIT_RE`), a clause that is only a negative cue, such as "Not included:" or "Does not come with", opens a list. Every later clause of the paragraph is inside it, until a clause that starts with a positive cue such as "Included" or "Comes with".
+
+   An item, either an accepted alias match or a generic keyword, is **negated** when, in this order:
+   1. Its own clause says so: after skipping list words, the text right after it is a negative cue that ends the clause ("charger and battery not included", "charger is not included"), or the text right before it ends with a negative cue ("no charger", "w/o battery", "does not come with a charger"). Then it is negated.
+   2. Otherwise, a positive cue right after it ("battery included") or right before it ("with battery", "+ 2 batts") means it is not negated.
+   3. Otherwise, it is negated if its clause is inside a header list, if the sentence before it ends with a list cue (every negative cue except `no`) that is followed by an item, after skipping list words ("NOT included: charger, battery", "without battery, charger or card", but not "battery is not included, charger is"), or, for accessory kinds only, if the sentence after it starts with a negative cue that ends a clause ("battery, charger not included", but not the camera in "A6700, battery is not included").
+   4. Last, for accessory kinds only (the **doubt rule**): it is **unclear** if a word in `DOUBT_WORDS` ("not", "lost", "except", "needs", "dead", …) sits within `DOUBT_WINDOW` (4) tokens before or after it, with no word from `DOUBT_BARRIERS` ("but", "with", "included", …) in between. A doubt word after the item does not count when the next noun after it is in `OTHER_NOUNS` ("3 batts no charger", "battery, no issues"). An unclear accessory makes no offer and no hit; it is recorded as unresolved with `text = clause[:80]`, `kind_hint` = its kind and `reason` `unclear`. The evaluation Cypher then treats the kind like any unresolved mention, so the graph decides what it means: charging is `UNKNOWN` on a body that needs a charger and `WARN` on one that charges over USB. This rule does not read the sentence; it only refuses to claim an accessory is included when the words around it cast doubt, so an unusual phrasing ends in a question for the seller, never in a false `ok`.
+
+   An item word of an accessory kind is a **feature**, not an item, when the next word is in `FEATURE_WORDS` ("battery charges over USB", "battery grip", "dual SD card slots"). A feature is skipped: no offer, no hit, but its span stays taken.
+
+   For each clause, in order:
    - **Alias matching, two passes over the vocabulary.**
      - Pass 1 uses only non-generic aliases. Pass 2 uses only generic aliases, and skips any alias whose kind already has an unambiguous non-generic match in this clause.
      - Within a pass, aliases are taken longest-first. Every occurrence is accepted unless it overlaps an already accepted span.
      - Process the accepted matches in position order:
-       - **Generation suffix:** if `GENERATION_SUFFIX_RE` matches the text right after the span, the match becomes unresolved: `text` is the alias plus the suffix, stripped; `kind_hint` is the alias kind; `reason` is `unknown_variant`. Example: "canon eos r6 mark ii".
+       - **Feature, negated or unclear:** skip a feature. A negated match adds its kind to `excluded` and makes no offer. An unclear match becomes an `unclear` unresolved mention (rule 4 above).
+       - **Generation suffix:** if `GENERATION_SUFFIX_RE` matches the text right after the span, or (rules parser, a body alias that does not end in a generation) `spelling.number_after` finds a one- or two-digit number right after it that neither counts something (`COUNT_WORDS`: "z6 2 batteries") nor starts a price ("r6 2 100"), the match becomes unresolved: `text` is the alias plus the suffix, stripped; `kind_hint` is the alias kind; `reason` is `unknown_variant`. Example: "canon eos r6 mark ii".
        - **More than one product:** keep the candidates whose mount `keywords` appear as phrases in the clause. If exactly one remains, resolve to it. Otherwise the match becomes unresolved with `reason` `ambiguous`, `text` = the alias, and `candidates` = the sorted product ids.
        - **Otherwise:** add an offer `{product_id, kind}`.
    - **Generic keywords** (`GENERIC_KEYWORD_RES`, in that order). Skip any occurrence that overlaps a span, or whose kind already has an unambiguous match in this clause. For the rest:
-     - It is `negated` if any of the up to 3 tokens before it in the clause is in `NEGATION_TOKENS`, or the next tokens are `not included`, or the next token is `missing`.
+     - Skip it if it is a feature. Otherwise it is `negated` by the rules above.
      - Record `{kind, negated, text}`, where `text` is one token before the keyword plus the keyword.
      - Add its span.
    - **Lens exclusion:** if `EXCLUDES_LENS_RE` matches the clause, add `lens` to `excluded`.
    - **Unknown lenses:** each `LENS_LIKE_RE` match outside the spans becomes unresolved with `kind_hint` `lens` and `reason` `no_match`. Its `text` is one token before, the match, and two tokens after (for example "a 16-50 kit lens"). Add its span.
-   - **Brand rule:** applies only if the clause had no alias match and no lens-like match.
+   - **Brand rule:** applies only if the clause had no lens-like match and no body or lens alias match, and either no alias match at all or a token that looks like a model code (`MODEL_CODE_RE`, for example "a7r3") outside every span.
+   - **Unread model codes:** in such a clause, when the brand rule records nothing, every token that matches `MODEL_CODE_RE` outside every span and is not next to a word in `ACCESSORY_NEIGHBORS` ("DMW-BLK22 battery") becomes a candidate: `text` is the code, with a brand keyword before it and up to two `GENERATION_WORDS` after it ("panasonic g9 ii"); `kind_hint` is `lens` if the clause has `LENS_WORD_RE`, else `body`; `reason` is `no_match`. At finalize, the candidates are added to the unresolved mentions only when the listing has no body offer and no unresolved body mention, so a model KITWISE cannot read ends as `UNKNOWN`, not as "no camera body".
      - If a brand keyword appears together with `BODY_WORD_RE`, record unresolved `body` with `no_match` and `text = clause[:80]`.
      - Otherwise, if a brand keyword appears together with `LENS_WORD_RE`, record unresolved `lens` the same way.
 4. **Finalize:**
@@ -1103,7 +1127,7 @@ Phrase matching everywhere uses `(?<![a-z0-9])` + `re.escape(phrase)` + `(?![a-z
    - `parser = "rules"`.
 5. **Suggestions:** every unresolved mention gets `suggestions`.
    - For reasons `no_match` and `unknown_variant`: `vocab.suggest(text, kind_hint)`.
-   - For `ambiguous` and `generic_without_body`: `[]`. Ambiguous mentions already have `candidates`.
+   - For `ambiguous`, `generic_without_body` and `unclear`: `[]`. Ambiguous mentions already have `candidates`.
 
    Examples: "a 16-50 kit lens" → `["fujifilm-xc-16-50", "fujifilm-xf-16-50", "nikon-z-dx-16-50"]`; "canon eos r6 mark iv" → `["canon-eos-r6-ii", "canon-eos-r6-iii", "canon-eos-r6"]`.
 
@@ -1709,7 +1733,7 @@ Requirements always appear in the order `lens`, `battery`, `charging`, `memory_c
 |---|---|
 | `kit_item` | `{item} is a {standard} battery, which {body} uses.` |
 | `included_with_body` | `The {body} listing includes a battery ({standard}).` |
-| `unresolved_mention` | `A battery is mentioned, but its model is unclear. {body} needs {standard}.` |
+| `unresolved_mention` | `A battery is mentioned, but KITWISE cannot tell which one or whether it is included. {body} needs {standard}.` |
 | `none_in_kit` | `{body} needs a {standard} battery.` |
 
 **Charging:**
@@ -1719,7 +1743,7 @@ Requirements always appear in the order `lens`, `battery`, `charging`, `memory_c
 | `kit_item` | `{item} charges {standard} batteries.` |
 | `included_with_body` | `The {body} listing includes a charger.` |
 | `usb_in_camera_only` | `No charger, but {body} can charge its battery in camera over USB.` |
-| `unresolved_mention` | `A charger is mentioned, but its model is unclear.` |
+| `unresolved_mention` | `A charger is mentioned, but KITWISE cannot tell which one or whether it is included.` |
 | `usb_charging_unknown` | `No charger, and KITWISE has no USB-charging record for {body}.` |
 | `none_in_kit` | `{body} cannot charge over USB and no charger is included.` |
 
@@ -1732,7 +1756,7 @@ Requirements always appear in the order `lens`, `battery`, `charging`, `memory_c
 | `kit_item`, caveats empty | `{item} fits {body}.` |
 | `included_with_body`, caveat `speed_unknown` | `The {body} listing includes a memory card of unknown speed; 4K video needs {req} or faster.` |
 | `included_with_body`, caveats empty | `The {body} listing includes a memory card.` |
-| `unresolved_mention` | `A memory card is mentioned, but its type is unclear.` |
+| `unresolved_mention` | `A memory card is mentioned, but KITWISE cannot tell which one or whether it is included.` |
 | `none_in_kit` | `{body} needs a memory card: {formats joined with " or "}.`, followed, when `{req}` is not null, by ` For 4K video, an SD card must be {req} or faster.` |
 
 `{req}` is `required_speed_4k`, for example `U3 / V30`.
@@ -1760,6 +1784,7 @@ Requirements always appear in the order `lens`, `battery`, `charging`, `memory_c
 |---|---|
 | `ambiguous` | `Ask the seller which version it is: {candidate names joined with " or "}.` |
 | `unknown_variant` | `'{text}' is a model KITWISE does not know yet, so it cannot check it.` |
+| `unclear` | `Ask the seller whether the {kind label} is included. The listing says: '{text}'.` |
 | `generic_without_body` | `Ask the seller which camera the {kind label} is for.` (labels: battery, charger, memory card, adapter, lens, camera body) |
 | `no_match` | `Ask the seller for the exact model of '{text}'.` |
 
@@ -1918,6 +1943,7 @@ Validation runs before any parsing. Mixing a link-only entry with real listings 
   - Narrower: one column.
   - Never scroll horizontally.
 - **Footer:** "Prices are illustrative estimates. Camera facts are curated for this demo; verify before buying."
+- **Site pages:** hash-routed views inside `index.html` (the server serves only whitelisted files): Home `#/`, Check a kit `#/check` (also `#kit=<id>` and `#paste`), How it works `#/how`, Guide `#/guide` (four steps, reading the report, tips, and what KITWISE can't read yet), About `#/about`, and Disclaimer & privacy `#/legal`.
 
 ### 11.3 Input panel
 
