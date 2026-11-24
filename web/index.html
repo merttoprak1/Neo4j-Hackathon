@@ -155,7 +155,7 @@
             <article class="feature"><span class="tile-icon"><svg class="icon"><use href="#i-cart"></use></svg></span><h3>The cheapest fix</h3><p>When a part is missing, the lowest-priced catalog item that closes the gap.</p></article>
             <article class="feature"><span class="tile-icon"><svg class="icon"><use href="#i-message"></use></svg></span><h3>Questions for the seller</h3><p>When a listing is vague, you get the exact question to ask instead of a guess.</p></article>
             <article class="feature"><span class="tile-icon"><svg class="icon"><use href="#i-route"></use></svg></span><h3>Proof for every answer</h3><p>Each check opens into the graph path that decided it. Nothing is hidden.</p></article>
-            <article class="feature"><span class="tile-icon"><svg class="icon"><use href="#i-lock"></use></svg></span><h3>Private by default</h3><p>Everything runs on your computer. Listings stay local unless you choose a cloud AI reading mode (Anthropic or OpenAI).</p></article>
+            <article class="feature"><span class="tile-icon"><svg class="icon"><use href="#i-lock"></use></svg></span><h3>Private by default</h3><p>Everything runs on your computer. Listings stay local unless you add a Gemini key.</p></article>
             <article class="feature"><span class="tile-icon"><svg class="icon"><use href="#i-help"></use></svg></span><h3>Honest about limits</h3><p>A product that doesn't match exactly one catalog item stays UNKNOWN, with the question to ask. KITWISE asks instead of guessing.</p></article>
           </div>
         </section>
@@ -406,7 +406,7 @@ relate / kitwise-demo</pre>
         </header>
         <div class="page-body">
           <ol class="pipeline">
-            <li class="pipe-step"><span class="pipe-icon"><svg class="icon"><use href="#i-clipboard"></use></svg></span><div><p class="pipe-kicker">Step 1 · Read</p><h2>Read the listing</h2><p>An offline rules parser picks out model names, shorthand such as “A7III”, “batts” or “chrgr”, the price, and phrases like “body only” or “no charger”. An optional AI reading mode can do the same extraction. It only lists what the text says.</p></div></li>
+            <li class="pipe-step"><span class="pipe-icon"><svg class="icon"><use href="#i-clipboard"></use></svg></span><div><p class="pipe-kicker">Step 1 · Read</p><h2>Read the listing</h2><p>An offline rules parser picks out model names, shorthand such as “A7III”, “batts” or “chrgr”, the price, and phrases like “body only” or “no charger”. With a Gemini key, Gemini reads the listing too, including odd wording and other languages. The two readings are merged: the AI can add what the rules missed but never remove what they found, and a disagreement becomes a question for the seller. Either way, it only lists what the text says.</p></div></li>
             <li class="pipe-step"><span class="pipe-icon"><svg class="icon"><use href="#i-link"></use></svg></span><div><p class="pipe-kicker">Step 2 · Match</p><h2>Match each mention to one product</h2><p>Every mention is compared with 914 names that sellers actually use for catalog products. If it matches exactly one product, it is in. If it matches none, or more than one, it stays UNKNOWN, with the closest products as suggestions.</p></div></li>
             <li class="pipe-step"><span class="pipe-icon"><svg class="icon"><use href="#i-graph"></use></svg></span><div><p class="pipe-kicker">Step 3 · Check</p><h2>Follow the connections</h2><p>For every camera body, Cypher queries walk the Relate graph to answer four questions. Does a lens fit, directly or through an adapter, and does it cover the sensor? Is there a battery from the right family? Is there a way to charge it? Is there a memory card of the right format, fast enough for 4K?</p></div></li>
             <li class="pipe-step"><span class="pipe-icon"><svg class="icon"><use href="#i-scale"></use></svg></span><div><p class="pipe-kicker">Step 4 · Decide</p><h2>Turn the checks into one verdict</h2><p>Fixed rules, applied in a fixed order, combine the checks. Once a body is known, a missing part outranks an unknown one. Warnings, such as charging only over USB, don't block READY.</p></div></li>
@@ -517,17 +517,34 @@ relate / kitwise-demo</pre>
               <li><span><strong>Keep the seller's words.</strong> Shorthand and common spellings are fine: “A7III”, “R6 mk2”, “XT-4”, “batts”, “chrgr”.</span></li>
               <li><span><strong>Make sure the listing says what's included.</strong> “Battery included”, “no charger” and “Not included: charger, battery” are read reliably. If a listing is vague, ask the seller and add the answer to the card.</span></li>
               <li><span><strong>Check what was read.</strong> Open <strong>What KITWISE read</strong> at the bottom of the report: each listing shows the products found and its Includes and Excluded lines. If something is wrong, edit the card.</span></li>
-              <li><span><strong>Use English listings.</strong> The default reader reads English only. See the limits below.</span></li>
+              <li><span><strong>Other languages need Gemini.</strong> The offline reader reads English only. With a Gemini key, KITWISE reads other languages and odd wording too (next section).</span></li>
+            </ul>
+          </section>
+
+          <section class="page-section" aria-labelledby="guide-gemini-title">
+            <h2 id="guide-gemini-title">Read odd listings better with Gemini (optional)</h2>
+            <p>With a free Google Gemini API key, KITWISE reads each listing twice: once with its offline rules and once with Gemini, which understands odd wording (“charger? nah”), spelled-out names (“Zed 6 mark two”) and other languages. The graph still makes every decision.</p>
+            <ol class="steps guide-steps">
+              <li class="step"><span class="step-num">1</span><h3>Get a free key</h3><p>Create one in Google AI Studio (aistudio.google.com/apikey).</p></li>
+              <li class="step"><span class="step-num">2</span><h3>Put it in kitwise.env</h3><p>In the project folder, copy <code>kitwise.env.example</code> to <code>kitwise.env</code> and paste the key after <code>GEMINI_API_KEY=</code>. Never share or commit this file.</p></li>
+              <li class="step"><span class="step-num">3</span><h3>Start KITWISE again</h3><p>Reading mode now shows <strong>Gemini + rules (recommended)</strong>. Without a key, or if Gemini fails, it reads with the rules alone.</p></li>
+            </ol>
+            <ul class="check-list guide-list">
+              <li><span><strong>It can't invent items.</strong> An item counts only if its words are in the listing, and a product name counts only if it is a catalog name in full.</span></li>
+              <li><span><strong>It can't remove what the rules found.</strong> When the two readings disagree, the report asks the seller.</span></li>
+              <li><span><strong>You can see what it did.</strong> <strong>What KITWISE read</strong> shows lines such as “AI read ‘Zed 6 mark two’ as Nikon Z6 II” and anything it ignored.</span></li>
+              <li><span><strong>Your text goes to Google.</strong> On the free tier, Google may use it to improve its products, so don't paste anything private.</span></li>
+              <li><span><strong>The free quota is per day.</strong> When one Gemini model is busy or out of quota, KITWISE moves on to another Flash model; when all are, it reads with the rules alone and says so.</span></li>
             </ul>
           </section>
 
           <section class="page-section" aria-labelledby="guide-limits-title">
             <h2 id="guide-limits-title">What KITWISE can't read yet</h2>
-            <p>The default reader is a set of rules, not an AI. It reads common wording well and is built to say UNKNOWN or ask the seller rather than guess, but it has limits:</p>
+            <p>The offline reader is a set of rules, not an AI. It reads common wording well and is built to say UNKNOWN or ask the seller rather than guess, but it has limits. A Gemini key helps with the language and wording limits; it does not add products to the catalog:</p>
             <ul class="limit-list">
-              <li><strong>English only.</strong> Listings in other languages aren't read. An optional AI reading mode (Anthropic, OpenAI or a local Ollama model) can extract them, and the graph still makes every decision.</li>
-              <li><strong>Only catalog products.</strong> The catalog has 72 mirrorless bodies on Sony E, Canon RF, Nikon Z and Fujifilm X, with their lenses and accessories. Anything else is UNKNOWN. A close variant that isn't in the catalog can be read as its base model: the Canon EOS R5 C is read as the EOS R5.</li>
-              <li><strong>Unusual wording.</strong> When a doubtful word sits next to an accessory (“I lost the charger”, “everything except the charger”), KITWISE asks the seller instead of counting it. Question-and-answer lines such as “Charger? nah”, or “everything but the charger”, can still be read as included.</li>
+              <li><strong>English only.</strong> Without a key, listings in other languages aren't read. With a Gemini key they are, and the graph still makes every decision.</li>
+              <li><strong>Only catalog products.</strong> The catalog has 72 mirrorless bodies on Sony E, Canon RF, Nikon Z and Fujifilm X, with their lenses and accessories. Anything else is UNKNOWN. Without a key, a close variant that isn't in the catalog can be read as its base model: the Canon EOS R5 C as the EOS R5. With Gemini, KITWISE notices the difference and asks the seller.</li>
+              <li><strong>Unusual wording.</strong> When a doubtful word sits next to an accessory (“I lost the charger”, “everything except the charger”), KITWISE asks the seller instead of counting it. Without a key, question-and-answer lines such as “Charger? nah”, or “everything but the charger”, can still be read as included.</li>
               <li><strong>Names it has never seen.</strong> A model code it can't match, such as “R8” or “G9 II”, is reported as UNKNOWN. A name spelled out in words, such as “Zed 6 mark two”, can be missed altogether.</li>
               <li><strong>A number right after a model name</strong>, as in “Z6 2”, is never guessed. It stays UNKNOWN.</li>
               <li><strong>Facts and prices are curated for this demo.</strong> See <a href="#/legal">Disclaimer &amp; privacy</a>.</li>
@@ -568,7 +585,7 @@ relate / kitwise-demo</pre>
               <li><span class="tile-icon"><svg class="icon"><use href="#i-database"></use></svg></span><strong>Relate 1.2.0</strong><span>An embedded graph database: one file, queried with Cypher.</span></li>
               <li><span class="tile-icon"><svg class="icon"><use href="#i-terminal"></use></svg></span><strong>Python standard library</strong><span>A small local web server, with no frameworks.</span></li>
               <li><span class="tile-icon"><svg class="icon"><use href="#i-code"></use></svg></span><strong>Plain JavaScript and SVG</strong><span>No libraries and no CDNs, so it works offline.</span></li>
-              <li><span class="tile-icon"><svg class="icon"><use href="#i-sparkles"></use></svg></span><strong>Optional AI extraction</strong><span>Anthropic, OpenAI or a local Ollama model, off by default, used only to read text.</span></li>
+              <li><span class="tile-icon"><svg class="icon"><use href="#i-sparkles"></use></svg></span><strong>Optional AI reading</strong><span>Google Gemini with a free key. It only reads text, and it is merged with the rules parser.</span></li>
             </ul>
           </section>
 
@@ -583,7 +600,7 @@ relate / kitwise-demo</pre>
               <details><summary>Can I paste a link to a listing?<svg class="icon chev"><use href="#i-chevron"></use></svg></summary><p>No. KITWISE works offline and never visits marketplaces. Copy the listing's text (title, description and price) and paste that instead.</p></details>
               <details><summary>What if it doesn't recognize something?<svg class="icon chev"><use href="#i-chevron"></use></svg></summary><p>Usually it says so: the item stays UNKNOWN, KITWISE suggests the closest catalog products, and it gives you the question to ask the seller. Unusual wording can still slip through, so check <strong>What KITWISE read</strong> in the report. The <a href="#/guide">Guide</a> lists the known limits.</p></details>
               <details><summary>Are the prices real?<svg class="icon chev"><use href="#i-chevron"></use></svg></summary><p>No. Prices are illustrative estimates for this demo, not live market data. Always check the actual price with the seller.</p></details>
-              <details><summary>Does it use AI?<svg class="icon chev"><use href="#i-chevron"></use></svg></summary><p>Not by default. The standard reading mode is an offline rules parser. You can switch to an Anthropic or OpenAI reading mode with your own API key, or to a model that runs on your own computer through Ollama, but even then the AI only extracts mentions. The graph makes every decision.</p></details>
+              <details><summary>Does it use AI?<svg class="icon chev"><use href="#i-chevron"></use></svg></summary><p>Yes, if you add a key. Without one, KITWISE reads listings with an offline rules parser. With a free Gemini key, it reads them with Gemini too and merges the two readings. The AI only lists what a listing mentions. The graph makes every decision. See the <a href="#/guide">Guide</a>.</p></details>
               <details><summary>Is my data stored or shared?<svg class="icon chev"><use href="#i-chevron"></use></svg></summary><p>No. There's no account, no cookies and no analytics, and the page loads nothing from the internet. See <a href="#/legal">Disclaimer &amp; privacy</a> for details.</p></details>
               <details><summary>Can I trust the verdict for a purchase?<svg class="icon chev"><use href="#i-chevron"></use></svg></summary><p>Treat it as a well-informed second opinion. The catalog is curated for this demo and can be incomplete, so confirm with the seller or the manufacturer before you buy.</p></details>
             </div>
@@ -610,7 +627,7 @@ relate / kitwise-demo</pre>
             <button type="button" data-scroll="legal-catalog">Catalog limits</button>
             <button type="button" data-scroll="legal-affiliation">No affiliation</button>
             <button type="button" data-scroll="legal-privacy">Your privacy</button>
-            <button type="button" data-scroll="legal-ai">AI reading modes</button>
+            <button type="button" data-scroll="legal-ai">AI reading mode</button>
             <button type="button" data-scroll="legal-warranty">No warranty</button>
           </nav>
           <div class="legal-content">
@@ -646,8 +663,8 @@ relate / kitwise-demo</pre>
               </ul>
             </section>
             <section id="legal-ai" class="legal-section">
-              <h2><svg class="icon"><use href="#i-sparkles"></use></svg>AI reading modes</h2>
-              <p>The default reading mode is fully offline. If you choose the Anthropic or OpenAI reading mode (it needs your own API key), the text of your listings is sent to that provider to extract mentions, under that provider's terms. The Ollama reading mode instead runs a model on your own computer (set <code>KITWISE_OLLAMA_MODEL</code>), so the listing text stays on this machine. The page shows a notice whenever an AI reading mode is on.</p>
+              <h2><svg class="icon"><use href="#i-sparkles"></use></svg>AI reading mode</h2>
+              <p>Without an API key, KITWISE reads listings fully offline. If you add a Gemini key, the text of your listings is sent to Google to extract mentions, under Google's terms; on Gemini's free tier, Google may use it to improve its products, so don't paste anything private. The page shows a notice whenever Gemini is on.</p>
             </section>
             <section id="legal-warranty" class="legal-section">
               <h2><svg class="icon"><use href="#i-scale"></use></svg>No warranty</h2>

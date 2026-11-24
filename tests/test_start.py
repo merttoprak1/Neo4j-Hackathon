@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import socket
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -42,6 +43,33 @@ class StartTests(unittest.TestCase):
         command = (ROOT / "start.command").read_bytes()
         self.assertNotIn(b"\r\n", command)
         self.assertTrue(command.startswith(b"#!/usr/bin/env bash\n"))
+
+    def test_local_env_file(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "kitwise.env"
+            self.assertEqual(start.read_local_env(path), {})
+            path.write_text(
+                "\ufeff# comment\nGEMINI_API_KEY = 'abc123'\nexport KITWISE_GEMINI_MODEL=gemini-x\n"
+                "EMPTY=\nlower=ignored\n# GOOGLE_API_KEY=commented\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(
+                start.read_local_env(path), {"GEMINI_API_KEY": "abc123", "KITWISE_GEMINI_MODEL": "gemini-x"}
+            )
+
+    def test_server_env_keeps_the_shell_value(self) -> None:
+        local = {"GEMINI_API_KEY": "from-file", "KITWISE_GEMINI_MODEL": "m"}
+        env = start.server_env(local, {"GEMINI_API_KEY": "from-shell", "PATH": "/bin"})
+        self.assertEqual(env["GEMINI_API_KEY"], "from-shell")
+        self.assertEqual(env["KITWISE_GEMINI_MODEL"], "m")
+        self.assertEqual(env["DO_NOT_TRACK"], "1")
+        self.assertEqual(start.server_env(local, {"GEMINI_API_KEY": " "})["GEMINI_API_KEY"], "from-file")
+
+    def test_the_key_file_is_never_committed(self) -> None:
+        ignored = (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
+        self.assertIn("kitwise.env", ignored)
+        example = start.read_local_env(ROOT / "kitwise.env.example")
+        self.assertEqual(example, {})
 
 
 if __name__ == "__main__":

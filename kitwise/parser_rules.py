@@ -50,6 +50,12 @@ SUGGEST_STOPWORDS = frozenset({
     "want", "it", "is", "in", "of",
 })
 SUGGEST_LIMIT = 3
+# Words an official product name adds without changing which product it is
+# ("Canon RF 24-105mm F4 L IS USM", "Sony a7 III mirrorless camera body").
+NAME_DESCRIPTORS = frozenset({
+    "camera", "body", "mirrorless", "digital", "lens", "kit", "adapter", "mount", "is", "usm", "stm",
+    "oss", "vr", "wr", "ois",
+})
 
 
 def normalize(text: str) -> str:
@@ -136,6 +142,74 @@ class Vocabulary:
         self.list_words = list_words(
             [row.alias for row in aliases] + [keyword for keyword, _brand_id, _pattern in brand_keywords]
         )
+        self.product_kinds: dict[str, str] = {}
+        self.product_aliases: dict[str, list[str]] = {}
+        for row in aliases:
+            for product_id in row.product_ids:
+                self.product_aliases.setdefault(product_id, []).append(row.alias)
+                if row.kind is not None:
+                    self.product_kinds.setdefault(product_id, row.kind)
+        self._brand_words = {word for keyword, _brand_id, _pattern in brand_keywords for word in keyword.split(" ")}
+        # Each alias's core ("z6ii" for "nikon z 6 ii"), so a name differing only in spacing,
+        # brand, "mark" or descriptor words still finds its product.
+        self._cores: dict[str, set[str]] = {}
+        for row in aliases:
+            if not row.generic and len(row.product_ids) == 1:
+                self._cores.setdefault(self._core(row.alias), set()).add(row.product_ids[0])
+
+    def _core(self, text: str) -> str:
+        return "".join(self._core_words(text)).replace("-", "")
+
+    def _core_words(self, text: str) -> list[str]:
+        skip = NAME_DESCRIPTORS | self._brand_words | {"mark", "mk"}
+        return [word for word in normalize(text).split(" ") if word and word not in skip]
+
+    def same_product(self, name: str, product_id: str) -> bool:
+        """Return True when ``name`` only rewords one of the product's catalog names.
+
+        "Nikon Z 6II" and "Sony A7 III (ILCE-7M3)" are the same products as their catalog
+        names, but "Canon EOS R5 C" is not the EOS R5: its "C" is in no EOS R5 name.
+        """
+        words = self._core_words(name)
+        if not words:
+            return False
+        aliases = self.product_aliases.get(product_id, [])
+        known = {word for alias in aliases for word in self._core_words(alias)}
+        if all(word in known for word in words):
+            return True
+        compact = "".join(words).replace("-", "")
+        return any(compact == self._core(alias) for alias in aliases)
+
+    def exact_product(self, name: str, kind: str | None = None) -> str | None:
+        """Return the one product whose alias matches all of ``name``, else None.
+
+        An LLM's standard product name counts only when it is a catalog name in full:
+        "Nikon Z6 II" resolves, but "Canon EOS R5 C" does not resolve to the EOS R5.
+        """
+        text = normalize(name)
+        plain = " ".join(word for word in text.split(" ") if word not in NAME_DESCRIPTORS)
+        found: set[str] = set()
+        for row in self.aliases:
+            if row.generic or not text:
+                continue
+            if not (row.pattern.fullmatch(text) or (plain and row.pattern.fullmatch(plain))):
+                continue
+            product_ids = row.product_ids
+            if len(product_ids) > 1:
+                product_ids = [
+                    product_id
+                    for product_id, patterns in zip(row.product_ids, row.mount_patterns)
+                    if any(pattern.search(text) for pattern in patterns)
+                ]
+            found.update(product_ids)
+        if not found:
+            found = set(self._cores.get(self._core(name), set()))
+        if len(found) != 1:
+            return None
+        product_id = found.pop()
+        if kind is not None and self.product_kinds.get(product_id, kind) != kind:
+            return None
+        return product_id
 
     @classmethod
     def from_store(cls, store: Any) -> Vocabulary:

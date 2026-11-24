@@ -130,59 +130,28 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual([row["id"] for row in body["parsed"]], ["P1"])
 
-    def test_named_llm_parser_falls_back_without_a_request(self) -> None:
+    def test_gemini_without_a_key_falls_back_without_a_request(self) -> None:
         rules_status, rules_body = self._post({"listings": self.kit_b_texts, "parser": "rules"})
         self.assertEqual(rules_status, 200)
-        blank = {
-            "ANTHROPIC_API_KEY": "",
-            "OPENAI_API_KEY": "",
-            "KITWISE_ANTHROPIC_MODEL": "",
-            "KITWISE_OPENAI_MODEL": "",
-        }
+        blank = {"GEMINI_API_KEY": "", "GOOGLE_API_KEY": "", "KITWISE_GEMINI_MODEL": ""}
         with mock.patch.dict(os.environ, blank), mock.patch("urllib.request.urlopen") as urlopen:
-            status, body = self._post({"listings": self.kit_b_texts, "parser": "anthropic"})
+            status, body = self._post({"listings": self.kit_b_texts, "parser": "gemini"})
         self.assertEqual(status, 200)
         self.assertEqual(body["report"]["verdict"], "NEEDS_PARTS")
         self.assertEqual(body["report"]["verdict"], rules_body["report"]["verdict"])
         self.assertEqual(len(body["parsed"]), len(rules_body["parsed"]))
         for left, right in zip(rules_body["parsed"], body["parsed"]):
-            self.assertTrue(right["parser"].startswith("rules (fallback: anthropic unavailable)"))
+            self.assertTrue(right["parser"].startswith("rules (fallback: gemini unavailable)"))
             right["parser"] = left["parser"]
             self.assertEqual(left, right)
         urlopen.assert_not_called()
 
-        with mock.patch.dict(os.environ, blank), mock.patch("urllib.request.urlopen") as urlopen:
-            status, body = self._post({"listings": self.kit_b_texts, "parser": "openai"})
-        self.assertEqual(status, 200)
-        self.assertTrue(
-            all(row["parser"].startswith("rules (fallback: openai unavailable)") for row in body["parsed"])
-        )
-        urlopen.assert_not_called()
-
-    def test_ollama_parser_falls_back_without_a_request(self) -> None:
-        rules_status, rules_body = self._post({"listings": self.kit_b_texts, "parser": "rules"})
-        self.assertEqual(rules_status, 200)
-        blank = {
-            "ANTHROPIC_API_KEY": "",
-            "OPENAI_API_KEY": "",
-            "KITWISE_ANTHROPIC_MODEL": "",
-            "KITWISE_OPENAI_MODEL": "",
-            "KITWISE_OLLAMA_MODEL": "",
-            "KITWISE_OLLAMA_URL": "",
-        }
-        with mock.patch.dict(os.environ, blank), mock.patch("urllib.request.urlopen") as urlopen, mock.patch(
-            "urllib.request.build_opener"
-        ) as build_opener:
-            status, body = self._post({"listings": self.kit_b_texts, "parser": "ollama"})
-        self.assertEqual(status, 200)
-        self.assertEqual(body["report"]["verdict"], rules_body["report"]["verdict"])
-        self.assertEqual(len(body["parsed"]), len(rules_body["parsed"]))
-        for left, right in zip(rules_body["parsed"], body["parsed"]):
-            self.assertTrue(right["parser"].startswith("rules (fallback: ollama unavailable)"))
-            right["parser"] = left["parser"]
-            self.assertEqual(left, right)
-        urlopen.assert_not_called()
-        build_opener.assert_not_called()
+    def test_removed_readers_are_bad_parsers(self) -> None:
+        for name in ("anthropic", "openai", "ollama"):
+            with self.subTest(parser=name):
+                status, body = self._post({"listings": self.kit_b_texts, "parser": name})
+                self.assertEqual(status, 400)
+                self.assertEqual(body["error"]["code"], "bad_parser")
 
     def test_example_file_is_ready(self) -> None:
         text = (ROOT / "examples" / "listings.txt").read_text(encoding="utf-8")
@@ -323,42 +292,23 @@ class ServerTests(unittest.TestCase):
         with mock.patch.dict(os.environ, {}, clear=True):
             status, _content_type, parsers = self._call("GET", "/api/parsers")
         self.assertEqual(status, 200)
-        self.assertEqual(parsers["rules"], {"available": True, "reason": "offline, deterministic"})
-        self.assertEqual(parsers["anthropic"], {"available": False, "reason": "set ANTHROPIC_API_KEY"})
-        self.assertEqual(parsers["openai"], {"available": False, "reason": "set OPENAI_API_KEY"})
-        self.assertEqual(parsers["ollama"], {"available": False, "reason": "set KITWISE_OLLAMA_MODEL"})
+        self.assertEqual(
+            parsers,
+            {
+                "rules": {"available": True, "reason": "offline, deterministic"},
+                "gemini": {"available": False, "reason": "set GEMINI_API_KEY"},
+            },
+        )
 
-        with mock.patch.dict(os.environ, {"OPENAI_API_KEY": "present", "ANTHROPIC_API_KEY": "  "}, clear=True):
+        with mock.patch.dict(os.environ, {"GEMINI_API_KEY": "  ", "ANTHROPIC_API_KEY": "present"}, clear=True):
             status, _content_type, parsers = self._call("GET", "/api/parsers")
-        self.assertEqual(parsers["anthropic"]["reason"], "set ANTHROPIC_API_KEY")
-        self.assertEqual(parsers["openai"], {"available": False, "reason": "set KITWISE_OPENAI_MODEL"})
-        self.assertEqual(parsers["ollama"], {"available": False, "reason": "set KITWISE_OLLAMA_MODEL"})
+        self.assertEqual(parsers["gemini"]["reason"], "set GEMINI_API_KEY")
+        self.assertNotIn("anthropic", parsers)
 
-        with mock.patch.dict(
-            os.environ,
-            {"ANTHROPIC_API_KEY": "present", "OPENAI_API_KEY": "present", "KITWISE_OPENAI_MODEL": "demo"},
-            clear=True,
-        ):
-            status, _content_type, parsers = self._call("GET", "/api/parsers")
-        self.assertEqual(parsers["anthropic"]["available"], True)
-        self.assertEqual(parsers["openai"]["available"], True)
-        self.assertEqual(parsers["ollama"], {"available": False, "reason": "set KITWISE_OLLAMA_MODEL"})
-
-        with mock.patch.dict(
-            os.environ,
-            {"KITWISE_OLLAMA_MODEL": "llama-demo", "KITWISE_OLLAMA_URL": "http://[::1"},
-            clear=True,
-        ):
+        with mock.patch.dict(os.environ, {"GOOGLE_API_KEY": "present"}, clear=True):
             status, _content_type, parsers = self._call("GET", "/api/parsers")
         self.assertEqual(status, 200)
-        self.assertFalse(parsers["ollama"]["available"])
-        self.assertIn("KITWISE_OLLAMA_URL", parsers["ollama"]["reason"])
-        self.assertIn("localhost", parsers["ollama"]["reason"])
-
-        with mock.patch.dict(os.environ, {"KITWISE_OLLAMA_MODEL": "llama-demo"}, clear=True):
-            status, _content_type, parsers = self._call("GET", "/api/parsers")
-        self.assertEqual(status, 200)
-        self.assertEqual(parsers["ollama"], {"available": True, "reason": ""})
+        self.assertEqual(parsers["gemini"], {"available": True, "reason": ""})
 
     def test_kit_evaluate_and_unknown_kit(self) -> None:
         status, _content_type, body = self._call("GET", "/api/kits/kit-c/evaluate")

@@ -75,20 +75,12 @@ class WebAssetTests(unittest.TestCase):
 
     def test_parser_privacy_copy(self) -> None:
         text = (WEB / "app.js").read_text(encoding="utf-8")
-        self.assertIn(
-            'PARSER_LABELS = { rules: "Rules", anthropic: "Anthropic", openai: "OpenAI", ollama: "Ollama" }',
-            text,
-        )
-        self.assertIn('name === "ollama"', text)
-        self.assertIn(
-            "Listing text stays on this machine and is sent only to local Ollama.",
-            text,
-        )
-        self.assertIn(
-            '"Listing text will be sent to " + PARSER_LABELS[name] + "."',
-            text,
-        )
+        self.assertIn('PARSER_LABELS = { rules: "Rules", gemini: "Gemini" }', text)
+        self.assertIn('name === "gemini"', text)
+        self.assertIn("On Gemini's free tier, Google may use the text to improve its products.", text)
         self.assertIn("note.hidden = true", text)
+        for removed in ("ollama", "anthropic", "openai"):
+            self.assertNotIn(removed, text.lower())
 
     def test_static_graph_route(self) -> None:
         for path in ("/", "/index.html", "/static/app.js", "/static/graph.js", "/static/styles.css"):

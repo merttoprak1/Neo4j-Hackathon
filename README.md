@@ -29,6 +29,8 @@ The first run creates `.venv` and installs `requirements.txt`, which needs inter
 
 On macOS, a `start.command` from a downloaded ZIP may be blocked the first time: right-click it, choose Open, then confirm.
 
+**Optional, for better reading:** put a free Gemini API key in `kitwise.env` before you start (see [Reading listings with Gemini](#reading-listings-with-gemini-optional)). Without one, everything still works with the offline rules parser.
+
 **Step by step**, if you prefer to do it yourself:
 
 ```bash
@@ -175,26 +177,51 @@ Checked in this order:
 
 `MISSING` wins over `UNKNOWN` once a body is known. A `WARN` does not block `READY`: USB charging with no charger, or an SD card that works for photos but is slow for 4K. Requirements are lens, battery, charging, and memory card. The cheapest fix is the lowest catalog price that closes a `MISSING` requirement, not a live marketplace quote.
 
-## Optional LLM parsing
+## Reading listings with Gemini (optional)
 
-The default parser is offline rules. Anthropic, OpenAI, and a local Ollama server are opt-in extractors. They return mention JSON only. Alias resolution and Cypher still decide. A missing key, a missing Ollama model, a non-loopback Ollama URL, a timeout, bad JSON, or a schema error falls back to the rules parser, and the listing records that fallback.
+Without a key, KITWISE reads listings with its offline rules parser. With a free Gemini API key, it also reads them with Google Gemini, which understands odd wording ("charger? nah"), spelled-out names ("Zed 6 mark two") and other languages. The graph still decides everything:
+
+- Gemini only lists the items a listing mentions, with whether each is included. It never judges compatibility, prices or missing parts.
+- An item counts only if its words are in the listing, so the model can't invent a product. Its standard product name is accepted only if it is a catalog name in full; "Canon EOS R5 C" does not become the EOS R5.
+- The rules parser runs too, and the two readings are merged. Gemini can add what the rules missed but can't remove what they found. When the readings disagree, the report asks the seller.
+- A missing key, a used-up free quota, a timeout or a bad answer falls back to the rules parser, and the listing records that fallback.
+
+**Turn it on in three steps:**
+
+1. Get a free key at [Google AI Studio](https://aistudio.google.com/apikey).
+2. Copy `kitwise.env.example` to `kitwise.env` and put the key after `GEMINI_API_KEY=`. `kitwise.env` is gitignored; never commit it.
+3. Start KITWISE with `python3 start.py` (or `py start.py` on Windows). It prints "Gemini key found", and the page's Reading mode shows **Gemini + rules (recommended)**.
+
+The listing text then goes to Google. On Gemini's free tier, Google may use it to improve its products; the page says so whenever Gemini is selected. KITWISE tries the fast `gemini-2.5-flash` first. When a model is busy, out of free quota or slow, it moves on to the next Flash model your key can use, and after 45 seconds without an answer it falls back to the rules. `KITWISE_GEMINI_MODEL` (comma-separated) sets your own order.
 
 | Variable | Role |
 | --- | --- |
-| `KITWISE_LLM_PROVIDER` | `anthropic`, `openai`, or unset for rules only |
-| `ANTHROPIC_API_KEY` | required for Anthropic |
-| `KITWISE_ANTHROPIC_MODEL` | optional; default `claude-opus-5-5` |
-| `OPENAI_API_KEY` | required for OpenAI |
-| `KITWISE_OPENAI_MODEL` | required for OpenAI; there is no default |
-| `KITWISE_OLLAMA_MODEL` | required for Ollama; there is no default model |
-| `KITWISE_OLLAMA_URL` | optional origin; default `http://127.0.0.1:11434`. Only `http` or `https` on `localhost`, `127.0.0.1`, or `::1` |
+| `GEMINI_API_KEY` (or `GOOGLE_API_KEY`) | turns on Gemini |
+| `KITWISE_GEMINI_MODEL` | optional; models to try first, comma-separated (default `gemini-2.5-flash`, `gemini-flash-lite-latest`, `gemini-flash-latest`, then the key's other Flash models) |
 
 ```bash
-python -m kitwise evaluate --file examples/listings.txt --parser anthropic
-python -m kitwise evaluate --file examples/listings.txt --parser ollama
+python -m kitwise evaluate --file examples/messy.txt --parser gemini
 ```
 
-With no `ANTHROPIC_API_KEY`, the Anthropic command still returns a rules verdict. With no `KITWISE_OLLAMA_MODEL`, `--parser ollama` does the same and does not contact the network. Ollama listing text stays on this machine. Do not set a provider for the offline demo.
+With no key, `--parser gemini` returns the rules verdict without contacting the network. Gemini is the only LLM reader; an earlier version also offered Anthropic, OpenAI and a local Ollama model.
+
+**How well each reader does.** `python scripts/compare_readers.py` scores the rules parser on 80 unusual listings with known answers (`tests/fixtures/reader_cases.json`); add `--llm gemini` to score Gemini alone and Gemini merged with the rules (`--cached-only` rescores saved answers without new calls). Each detail (body, lens, battery, charger, memory card) is correct, asked (UNKNOWN or a question for the seller), missed, or wrong.
+
+On 2026-11-25, Gemini answered 49 of the listings (all 30 of set A and 19 of set B) before the free quota ran out: 19 by `gemini-2.5-flash`, then 30 by `gemini-flash-lite-latest`.
+
+| Reader, 49 listings (152 details) | Correct | Asked | Missed | Wrong |
+| --- | --- | --- | --- | --- |
+| Rules parser | 112 | 32 | 7 | 1 |
+| Gemini alone | 131 | 21 | 0 | 0 |
+| Gemini + rules (what KITWISE uses) | 130 | 22 | 0 | 0 |
+
+The merge gives up one detail to caution: in "Battery yes. Charger? no", the rules read the charger as included and Gemini didn't, so KITWISE asks the seller. Most remaining questions are short lens names such as "18-45" or "24-70 GM2" that fit more than one catalog lens; the report then suggests the ones that fit the body. Set C, written after the rules were final, was not reached that day. With the rules parser alone it scores:
+
+| Reader, set C (68 details) | Correct | Asked | Missed | Wrong |
+| --- | --- | --- | --- | --- |
+| Rules parser | 50 | 12 | 3 | 3 |
+
+**Free quota.** Google limits free requests per model per day. In the run above, `gemini-2.5-flash` refused after roughly two dozen requests, and KITWISE moved on to the next Flash model by itself. When every model is out of quota, KITWISE reads with the rules alone and the listing says so. A demo or a day of normal use fits easily in the free tier.
 
 ## Tests
 
@@ -205,6 +232,7 @@ export DO_NOT_TRACK=1
 python -m unittest discover -s tests -v
 python scripts/check_readme.py
 bash scripts/smoke_fresh_clone.sh
+python scripts/compare_readers.py
 ```
 
 `scripts/check_readme.py` prints `README OK` when this file has the required opening and a See the graph section. `scripts/smoke_fresh_clone.sh` clones this checkout into a temp directory, installs `requirements.txt` in a new virtual environment, runs the tests, builds a temporary store, and checks that its content fingerprint equals `python -m kitwise stats` on the committed `data/kitwise.rl`. It deletes the temp directory when it finishes.
@@ -217,7 +245,7 @@ bash scripts/smoke_fresh_clone.sh
 - USB charging is unknown on purpose where the maker does not clearly document it: the Canon EOS RP, EOS R10, EOS R3 and EOS R1, and the Fujifilm X-H1. Charging stays UNKNOWN unless a charger is in the kit. The Canon EOS R100 cannot charge over USB.
 - The Canon EOS R5 Mark II and R6 Mark III ship with the LP-E6P and are modeled on the LP-E6 family. Canon rates the older LP-E6N and LP-E6NH as working with limits on them, and the R5 Mark II does not accept the original LP-E6.
 - 4K card speed is the minimum for each body's standard 4K recording (U3/V30 for every 4K body here). Higher-bitrate modes can need V60 or V90. The a6000 and a7 II record no 4K. The Nikon Z6, Z7 and Z9 and the Canon EOS R1 take no SD cards, so they have no SD speed requirement. The Nikon Zf's second slot is microSD, which the catalog does not model.
-- The rules parser reads "not included" wording: "no charger", "w/o battery", "NOT included: charger, battery", "charger and battery not included", and a "Not included:" line followed by a list. A plain "no" covers only the next item, so in "no charger, battery" the battery counts as included. Words that only describe the camera, such as "battery charges over USB", "battery grip" or "dual SD card slots", are not counted as items. When an unusual phrasing puts a doubt word next to an accessory ("I lost the charger", "everything except the charger"), the accessory is not counted and the report asks the seller about it. Question-and-answer lines ("Charger? nah") and "everything but the charger" can still be read as included. Common model spellings are accepted ("R6 mk2", "a7 lll", "eos-r6", "x-t 3"); a bare number after a model name ("Z6 2") stays UNKNOWN, and an unmatched model code ("R8", "G9 II") is reported as UNKNOWN instead of "no camera body". A close variant outside the catalog can be read as its base model (the EOS R5 C as the EOS R5). The rules parser reads English only; listings in other languages need the optional LLM extractor. The web app's Guide page lists these limits, and each listing's Includes and Excluded lines show what was read.
+- The rules parser reads "not included" wording: "no charger", "w/o battery", "NOT included: charger, battery", "charger and battery not included", and a "Not included:" line followed by a list. A plain "no" covers only the next item, so in "no charger, battery" the battery counts as included. Words that only describe the camera, such as "battery charges over USB", "battery grip" or "dual SD card slots", are not counted as items. When an unusual phrasing puts a doubt word next to an accessory ("I lost the charger", "everything except the charger"), the accessory is not counted and the report asks the seller about it. Question-and-answer lines ("Charger? nah") and "everything but the charger" can still be read as included. Common model spellings are accepted ("R6 mk2", "a7 lll", "eos-r6", "x-t 3"); a bare number after a model name ("Z6 2") stays UNKNOWN, and an unmatched model code ("R8", "G9 II") is reported as UNKNOWN instead of "no camera body". A close variant outside the catalog can be read as its base model (the EOS R5 C as the EOS R5). These are limits of the offline rules parser, which reads English only. With a Gemini key, odd wording and other languages are read by Gemini and merged with the rules (see Reading listings with Gemini). The web app's Guide page lists these limits, and each listing's Includes and Excluded lines show what was read.
 - The Sigma 30mm f/1.4 is sold in Sony E and Fujifilm X mounts, and the Tamron 28-75mm G2 in Sony E and Nikon Z. A mount hint in the same phrase picks one. A hint in another clause leaves the name ambiguous, and the answer is UNKNOWN.
 - The catalog is curated: 72 mirrorless bodies (Sony E, Canon RF, Nikon Z, Fujifilm X, covering the current generations from 2018 to the Sony a7R VI of May 2026) and 104 lenses, plus the adapters, batteries, chargers, and cards that go with them. No DSLR bodies, Canon EF-M bodies, Fujifilm GFX, cinema-only bodies such as the Nikon ZR, flashes, grips, or filters. Anything outside the catalog is UNKNOWN, with an ask-the-seller line and the closest catalog products.
 - No marketplace scraping, accounts, or logins. The app never writes the store.

@@ -1348,3 +1348,9 @@ a.btn { text-decoration: none; }
 .guide-note { margin: 8px 2px 0; font-size: 13px; color: var(--muted); }
 .guide-note a { color: var(--text); font-weight: 600; text-underline-offset: 3px; }
 .empty-state .guide-note { margin-top: 10px; font-size: 14px; }
+
+/* ------------------------------------------------------------ AI reading notes */
+.llm-notes { display: grid; gap: 6px; margin: 10px 0 0; padding: 10px 12px; list-style: none; border-radius: 10px; background: var(--surface-2, var(--surface)); font-size: 12.5px; color: var(--text-2); }
+.llm-notes li { display: flex; gap: 8px; align-items: flex-start; line-height: 1.5; }
+.llm-notes .icon { flex: none; width: 14px; height: 14px; margin-top: 2px; color: var(--unknown); }
+.llm-notes .is-ignored .icon { color: var(--muted); }

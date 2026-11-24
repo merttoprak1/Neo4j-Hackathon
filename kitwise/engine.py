@@ -433,6 +433,16 @@ def _report_listings(listings: list[dict], products: dict[str, dict]) -> list[di
                 "unresolved": unresolved,
             }
         )
+        notes = listing.get("llm_notes")
+        if notes:
+            # What an LLM reading added or ignored, so the page can show it (spec §7.4).
+            rendered[-1]["llm_notes"] = {
+                "read_as": [
+                    dict(note, product_name=products.get(note["product_id"], {}).get("name"))
+                    for note in notes.get("read_as") or []
+                ],
+                "ignored": list(notes.get("ignored") or []),
+            }
     return rendered
 
 

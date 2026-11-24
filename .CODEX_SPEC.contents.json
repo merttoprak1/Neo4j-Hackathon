@@ -145,8 +145,8 @@
   "group": "Build, parsing, evaluation"
  },
  {
-  "anchor": "### 7.4 Optional LLM extraction: `kitwise/parser_llm.py`",
-  "title": "7.4 Optional LLM extraction: `kitwise/parser_llm.py`",
+  "anchor": "### 7.4 LLM reading, merged with the rules: `kitwise/parser_llm.py`, `llm_providers.py`, `llm_merge.py`",
+  "title": "7.4 Gemini reading, merged with the rules",
   "group": "Build, parsing, evaluation"
  },
  {

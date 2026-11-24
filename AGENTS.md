@@ -51,7 +51,7 @@ KITWISE checks whether used camera parts bought from marketplace listings will w
 - **Rebuilds:** the `.rl` bytes change on every rebuild even when the content is identical.
   - Rebuild only when `data/seed/*`, the parser or the build script changed.
   - Verify a rebuild with the content fingerprint (`python -m kitwise stats`), not the file hash.
-- **Never commit:** `data/.building-*.rl`, scratch stores, `.relate/` or `.cypherlite/` folders, `*.auth-token` files, or `neo4j.env`.
+- **Never commit:** `data/.building-*.rl`, scratch stores, `.relate/` or `.cypherlite/` folders, `*.auth-token` files, `neo4j.env`, or `kitwise.env` (API keys). Never print, log or paste an API key.
 - **Neo4j tools:**
   - `scripts/serve_bolt.sh` serves the store read-only over Bolt on `127.0.0.1` with the fixed demo login `relate` / `kitwise-demo`, so Neo4j Browser can draw it.
   - Never bind another host, and never put real credentials in any file.
@@ -59,13 +59,13 @@ KITWISE checks whether used camera parts bought from marketplace listings will w
 
 ## Core rule: the graph decides, never the LLM
 
-1. **LLMs only extract.** An LLM may turn listing text into candidate mentions (JSON) and nothing else. Never ask an LLM about compatibility, prices or missing parts. LLM output must always go through alias resolution against the graph.
+1. **LLMs only extract.** An LLM may turn listing text into candidate mentions (JSON) and nothing else. Never ask an LLM about compatibility, prices or missing parts. LLM output must always go through grounding (its words must be in the listing) and alias resolution against the graph, and it is merged with the rules parser so it can add findings but never remove them (spec §7.4).
 2. **Cypher decides.** Every compatibility verdict, missing part, cheapest fix, cost and `UNKNOWN` comes from the Cypher in `kitwise/queries.py`, run against `./data/kitwise.rl`. Python may only:
    - build query parameters,
    - apply the fixed verdict precedence (spec §8.4),
    - render the fixed sentence templates (spec §8.6).
 3. **Never guess.** If a mention does not resolve to exactly one catalog product, the answer is `UNKNOWN` plus an "ask the seller" line.
-4. **Offline first.** The app runs with no network and no API keys. LLM parsing is opt-in, and any failure falls back to the rules parser.
+4. **Works without keys.** With no network and no API keys, the app runs on the rules parser. With a Gemini key (from the environment or the gitignored `kitwise.env`), it reads listings with Gemini merged with the rules parser. Gemini is the only LLM reader. Any LLM failure falls back to the rules parser. This is the project's choice so judges can run it with no setup; the hackathon itself does not require offline use.
 
 ## Working agreement
 
@@ -100,6 +100,7 @@ python3 start.py                                 # one command for humans: .venv
 bash scripts/serve_bolt.sh                       # Neo4j Browser → bolt://localhost:7687, relate / kitwise-demo
 python scripts/check_bolt.py --port 7687         # Bolt handshake check (with serve_bolt.sh running)
 python -m unittest discover -s tests -v
+python scripts/compare_readers.py               # score the rules parser on 80 held-out listings (add --llm gemini with a key)
 python scripts/check_readme.py
 ```
 
