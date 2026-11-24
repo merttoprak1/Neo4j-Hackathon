@@ -13,7 +13,7 @@ from unittest import mock
 
 from kitwise.engine import evaluate, kit_from_parsed
 from kitwise.llm_merge import IN, NONE, OUT, UNCLEAR, combine, grounded
-from kitwise.llm_providers import GEMINI_SCHEMA
+from kitwise.llm_providers import GEMINI_SCHEMA, gemini_thinking
 from kitwise.parser_llm import SYSTEM_PROMPT, available_providers, parse_listing_llm
 from kitwise.parser_rules import Vocabulary, parse_listing
 from kitwise.store import Store, store_path
@@ -109,8 +109,8 @@ class GeminiTests(unittest.TestCase):
         parsed, calls = self._read("Canon EOS R6 body, $1,100", _answer(items), GEMINI_API_KEY="test-key")
         self.assertEqual(len(calls), 1)
         request, timeout = calls[0]
-        self.assertEqual(timeout, 30)
-        self.assertEqual(request.full_url, _URL.format("gemini-flash-latest"))
+        self.assertEqual(timeout, 15)
+        self.assertEqual(request.full_url, _URL.format("gemini-2.5-flash"))
         self.assertNotIn("test-key", request.full_url)
         headers = {name.lower(): value for name, value in request.header_items()}
         self.assertEqual(headers["x-goog-api-key"], "test-key")
@@ -120,7 +120,8 @@ class GeminiTests(unittest.TestCase):
         self.assertEqual(body["contents"], [{"role": "user", "parts": [{"text": "Canon EOS R6 body, $1,100"}]}])
         self.assertEqual(body["generationConfig"]["responseMimeType"], "application/json")
         self.assertEqual(body["generationConfig"]["responseSchema"], GEMINI_SCHEMA)
-        self.assertEqual(parsed["parser"], "gemini:gemini-flash-latest")
+        self.assertEqual(body["generationConfig"]["thinkingConfig"], {"thinkingBudget": 0})
+        self.assertEqual(parsed["parser"], "gemini:gemini-2.5-flash")
         self.assertEqual(self._offers(parsed), [["canon-eos-r6", []]])
         self.assertEqual(parsed["price_usd"], 1100.0)
 
@@ -145,10 +146,71 @@ class GeminiTests(unittest.TestCase):
         for payload, label in cases:
             with self.subTest(label=label):
                 parsed, calls = self._read("Sony a7 III body", payload, GEMINI_API_KEY="k")
-                self.assertEqual(len(calls), 1)
+                # A quota error moves on: the model list (refused too), then the fixed fallbacks.
+                self.assertEqual(len(calls), 5 if payload is quota else 1)
                 expected = parse_listing("P1", "Sony a7 III body", self.vocab)
                 expected["parser"] = "rules (fallback: " + label + ")"
                 self.assertEqual(parsed, expected)
+
+    def test_a_busy_model_moves_to_the_next_flash_model(self) -> None:
+        busy = urllib.error.HTTPError(_URL.format("x"), 503, "busy", http.client.HTTPMessage(), io.BytesIO(b"no"))
+        models = {"models": [
+            {"name": "models/" + name, "supportedGenerationMethods": methods}
+            for name, methods in (
+                ("gemini-3.8-flash", ["generateContent"]),
+                ("gemini-3.8-flash-tts", ["generateContent"]),
+                ("gemini-2.5-flash", ["generateContent"]),
+                ("gemini-3.5-flash-lite", ["generateContent"]),
+                ("gemini-flash-lite-latest", ["generateContent"]),
+                ("text-embedding-004", ["embedContent"]),
+            )
+        ]}
+        calls: list = []
+
+        def urlopen(request: object, timeout: object = None) -> _Response:
+            calls.append(request.full_url)
+            if request.full_url.endswith("/models?pageSize=200"):
+                return _Response(models)
+            busy_models = ("gemini-2.5-flash:", "gemini-flash-lite-latest:", "gemini-flash-latest:", "gemini-3.8-flash:")
+            if any(name in request.full_url for name in busy_models):
+                raise busy
+            return _Response(_answer([{"text": "Sony a7 III", "kind": "body", "included": True}]))
+
+        with mock.patch.dict(os.environ, dict(_BLANK, GEMINI_API_KEY="k")), mock.patch("urllib.request.urlopen", urlopen):
+            parsed = parse_listing_llm("P1", "Sony a7 III body", self.vocab, "gemini")
+        self.assertEqual(parsed["parser"], "gemini:gemini-3.5-flash-lite")
+        self.assertEqual(calls, [
+            _URL.format("gemini-2.5-flash"),
+            _URL.format("gemini-flash-lite-latest"),
+            _URL.format("gemini-flash-latest"),
+            "https://generativelanguage.googleapis.com/v1beta/models?pageSize=200",
+            _URL.format("gemini-3.8-flash"),
+            _URL.format("gemini-3.5-flash-lite"),
+        ])
+
+    def test_thinking_is_kept_low(self) -> None:
+        self.assertEqual(gemini_thinking("gemini-2.5-flash"), {"thinkingBudget": 0})
+        self.assertEqual(gemini_thinking("gemini-3.8-flash"), {"thinkingLevel": "low"})
+        self.assertIsNone(gemini_thinking("gemini-flash-latest"))
+        self.assertIsNone(gemini_thinking("gemini-2.5-flash-lite"))
+
+    def test_several_models_can_be_set(self) -> None:
+        busy = urllib.error.HTTPError(_URL.format("x"), 429, "quota", http.client.HTTPMessage(), io.BytesIO(b"no"))
+        calls: list = []
+
+        def urlopen(request: object, timeout: object = None) -> _Response:
+            calls.append(request.full_url)
+            if "first-model" in request.full_url:
+                raise busy
+            if request.full_url.endswith("/models?pageSize=200"):
+                return _Response({"models": []})
+            return _Response(_answer([]))
+
+        env = dict(_BLANK, GEMINI_API_KEY="k", KITWISE_GEMINI_MODEL="first-model, models/second-model")
+        with mock.patch.dict(os.environ, env), mock.patch("urllib.request.urlopen", urlopen):
+            parsed = parse_listing_llm("P1", "Lens cap $20", self.vocab, "gemini")
+        self.assertEqual(parsed["parser"], "gemini:second-model")
+        self.assertEqual(calls[:2], [_URL.format("first-model"), _URL.format("second-model")])
 
     def test_invented_items_are_ignored(self) -> None:
         items = [

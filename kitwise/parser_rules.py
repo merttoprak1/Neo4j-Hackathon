@@ -150,6 +150,15 @@ class Vocabulary:
                 if row.kind is not None:
                     self.product_kinds.setdefault(product_id, row.kind)
         self._brand_words = {word for keyword, _brand_id, _pattern in brand_keywords for word in keyword.split(" ")}
+        # Each alias's core ("z6ii" for "nikon z 6 ii"), so a name differing only in spacing,
+        # brand, "mark" or descriptor words still finds its product.
+        self._cores: dict[str, set[str]] = {}
+        for row in aliases:
+            if not row.generic and len(row.product_ids) == 1:
+                self._cores.setdefault(self._core(row.alias), set()).add(row.product_ids[0])
+
+    def _core(self, text: str) -> str:
+        return "".join(self._core_words(text)).replace("-", "")
 
     def _core_words(self, text: str) -> list[str]:
         skip = NAME_DESCRIPTORS | self._brand_words | {"mark", "mk"}
@@ -169,7 +178,7 @@ class Vocabulary:
         if all(word in known for word in words):
             return True
         compact = "".join(words).replace("-", "")
-        return any(compact == "".join(self._core_words(alias)).replace("-", "") for alias in aliases)
+        return any(compact == self._core(alias) for alias in aliases)
 
     def exact_product(self, name: str, kind: str | None = None) -> str | None:
         """Return the one product whose alias matches all of ``name``, else None.
@@ -193,6 +202,8 @@ class Vocabulary:
                     if any(pattern.search(text) for pattern in patterns)
                 ]
             found.update(product_ids)
+        if not found:
+            found = set(self._cores.get(self._core(name), set()))
         if len(found) != 1:
             return None
         product_id = found.pop()

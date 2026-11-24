@@ -192,14 +192,14 @@ Without a key, KITWISE reads listings with its offline rules parser. With a free
 2. Copy `kitwise.env.example` to `kitwise.env` and put the key after `GEMINI_API_KEY=`. `kitwise.env` is gitignored; never commit it.
 3. Start KITWISE with `python3 start.py` (or `py start.py` on Windows). It prints "Gemini key found", and the page's Reading mode shows **Gemini + rules (recommended)**.
 
-The listing text then goes to Google. On Gemini's free tier, Google may use it to improve its products; the page says so whenever Gemini is selected. `KITWISE_GEMINI_MODEL` pins a model; the default, `gemini-flash-latest`, follows Google's newest Flash model.
+The listing text then goes to Google. On Gemini's free tier, Google may use it to improve its products; the page says so whenever Gemini is selected. KITWISE tries the fast `gemini-2.5-flash` first. When a model is busy, out of free quota or slow, it moves on to the next Flash model your key can use, and after 45 seconds without an answer it falls back to the rules. `KITWISE_GEMINI_MODEL` (comma-separated) sets your own order.
 
 Other providers work the same way:
 
 | Variable | Role |
 | --- | --- |
 | `GEMINI_API_KEY` (or `GOOGLE_API_KEY`) | turns on Gemini |
-| `KITWISE_GEMINI_MODEL` | optional; default `gemini-flash-latest` |
+| `KITWISE_GEMINI_MODEL` | optional; models to try first, comma-separated (default `gemini-2.5-flash`, `gemini-flash-lite-latest`, `gemini-flash-latest`, then the key's other Flash models) |
 | `ANTHROPIC_API_KEY` | required for Anthropic |
 | `KITWISE_ANTHROPIC_MODEL` | optional; default `claude-opus-5-5` |
 | `OPENAI_API_KEY` | required for OpenAI |
@@ -214,11 +214,23 @@ python -m kitwise evaluate --file examples/listings.txt --parser ollama
 
 With no key, `--parser gemini` returns the rules verdict without contacting the network. Ollama listing text stays on this machine.
 
-**How well each reader does.** `python scripts/compare_readers.py` scores the rules parser on 80 unusual listings with known answers (`tests/fixtures/reader_cases.json`); add `--llm gemini` to score Gemini alone and Gemini merged with the rules. Each detail (body, lens, battery, charger, memory card) is correct, asked (UNKNOWN or a question for the seller), missed, or wrong. Set C was written after the rules were final and never used to change them:
+**How well each reader does.** `python scripts/compare_readers.py` scores the rules parser on 80 unusual listings with known answers (`tests/fixtures/reader_cases.json`); add `--llm gemini` to score Gemini alone and Gemini merged with the rules (`--cached-only` rescores saved answers without new calls). Each detail (body, lens, battery, charger, memory card) is correct, asked (UNKNOWN or a question for the seller), missed, or wrong.
+
+On 2026-11-25, Gemini answered 49 of the listings (all 30 of set A and 19 of set B) before the free quota ran out: 19 by `gemini-2.5-flash`, then 30 by `gemini-flash-lite-latest`.
+
+| Reader, 49 listings (152 details) | Correct | Asked | Missed | Wrong |
+| --- | --- | --- | --- | --- |
+| Rules parser | 112 | 32 | 7 | 1 |
+| Gemini alone | 131 | 21 | 0 | 0 |
+| Gemini + rules (what KITWISE uses) | 130 | 22 | 0 | 0 |
+
+The merge gives up one detail to caution: in "Battery yes. Charger? no", the rules read the charger as included and Gemini didn't, so KITWISE asks the seller. Most remaining questions are short lens names such as "18-45" or "24-70 GM2" that fit more than one catalog lens; the report then suggests the ones that fit the body. Set C, written after the rules were final, was not reached that day. With the rules parser alone it scores:
 
 | Reader, set C (68 details) | Correct | Asked | Missed | Wrong |
 | --- | --- | --- | --- | --- |
 | Rules parser | 50 | 12 | 3 | 3 |
+
+**Free quota.** Google limits free requests per model per day. In the run above, `gemini-2.5-flash` refused after roughly two dozen requests, and KITWISE moved on to the next Flash model by itself. When every model is out of quota, KITWISE reads with the rules alone and the listing says so. A demo or a day of normal use fits easily in the free tier.
 
 ## Tests
 

@@ -9,6 +9,10 @@ from __future__ import annotations
 
 import json
 import os
+import re
+import socket
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from urllib.parse import urlparse
@@ -23,8 +27,9 @@ SYSTEM_PROMPT = (
     "text: copy the item's words exactly as written in the listing (brand, model, focal length, aperture). "
     "included: false when the listing says the item is not included, missing, lost, broken or sold separately (for example 'no charger'). "
     "unclear: true when the listing does not make clear whether the item is included. "
-    "name: the standard brand and model name of a camera body, lens or adapter, only when the listing identifies it; "
-    "never guess a model and never fill in a missing model number. "
+    "name: the standard brand and model name of a camera body, lens or adapter (for example 'Nikon Z6 II' for 'zed 6 mark two'), "
+    "whenever the listing identifies the model, even misspelled, abbreviated or spelled out; leave it out when the model is not identified, "
+    "and never add a model number or generation the listing does not give. "
     "Only extract: do not assess compatibility, and list only items the listing mentions."
 )
 # Gemini enforces this shape with structured output.
@@ -54,10 +59,21 @@ LLM_PROVIDERS = ("gemini", "anthropic", "openai", "ollama")
 _ANTHROPIC_URL = "https://api.anthropic.com/v1/messages"
 _OPENAI_URL = "https://api.openai.com/v1/chat/completions"
 _GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+_GEMINI_MODELS_URL = "https://generativelanguage.googleapis.com/v1beta/models?pageSize=200"
 _ANTHROPIC_VERSION = "2023-06-01"
 _DEFAULT_ANTHROPIC_MODEL = "claude-opus-5-5"
-# An alias that follows Google's newest Flash model; set KITWISE_GEMINI_MODEL to pin one.
-_DEFAULT_GEMINI_MODEL = "gemini-flash-latest"
+# Fast models first: extraction needs no long thinking, and the newest models are often busy.
+# KITWISE_GEMINI_MODEL sets other models, separated by commas, to try first.
+_DEFAULT_GEMINI_MODELS = ("gemini-2.5-flash", "gemini-flash-lite-latest", "gemini-flash-latest")
+# When a model is busy (503), out of quota (429, counted per model on the free tier), missing
+# (404) or too slow, the next Flash model is tried: at most this many, within this many seconds.
+GEMINI_MAX_MODELS = 5
+GEMINI_BUDGET_SECONDS = 45
+GEMINI_TIMEOUT_SECONDS = 15
+_GEMINI_RETRY_CODES = (404, 429, 500, 502, 503, 504)
+_GEMINI_FLASH_RE = re.compile(r"^gemini-(\d+(?:\.\d+)?)-flash(-lite)?$")
+# Used when the model list itself can't be read.
+_GEMINI_FALLBACKS = ("gemini-2.5-flash", "gemini-flash-lite-latest", "gemini-2.5-flash-lite")
 _DEFAULT_OLLAMA_ORIGIN = "http://127.0.0.1:11434"
 _LOOPBACK_HOSTS = ("localhost", "127.0.0.1", "::1")
 _OLLAMA_URL_REASON = "KITWISE_OLLAMA_URL must be http or https on localhost"
@@ -86,20 +102,9 @@ def provider_available(provider: str) -> bool:
 
 def complete(provider: str, raw_text: str) -> tuple[str, str]:
     """Send one listing to ``provider``; return ``(model, answer_text)``."""
-    model = _model(provider)
     if provider == "gemini":
-        url = _GEMINI_URL.format(model=urllib.parse.quote(model, safe="-._"))
-        headers = {"x-goog-api-key": _gemini_key(), "content-type": "application/json"}
-        payload = {
-            "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
-            "contents": [{"role": "user", "parts": [{"text": raw_text}]}],
-            "generationConfig": {
-                "responseMimeType": "application/json",
-                "responseSchema": GEMINI_SCHEMA,
-                "temperature": 0,
-            },
-        }
-        return model, _gemini_text(_post_json(url, headers, payload))
+        return _gemini_complete(raw_text)
+    model = _model(provider)
     if provider == "anthropic":
         headers = {
             "x-api-key": os.environ.get("ANTHROPIC_API_KEY", "").strip(),
@@ -140,6 +145,117 @@ def complete(provider: str, raw_text: str) -> tuple[str, str]:
         ],
     }
     return model, _openai_text(_post_json(_OPENAI_URL, headers, payload))
+
+
+def gemini_models() -> list[str]:
+    """Return the Gemini models to try first: ``KITWISE_GEMINI_MODEL`` (comma-separated) or the default."""
+    chosen = []
+    for name in os.environ.get("KITWISE_GEMINI_MODEL", "").split(","):
+        name = name.strip()
+        if name.startswith("models/"):
+            name = name[len("models/"):]
+        if name and name not in chosen:
+            chosen.append(name)
+    return chosen or list(_DEFAULT_GEMINI_MODELS)
+
+
+def _gemini_complete(raw_text: str) -> tuple[str, str]:
+    """Ask Gemini, moving to the next Flash model while one is busy, out of quota or slow."""
+    queue = gemini_models()
+    tried: list[str] = []
+    listed = False
+    started = time.monotonic()
+    failure: BaseException | None = None
+    while queue and len(tried) < GEMINI_MAX_MODELS and time.monotonic() - started < GEMINI_BUDGET_SECONDS:
+        model = queue.pop(0)
+        if model in tried:
+            continue
+        tried.append(model)
+        try:
+            return model, _gemini_call(model, raw_text)
+        except Exception as exc:
+            if not _gemini_retryable(exc):
+                raise
+            _close(exc)
+            failure = exc
+        if not listed and not queue:
+            # The models asked for are used up: try the key's other Flash models.
+            listed = True
+            queue.extend(name for name in _gemini_flash_models() if name not in tried and name not in queue)
+    if failure is None:
+        raise ValueError("no Gemini model")
+    raise failure
+
+
+def _gemini_call(model: str, raw_text: str) -> str:
+    url = _GEMINI_URL.format(model=urllib.parse.quote(model, safe="-._"))
+    headers = {"x-goog-api-key": _gemini_key(), "content-type": "application/json"}
+    config = {"responseMimeType": "application/json", "responseSchema": GEMINI_SCHEMA, "temperature": 0}
+    thinking = gemini_thinking(model)
+    if thinking:
+        config["thinkingConfig"] = thinking
+    payload = {
+        "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
+        "contents": [{"role": "user", "parts": [{"text": raw_text}]}],
+        "generationConfig": config,
+    }
+    return _gemini_text(_post_json(url, headers, payload, GEMINI_TIMEOUT_SECONDS))
+
+
+def gemini_thinking(model: str) -> dict | None:
+    """Return the least thinking a named model accepts: extraction needs none, and it is slow.
+
+    Gemini 2.5 Flash takes ``thinkingBudget: 0``; Gemini 3 models take ``thinkingLevel: low``.
+    Aliases such as ``gemini-flash-latest`` get no setting, since their model can change.
+    """
+    if model.startswith("gemini-2.5-flash") and "lite" not in model:
+        return {"thinkingBudget": 0}
+    if re.match(r"^gemini-3[\d.]*-flash", model):
+        return {"thinkingLevel": "low"}
+    return None
+
+
+def _gemini_retryable(exc: BaseException) -> bool:
+    if isinstance(exc, urllib.error.HTTPError):
+        return exc.code in _GEMINI_RETRY_CODES
+    if isinstance(exc, (socket.timeout, TimeoutError)):
+        return True
+    return isinstance(exc, urllib.error.URLError) and isinstance(exc.reason, (socket.timeout, TimeoutError))
+
+
+def _gemini_flash_models() -> list[str]:
+    """Return the key's stable Flash models, newest first and lite last; a fixed list on failure."""
+    try:
+        request = urllib.request.Request(_GEMINI_MODELS_URL, headers={"x-goog-api-key": _gemini_key()})
+        with urllib.request.urlopen(request, timeout=10) as response:
+            data = json.loads(response.read().decode("utf-8"))
+        names = [
+            str(model.get("name", "")).split("/", 1)[-1]
+            for model in data.get("models", [])
+            if isinstance(model, dict) and "generateContent" in (model.get("supportedGenerationMethods") or [])
+        ]
+    except Exception as exc:
+        _close(exc)
+        return list(_GEMINI_FALLBACKS)
+    flash = []
+    for name in names:
+        match = _GEMINI_FLASH_RE.match(name)
+        if match:
+            version = tuple(int(part) for part in match.group(1).split("."))
+            flash.append((bool(match.group(2)), tuple(-part for part in version), name))
+    ordered = [name for _lite, _version, name in sorted(flash)]
+    if "gemini-flash-lite-latest" in names:
+        ordered.append("gemini-flash-lite-latest")
+    return ordered or list(_GEMINI_FALLBACKS)
+
+
+def _close(exc: BaseException) -> None:
+    close = getattr(exc, "close", None)
+    if callable(close):
+        try:
+            close()
+        except Exception:
+            return
 
 
 def _present(name: str) -> bool:
@@ -211,11 +327,6 @@ def _ollama_chat_url() -> str | None:
 
 
 def _model(provider: str) -> str:
-    if provider == "gemini":
-        chosen = os.environ.get("KITWISE_GEMINI_MODEL", "").strip()
-        if chosen.startswith("models/"):
-            chosen = chosen[len("models/"):]
-        return chosen or _DEFAULT_GEMINI_MODEL
     if provider == "anthropic":
         chosen = os.environ.get("KITWISE_ANTHROPIC_MODEL", "").strip()
         return chosen or _DEFAULT_ANTHROPIC_MODEL
@@ -224,14 +335,14 @@ def _model(provider: str) -> str:
     return os.environ.get("KITWISE_OPENAI_MODEL", "").strip()
 
 
-def _post_json(url: str, headers: dict[str, str], payload: dict) -> dict:
+def _post_json(url: str, headers: dict[str, str], payload: dict, timeout: float = TIMEOUT_SECONDS) -> dict:
     request = urllib.request.Request(
         url,
         data=json.dumps(payload).encode("utf-8"),
         headers=headers,
         method="POST",
     )
-    with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:
+    with urllib.request.urlopen(request, timeout=timeout) as response:
         body = response.read()
     data = json.loads(body.decode("utf-8"))
     if not isinstance(data, dict):

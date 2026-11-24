@@ -1154,7 +1154,7 @@ An LLM reads the listing; the graph still decides. The rules parser always runs 
 
 | Env var | Meaning |
 |---|---|
-| `GEMINI_API_KEY` (or `GOOGLE_API_KEY`), `KITWISE_GEMINI_MODEL` | Gemini; the model defaults to `gemini-flash-latest`, Google's alias for its newest Flash model. A leading `models/` is dropped. |
+| `GEMINI_API_KEY` (or `GOOGLE_API_KEY`), `KITWISE_GEMINI_MODEL` | Gemini; `KITWISE_GEMINI_MODEL` may list several models, separated by commas, to try first (a leading `models/` is dropped). By default KITWISE tries `gemini-2.5-flash`, `gemini-flash-lite-latest`, then `gemini-flash-latest`. When a model answers 404, 429, 500, 502, 503 or 504, or times out (15 s), the next is tried; once those are used up, the key's own stable Flash models are listed (`GET /v1beta/models`, newest first, lite last). At most 5 models within 45 seconds. Thinking is kept low: `thinkingBudget: 0` for Gemini 2.5 Flash, `thinkingLevel: low` for Gemini 3 Flash models, nothing for aliases. |
 | `ANTHROPIC_API_KEY`, `KITWISE_ANTHROPIC_MODEL` | Anthropic; the model defaults to `claude-opus-5-5` |
 | `OPENAI_API_KEY`, `KITWISE_OPENAI_MODEL` | OpenAI; **the model is required, with no default** |
 | `KITWISE_OLLAMA_MODEL`, `KITWISE_OLLAMA_URL` | A local Ollama server; the model is required; the URL defaults to `http://127.0.0.1:11434` and must be a loopback http(s) origin |
@@ -1169,7 +1169,7 @@ An LLM reads the listing; the graph still decides. The rules parser always runs 
 
 **System prompt (exact):**
 ```text
-You extract camera-gear mentions from one used-marketplace listing, which can be in any language. Return ONLY a JSON object: {"items": [{"text": string, "kind": "body"|"lens"|"adapter"|"battery"|"charger"|"memory_card"|"other", "included": boolean, "unclear": boolean, "name": string}]}. text: copy the item's words exactly as written in the listing (brand, model, focal length, aperture). included: false when the listing says the item is not included, missing, lost, broken or sold separately (for example 'no charger'). unclear: true when the listing does not make clear whether the item is included. name: the standard brand and model name of a camera body, lens or adapter, only when the listing identifies it; never guess a model and never fill in a missing model number. Only extract: do not assess compatibility, and list only items the listing mentions.
+You extract camera-gear mentions from one used-marketplace listing, which can be in any language. Return ONLY a JSON object: {"items": [{"text": string, "kind": "body"|"lens"|"adapter"|"battery"|"charger"|"memory_card"|"other", "included": boolean, "unclear": boolean, "name": string}]}. text: copy the item's words exactly as written in the listing (brand, model, focal length, aperture). included: false when the listing says the item is not included, missing, lost, broken or sold separately (for example 'no charger'). unclear: true when the listing does not make clear whether the item is included. name: the standard brand and model name of a camera body, lens or adapter (for example 'Nikon Z6 II' for 'zed 6 mark two'), whenever the listing identifies the model, even misspelled, abbreviated or spelled out; leave it out when the model is not identified, and never add a model number or generation the listing does not give. Only extract: do not assess compatibility, and list only items the listing mentions.
 ```
 
 **Validation, in `validate_items(payload)`.** Raise `ValueError` on any violation.
@@ -1203,7 +1203,7 @@ Then apply `EXCLUDES_LENS_RE` over the raw text's clauses, and finalize as in §
 
 **Privacy:** the UI shows a notice whenever an LLM parser is selected: for Gemini, that the listing text is sent to Google and that on the free tier Google may use it to improve its products; for Ollama, that the text stays on this machine; otherwise, "Listing text will be sent to <provider>."
 
-**Measuring readers:** `scripts/compare_readers.py` scores the rules parser, an LLM alone and the merge on `tests/fixtures/reader_cases.json` (80 held-out listings with their right answers). It caches LLM answers and never prints a key. Don't tune the parser to these listings.
+**Measuring readers:** `scripts/compare_readers.py` scores the rules parser, an LLM alone and the merge on `tests/fixtures/reader_cases.json` (80 held-out listings with their right answers). It caches LLM answers (`--cached-only` rescores saved answers with no calls), reports which models answered, and never prints a key. Don't tune the parser to these listings.
 
 ### 7.5 Pasted text
 
@@ -2863,7 +2863,7 @@ Row counts on the committed store, in file order:
 | Python 3.9 is end-of-life | Support 3.9 for the widest audience; recommend 3.11+ in the README. |
 | Camera-fact errors | Facts are curated at family level (§5.3). Unverified facts stay null and become UNKNOWN (the RP's and R10's USB charging). The README carries a disclaimer. The owner spot-checks §5.1 before submitting. |
 | Judges paste listings outside the catalog | The catalog covers the most-traded used mirrorless systems (219 products). Anything else gets UNKNOWN plus did-you-mean suggestions checked against the kit, so it isn't a dead end. |
-| LLM model names change, or a free tier's quota runs out | The LLM path is optional and merged with the rules; Gemini defaults to Google's `gemini-flash-latest` alias and `KITWISE_GEMINI_MODEL` pins another; the OpenAI model must be set explicitly; any failure, including HTTP 429, falls back to rules. |
+| LLM model names change, or a free tier's quota runs out | The LLM path is optional and merged with the rules; Gemini tries `gemini-2.5-flash`, then other Flash models when one is busy, out of quota or slow (`KITWISE_GEMINI_MODEL` sets the order); the OpenAI model must be set explicitly; any failure, including HTTP 429, falls back to rules. |
 | An API key leaks | Keys live only in the environment or the gitignored `kitwise.env`; the Gemini key goes in a header, never a URL; `compare_readers.py` never prints it. |
 
 ---

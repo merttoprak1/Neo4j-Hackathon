@@ -99,11 +99,18 @@ def _load_env_file() -> None:
             os.environ[key] = value
 
 
-def _ask(provider: str, text: str, cache: dict, delay: float) -> tuple[str, str] | None:
-    """Return ``(model, answer)`` from the cache or one call, retrying on rate limits."""
+def _cached(provider: str, text: str, cache: dict) -> tuple[str, str] | None:
     for key, value in cache.items():
         if key.startswith(provider + ":") and key.endswith("|" + text):
             return key.split("|", 1)[0].split(":", 1)[1], value
+    return None
+
+
+def _ask(provider: str, text: str, cache: dict, delay: float) -> tuple[str, str] | None:
+    """Return ``(model, answer)`` from the cache or one call, retrying on rate limits."""
+    cached = _cached(provider, text, cache)
+    if cached is not None:
+        return cached
     for attempt in range(4):
         try:
             model, answer = complete(provider, text)
@@ -136,6 +143,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--delay", type=float, default=4.5, help="seconds between LLM calls (free tiers)")
     parser.add_argument("--set", choices=("A", "B", "C"), help="only this set of listings")
     parser.add_argument("--show", action="store_true", help="print every detail that is not correct")
+    parser.add_argument(
+        "--cached-only",
+        action="store_true",
+        help="make no LLM calls: score only the listings with a cached answer (all readers, same listings)",
+    )
     args = parser.parse_args(argv)
 
     cases = [case for case in json.loads(CASES.read_text(encoding="utf-8"))["cases"] if args.set in (None, case["set"])]
@@ -157,11 +169,16 @@ def main(argv: list[str] | None = None) -> int:
     totals = {(case_set, reader): dict.fromkeys(VERDICTS, 0) for case_set in "ABC" for reader in readers}
     failures = 0
     misses: list[str] = []
+    models: dict[str, int] = {}
+    if args.llm and args.cached_only:
+        cases = [case for case in cases if _cached(args.llm, case["text"], cache) is not None]
+        print("Scoring the %d listings with a cached %s answer; no calls." % (len(cases), args.llm))
     for number, case in enumerate(cases, start=1):
         rules = parse_listing("H", case["text"], vocab)
         readings = {"rules": rules}
         if args.llm:
-            print("[%d/%d] %s" % (number, len(cases), case["text"][:70]), flush=True)
+            if not args.cached_only:
+                print("[%d/%d] %s" % (number, len(cases), case["text"][:70]), flush=True)
             answered = _ask(args.llm, case["text"], cache, args.delay)
             if answered is None:
                 failures += 1
@@ -169,6 +186,7 @@ def main(argv: list[str] | None = None) -> int:
                 readings[args.llm + " + rules"] = rules
             else:
                 model, answer = answered
+                models[model] = models.get(model, 0) + 1
                 label = args.llm + ":" + model
                 kept, ignored = grounded(validate_items(answer), case["text"])
                 alone = parse_listing_from_items("H", case["text"], kept, vocab, label)
@@ -190,7 +208,8 @@ def main(argv: list[str] | None = None) -> int:
             if sum(row.values()):
                 print("%-18s %-5s %8d %8d %8d %8d" % (reader, case_set, *(row[verdict] for verdict in VERDICTS)))
     if args.llm:
-        print("\nLLM calls that failed (counted as no reading): %d" % failures)
+        print("\nModels that answered: %s" % ", ".join("%s %d" % item for item in sorted(models.items())))
+        print("LLM calls that failed (counted as no reading): %d" % failures)
     if misses:
         print("\nDetails that were not read correctly:" if args.show else "\nWrong details:")
         for line in misses:

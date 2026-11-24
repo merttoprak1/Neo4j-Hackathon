@@ -30,8 +30,9 @@ _SYSTEM_PROMPT = (
     "text: copy the item's words exactly as written in the listing (brand, model, focal length, aperture). "
     "included: false when the listing says the item is not included, missing, lost, broken or sold separately (for example 'no charger'). "
     "unclear: true when the listing does not make clear whether the item is included. "
-    "name: the standard brand and model name of a camera body, lens or adapter, only when the listing identifies it; "
-    "never guess a model and never fill in a missing model number. "
+    "name: the standard brand and model name of a camera body, lens or adapter (for example 'Nikon Z6 II' for 'zed 6 mark two'), "
+    "whenever the listing identifies the model, even misspelled, abbreviated or spelled out; leave it out when the model is not identified, "
+    "and never add a model number or generation the listing does not give. "
     "Only extract: do not assess compatibility, and list only items the listing mentions."
 )
 _LISTING = "Canon EOS R6 body, battery and charger included, $1,100"
