@@ -69,37 +69,37 @@ Line numbers are lines of this file; read a section by its range. Edits shift th
 - L2100-2113 12.1 `.mcp.json` (Claude Code project config)
 - L2114-2132 12.2 Codex configuration (a README snippet for humans)
 - L2133-2185 12.3 Neo4j Browser on the Relate store
-- L2186-2222 12.4 Optional: push to a Neo4j Sandbox or Aura (the owner runs it)
-- L2223-2250 12.5 Optional: an NVL snapshot for the README (the owner runs it; Python 3.11+)
-- L2251-2252 13. README
-- L2253-2325 13.1 Required structure
-- L2326-2339 13.2 `scripts/check_readme.py`
+- L2186-2228 12.4 Optional: push to a Neo4j Sandbox or Aura (the owner runs it)
+- L2229-2256 12.5 Optional: an NVL snapshot for the README (the owner runs it; Python 3.11+)
+- L2257-2258 13. README
+- L2259-2331 13.1 Required structure
+- L2332-2345 13.2 `scripts/check_readme.py`
 
 **Phases and golden tests**
-- L2340-2346 14. Phased build plan and verification gates
-- L2347-2361 Phase 0: Bootstrap
-- L2362-2387 Phase 1: Seed data, store and build
-- L2388-2403 Phase 2: Rules parser
-- L2404-2425 Phase 3: Evaluation engine
-- L2426-2446 Phase 4: CLI
-- L2447-2472 Phase 5: HTTP API
-- L2473-2489 Phase 6: Web UI
-- L2490-2503 Phase 7: Optional LLM extraction
-- L2504-2538 Phase 8: Agent and Neo4j tool access
-- L2539-2564 Phase 9: README, fresh-clone smoke test and submission
-- L2565-2566 15. Acceptance tests and golden expectations
-- L2567-2603 15.1 `tests/golden/parsed_listings.json`
-- L2604-2745 15.2 `tests/golden/kits.json`
-- L2746-2752 15.3 Evidence golden (kit-b, lens requirement)
-- L2753-2762 15.4 Pasted-text cases
-- L2763-2795 15.5 Graph golden (kit-b, `report["graph"]`)
-- L2796-2811 15.6 Saved Neo4j Browser queries (`tests/test_browser_queries.py`)
+- L2346-2352 14. Phased build plan and verification gates
+- L2353-2367 Phase 0: Bootstrap
+- L2368-2393 Phase 1: Seed data, store and build
+- L2394-2409 Phase 2: Rules parser
+- L2410-2431 Phase 3: Evaluation engine
+- L2432-2452 Phase 4: CLI
+- L2453-2478 Phase 5: HTTP API
+- L2479-2495 Phase 6: Web UI
+- L2496-2509 Phase 7: Optional LLM extraction
+- L2510-2544 Phase 8: Agent and Neo4j tool access
+- L2545-2570 Phase 9: README, fresh-clone smoke test and submission
+- L2571-2572 15. Acceptance tests and golden expectations
+- L2573-2609 15.1 `tests/golden/parsed_listings.json`
+- L2610-2751 15.2 `tests/golden/kits.json`
+- L2752-2758 15.3 Evidence golden (kit-b, lens requirement)
+- L2759-2768 15.4 Pasted-text cases
+- L2769-2801 15.5 Graph golden (kit-b, `report["graph"]`)
+- L2802-2817 15.6 Saved Neo4j Browser queries (`tests/test_browser_queries.py`)
 
 **Demo, submission, handoff**
-- L2812-2825 16. Demo video script (about 1:55; the owner records it)
-- L2826-2839 17. Devpost submission checklist
-- L2840-2859 18. Risks and mitigations
-- L2860-2911 19. Codex handoff prompt
+- L2818-2831 16. Demo video script (about 1:55; the owner records it)
+- L2832-2845 17. Devpost submission checklist
+- L2846-2865 18. Risks and mitigations
+- L2866-2917 19. Codex handoff prompt
 <!-- /shard-pro:contents -->
 
 **This is the build plan for OpenAI Codex. Read `AGENTS.md` first; it holds the rules.**
@@ -2204,6 +2204,8 @@ NEO4J_PASSWORD=
 ```bash
 #!/usr/bin/env bash
 # Optional, owner-run: copy data/kitwise.rl into a Neo4j Sandbox or Aura instance.
+# relate push opens its --database for writing, so it reads a temporary copy and the
+# committed store is never rewritten.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export DO_NOT_TRACK=1
@@ -2212,13 +2214,17 @@ ENV_FILE="${1:-neo4j.env}"
 chmod 600 "$ENV_FILE"
 EXTRA=()
 if [ "${ALLOW_PLAINTEXT:-0}" = "1" ]; then EXTRA+=(--allow-plaintext); fi
-relate push --to "$ENV_FILE" --database ./data/kitwise.rl --dry-run
+COPY_DIR="$(mktemp -d)"
+trap 'rm -rf "$COPY_DIR"' EXIT
+cp data/kitwise.rl "$COPY_DIR/kitwise.rl"
+relate push --to "$ENV_FILE" --database "$COPY_DIR/kitwise.rl" --dry-run
 read -r -p "Push this plan for real? [y/N] " answer
 [ "$answer" = "y" ] || { echo "Nothing pushed."; exit 0; }
-relate push --to "$ENV_FILE" --database ./data/kitwise.rl "${EXTRA[@]}"
+# ${EXTRA[@]+...}: macOS bash 3.2 treats an empty array as unbound under set -u.
+relate push --to "$ENV_FILE" --database "$COPY_DIR/kitwise.rl" ${EXTRA[@]+"${EXTRA[@]}"}
 ```
 
-`--dry-run` prints the plan without touching the remote. That was verified with an unreachable host: it exits 0 and lists every label with its merge key. The target must support the Query API v2. If a real push fails with HTTP 404, that Neo4j is too old, and a free Aura instance is the way to go.
+`relate push` opens its `--database` for writing, so the script pushes a temporary copy and `data/kitwise.rl` keeps its committed bytes. `--dry-run` prints the plan without touching the remote. That was verified with an unreachable host: it exits 0 and lists every label with its merge key. The target must support the Query API v2. If a real push fails with HTTP 404, that Neo4j is too old, and a free Aura instance is the way to go.
 
 ### 12.5 Optional: an NVL snapshot for the README (the owner runs it; Python 3.11+)
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 import ast
 import importlib.util
 import json
+import subprocess
 import socket
 import threading
 import unittest
@@ -53,8 +54,15 @@ class BrowserQueryTests(unittest.TestCase):
         )
         self.assertEqual(text.splitlines()[0].split("://", 1)[1].split(":", 1)[0], "example.invalid")
 
-    def test_secret_files_are_absent(self) -> None:
-        self.assertFalse((ROOT / "neo4j.env").exists())
+    def test_secret_files_are_never_tracked(self) -> None:
+        # The owner creates neo4j.env and kitwise.env locally (spec §12.4, §7.4); git must not track them.
+        for name in ("neo4j.env", "kitwise.env"):
+            tracked = subprocess.run(
+                ["git", "ls-files", "--error-unmatch", name],
+                cwd=ROOT,
+                capture_output=True,
+            )
+            self.assertNotEqual(tracked.returncode, 0, name + " is tracked by git")
         self.assertFalse((ROOT / "docs" / "kitwise-graph.html").exists())
 
     def test_gitignore_already_covers_local_secrets(self) -> None:
@@ -73,6 +81,11 @@ class BrowserQueryTests(unittest.TestCase):
         self.assertLess(text.index("--dry-run"), text.index("Push this plan for real?"))
         self.assertLess(text.index("Push this plan for real?"), text.index('"${EXTRA[@]}"'))
         self.assertNotIn("0.0.0.0", text)
+        # relate push opens its source for writing: it must read a copy, never the committed store.
+        self.assertIn('cp data/kitwise.rl "$COPY_DIR/kitwise.rl"', text)
+        self.assertNotIn("--database ./data/kitwise.rl", text)
+        # macOS bash 3.2 treats an empty array as unbound under set -u.
+        self.assertIn('${EXTRA[@]+"${EXTRA[@]}"}', text)
 
     def test_mcp_config_is_read_only_stdio(self) -> None:
         config = json.loads((ROOT / ".mcp.json").read_text(encoding="utf-8"))
