@@ -1038,7 +1038,7 @@ PRICE_RE = re.compile(
     re.IGNORECASE,
 )
 GENERATION_SUFFIX_RE = re.compile(
-    r"^\s*(?:(?:mark|mk)\.?\s*(?:ii|iii|iv|v|2|3|4|5)|ii|iii|iv|m[2-5])(?![a-z0-9])"
+    r"^\s*(?:s\s+)?(?:(?:mark|mk)\.?\s*(?:ii|iii|iv|v|2|3|4|5)|ii|iii|iv|m[2-5])(?![a-z0-9])"
 )
 LENS_LIKE_RE = re.compile(
     r"(?<![a-z0-9.])\d{1,3}(?:-\d{1,3})?mm(?![a-z0-9])|(?<![a-z0-9.])\d{2,3}-\d{2,3}(?![a-z0-9])"
@@ -1122,7 +1122,7 @@ The negation and doubt constants live in `kitwise/negation.py`; its module docst
      - Within a pass, aliases are taken longest-first. Every occurrence is accepted unless it overlaps an already accepted span.
      - Process the accepted matches in position order:
        - **Feature, negated or unclear:** skip a feature. A negated match adds its kind to `excluded` and makes no offer. An unclear match becomes an `unclear` unresolved mention (rule 4 above).
-       - **Generation suffix:** if `GENERATION_SUFFIX_RE` matches the text right after the span, or (rules parser, a body alias that does not end in a generation) `spelling.number_after` finds a one- or two-digit number right after it that neither counts something (`COUNT_WORDS`: "z6 2 batteries") nor starts a price ("r6 2 100"), the match becomes unresolved: `text` is the alias plus the suffix, stripped; `kind_hint` is the alias kind; `reason` is `unknown_variant`. Example: "canon eos r6 mark ii".
+       - **Variant suffix:** after a match, check for a generation suffix or the rest of a lens aperture. For a body alias without a generation, the rules also check a following number with `spelling.number_after`. A suffix that extends the match produces an `unknown_variant` mention and records the matched product ids as `base_product_ids`.
        - **More than one product:** keep the candidates whose mount `keywords` appear as phrases in the clause. If exactly one remains, resolve to it. Otherwise the match becomes unresolved with `reason` `ambiguous`, `text` = the alias, and `candidates` = the sorted product ids.
        - **Otherwise:** add an offer `{product_id, kind}`.
    - **Generic keywords** (`GENERIC_KEYWORD_RES`, in that order). Skip any occurrence that overlaps a span, or whose kind already has an unambiguous match in this clause. For the rest:
@@ -1143,7 +1143,7 @@ The negation and doubt constants live in `kitwise/negation.py`; its module docst
      - `adapter`: ignore it if the listing has an adapter offer. Otherwise record unresolved `adapter` with `no_match`.
      - Anything else: record unresolved with that kind and `generic_without_body`.
    - **Includes:** `includes` is set only on the single body's offer. Every other offer gets `[]`.
-   - **Unresolved mentions:** de-duplicate by `(text, kind_hint, reason)`, then assign ids `"<listing_id>-U<n>"` starting at 1.
+   - **Unresolved mentions:** de-duplicate by `(text, kind_hint, reason)`, then assign ids `"<listing_id>-U<n>"` starting at 1. The merge keeps a variant unresolved when the model returns only one of its base products.
    - `parser = "rules"`.
 5. **Suggestions:** every unresolved mention gets `suggestions`.
    - For reasons `no_match` and `unknown_variant`: `vocab.suggest(text, kind_hint)`.
@@ -1757,7 +1757,7 @@ cost.complete = unpriced_listings == 0 and no requirement is UNKNOWN and verdict
      {"requirement": "memory_card", "status": "MISSING", "reason": "none_in_kit", "caveats": [], "required_speed_4k": "U3 / V30", … }]}],
   "fixes": [{"body_id", "requirement", "product_id", "name", "kind", "used_price_usd", "action", "for_product_id", "label"}],
   "incompatible_items": [{"product_id", "name", "kind", "listing_ids": ["L06"], "detail", "evidence": [segment]}],
-  "unknowns": [{"listing_id", "text", "kind_hint", "reason", "candidates": [{"product_id", "name"}], "ask_seller",
+  "unknowns": [{"id", "listing_id", "text", "kind_hint", "reason", "candidates": [{"product_id", "name"}], "ask_seller",
                 "what_if": [{"product_id", "name", "body_id", "body_name", "outcome"}],
                 "did_you_mean": [{"product_id", "name", "fit": [{"body_id", "body_name", "outcome"}]}]}],
   "body_suggestions": [{"body_id", "body_name", "used_price_usd", "direct_lens_ids", "adapter_lens_ids", "usable_lenses"}],
@@ -1769,6 +1769,8 @@ cost.complete = unpriced_listings == 0 and no requirement is UNKNOWN and verdict
 ```
 
 Requirements always appear in the order `lens`, `battery`, `charging`, `memory_card`. Bodies appear in kit order.
+
+When the user confirms a candidate, `confirmations` records its `mention_id`, `listing_id`, `text`, `product_id`, and catalog `name`. The report uses the confirmed product when it evaluates the kit.
 
 `caveats` comes from the best lens pair or the memory-card query. The battery requirement adds `limited_battery` when the query reports limited support. Charging has no caveats. The `memory_card` view also carries `required_speed_4k`, a speed-class name or null.
 
@@ -1973,15 +1975,19 @@ Tamron 28-75mm f/2.8 Di III for Nikon Z, $550
 | `GET /api/parsers` | `available_providers()` |
 | `GET /api/kits` | the `LIST_KITS` rows |
 | `GET /api/kits/{id}/evaluate` | the report (§8.5). The id must match `[a-z0-9-]{1,40}`; an unknown kit returns 404 `unknown_kit`. |
+| `POST /api/kits/{id}/evaluate` | the report for the same demo kit with the requested seller confirmations applied. |
 | `POST /api/evaluate` | body `{"listings": [str, …], "parser": …}` (**preferred**; each string is one listing, never split), or `{"text": str, "parser": …}` (split on `---` lines, §7.5). Send exactly one of `listings` or `text`. Parser: `"rules"` (default) or `"gemini"` (§7.4); any other parser is a 400 `bad_parser`. Returns `{"parsed": [ParsedListing…], "report": {…}}`, with listing ids `P1`, `P2`, … in order |
 
 **Errors** are JSON: `{"error": {"code", "message"}}`.
 
+Both POST evaluation routes accept an optional `confirmations` array. Each entry has the `mention_id` and `text` from a current ambiguous mention, plus a `product_id` from its candidates. Send the full set of choices each time. The server validates the choices and runs the usual evaluation queries. Pasted listings also return the original `parsed` result. Confirmations apply to the current evaluation only.
+
 | Status | Codes |
 |---|---|
-| 400 | `bad_json`, `missing_text` (neither, or both, of `listings`/`text`, or an empty or non-string entry), `bad_parser`, `link_only` (a listing is only a link; message: "Paste the listing's text (title and description), not its link — KITWISE works offline.") |
+| 400 | `bad_json`, `missing_text` (neither, or both, of `listings`/`text`, or an empty or non-string entry), `bad_parser`, `bad_confirmations` (invalid shape or duplicate mention), `link_only` (a listing is only a link; message: "Paste the listing's text (title and description), not its link — KITWISE works offline.") |
 | 404 | `not_found`, `unknown_kit` |
 | 405 | `method_not_allowed` |
+| 409 | `confirmation_conflict` (the mention changed or the product is outside its candidates) |
 | 413 | `too_large` (body over 64 KiB, total text over 20,000 characters, or one listing over 5,000 characters), `too_many_listings` (more than 20) |
 | 500 | `internal`, with the exception class and message; never a stack trace |
 
@@ -2878,17 +2884,16 @@ Row counts on the committed store, in file order:
 
 ---
 
-## 16. Demo video script (about 1:55; the owner records it)
+## 16. Demo video script (about 1:45; the owner records it)
 
 | Time | Shot | Line |
 |---|---|---|
-| 0:00 | kit-b's three listings | "Three listings, $1,265. Will it shoot?" |
-| 0:08 | Web UI, kit-b: NEEDS PARTS. Click "Show graph path" on the lens row so the graph view lights up the adapter path. | "The graph walks R6 → RF mount ← EF-EOS R adapter → EF mount ← EF 50mm. Cheapest fix: $90. And that LP-E17 battery sits on its own: it fits nothing, $30 wasted." |
-| 0:35 | kit-d: UNKNOWN plus the what-if table | "The Sigma comes in Sony E and Fuji X versions. KITWISE won't guess; it tells you what to ask, and what happens either way." |
-| 0:50 | kit-g, the messy listings: UNKNOWN, "Did you mean Sony FE 28-70mm? Fits", and the Kingston card flagged too slow for 4K | "Real listings are messy. When KITWISE can't be sure, it still helps: the closest match, checked against your camera, and the seller's 'fast enough' card caught." |
-| 1:02 | Copy three real-looking listings and paste them one after another. Each becomes a card, and the verdict updates live to READY | "No format, no forms: paste the listing exactly as it is. Offline rules by default; an LLM only extracts mentions, never compatibility." |
-| 1:12 | `bash scripts/serve_bolt.sh`, then Neo4j Browser on `bolt://localhost:7687` running query 3 ("every adapter bridge") | "It's one Relate file, and the real Neo4j Browser can draw it. Relate speaks Bolt; nothing is uploaded." |
-| 1:35 | A coding agent with the MCP server answering "Which adapters let EF lenses work on mirrorless bodies?" | "One file. No server. The graph decides." |
+| 0:00 | Open `/#kit=kit-d`. Show the X-T3, the Sigma and the $810 estimate. | "Two used listings. An X-T3 and a Sigma 30mm cost $810. Can I use them together?" |
+| 0:15 | Show `UNKNOWN` and the two rows in **Ask the seller**. Copy the question. | "The Sigma comes in Fujifilm X and Sony E versions. The seller left out the mount. Here is the exact question to ask." |
+| 0:31 | Select **Fujifilm X**. Show `READY`, $810 and the 4K card warning. | "If the seller confirms Fujifilm X, the kit is ready for photos at $810. The card speed still needs confirmation for 4K." |
+| 0:51 | Open **Show graph path** on the lens check. | "Relate follows the lens and body to the same mount. It also checks that the lens covers the sensor." |
+| 1:06 | Clear the confirmation. Select **Sony E**. Show `NEEDS_PARTS`, the $120 fix and $210 avoidable spend. | "If the seller confirms Sony E, that lens will not fit. Relate finds a $120 replacement and flags the $210 listing I can skip." |
+| 1:29 | Show the read-only Relate store and the README quick start. | "Both results come from the same embedded Relate file. The demo runs locally without an API key." |
 
 ---
 
@@ -2902,7 +2907,15 @@ Row counts on the committed store, in file order:
 | Persistent Relate store | `data/kitwise.rl`, committed (1,206 nodes, 1,859 relationships) |
 | Working code with Relate running | `python -m kitwise evaluate --kit kit-b`; the web UI and its graph view; the relate CLI gates |
 | "Explore in the browser", "connect when needed" (Relate features the hackathon highlights) | Neo4j Browser on the store over Bolt (§12.3); optional `relate push` to Neo4j (§12.4) |
-| Demo video of 1–2 minutes | §16 |
+| Demo video up to 2 minutes or link to a working demo | §16 |
+
+### Devpost description draft
+
+**KITWISE · Check used camera kits before you buy**
+
+Buyers often combine listings from several sellers. A kit can look complete and still have a lens from the wrong mount, an incompatible battery or a card that is too slow for video. Paste the listings into KITWISE to see what fits, which parts are missing and what to ask the seller. Confirm a version in the report to see how it changes the verdict and cost.
+
+KITWISE embeds Relate 1.2.0 in a Python app and opens the store read-only. Cypher follows mounts, adapters, sensor coverage, battery models and card formats. The report shows those paths and estimates the lowest-priced catalog fix. The default listing reader works offline. Optional Gemini extracts mentions from listing text. OpenAI Codex assisted with development and testing.
 
 ---
 

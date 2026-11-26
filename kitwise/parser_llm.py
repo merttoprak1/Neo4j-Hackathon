@@ -31,7 +31,7 @@ from kitwise.parser_rules import (
     _collect,
     _finalize,
     _title,
-    _unsupported_body,
+    _unknown_variant,
     normalize,
     parse_listing,
     parse_price,
@@ -232,16 +232,21 @@ def _resolve_item(
         return
     clause = normalize(text)
     if kind == "body":
-        for pattern, variant, _base_id in UNSUPPORTED_BODIES:
+        for pattern, variant, base_ids in UNSUPPORTED_BODIES:
             if pattern.search(clause):
+                product_id = vocab.exact_product(variant, "body")
+                if product_id and product_id not in base_ids:
+                    continue
                 if included:
-                    unresolved.append(_unsupported_body(variant))
+                    unresolved.append(_unknown_variant(variant, "body", base_ids))
                 else:
                     _add_unique(excluded, kind)
                 return
     offer_count = len(offers)
     unresolved_count = len(unresolved)
     matched = _alias_match(vocab, clause, included, kind, offers, unresolved, excluded)
+    if any(item.get("base_product_ids") for item in unresolved[unresolved_count:]):
+        return
     name = item.get("name")
     if included and isinstance(name, str) and kind == "body" and len(offers) == offer_count + 1:
         # The words named a body; the model's standard name must agree, or it is a conflict

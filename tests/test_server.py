@@ -340,6 +340,66 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(status, 404)
         self.assertEqual(body["error"]["code"], "not_found")
 
+    def test_demo_seller_confirmation_updates_verdict_cost_and_graph(self) -> None:
+        path = "/api/kits/kit-d/evaluate"
+        status, _, baseline = self._call("GET", path)
+        self.assertEqual(status, 200)
+        self.assertEqual(baseline["verdict"], "UNKNOWN")
+        mention = baseline["unknowns"][0]
+        for product, verdict, total, avoidable in (
+            ("sigma-30-f14-dcdn-x", "READY", 810.0, 0.0),
+            ("sigma-30-f14-dcdn-e", "NEEDS_PARTS", 930.0, 210.0),
+        ):
+            with self.subTest(product=product):
+                choice = {"mention_id": mention["id"], "text": mention["text"], "product_id": product}
+                status, report = self._post({"confirmations": [choice]}, path=path)
+                self.assertEqual(status, 200, report)
+                self.assertEqual(report["verdict"], verdict)
+                self.assertEqual(report["cost"]["estimated_total_usd"], total)
+                self.assertEqual(report["cost"]["avoidable_spend_usd"], avoidable)
+                self.assertEqual(report["confirmations"][0]["product_id"], product)
+                self.assertEqual(report["unknowns"], [])
+                self.assertIn("Lens:" + product, {node["key"] for node in report["graph"]["nodes"]})
+        status, undone = self._post({"confirmations": []}, path=path)
+        self.assertEqual(status, 200)
+        self.assertEqual(undone, baseline)
+
+    def test_pasted_seller_confirmation_keeps_the_original_reading(self) -> None:
+        texts = _seed_texts("L09", "L10")
+        status, baseline = self._post({"listings": texts})
+        self.assertEqual(status, 200)
+        mention = baseline["report"]["unknowns"][0]
+        choice = {
+            "mention_id": mention["id"],
+            "text": mention["text"],
+            "product_id": "sigma-30-f14-dcdn-x",
+        }
+        status, body = self._post({"listings": texts, "confirmations": [choice]})
+        self.assertEqual(status, 200, body)
+        self.assertEqual(body["parsed"], baseline["parsed"])
+        self.assertEqual(body["report"]["verdict"], "READY")
+        self.assertEqual(body["report"]["confirmations"][0]["listing_id"], "P2")
+
+    def test_seller_confirmation_rejects_invalid_or_stale_choices(self) -> None:
+        path = "/api/kits/kit-d/evaluate"
+        choice = {
+            "mention_id": "L10-U1",
+            "text": "sigma 30mm f1.4 dc dn",
+            "product_id": "sigma-30-f14-dcdn-x",
+        }
+        for choices, code, error in (
+            (None, 400, "bad_confirmations"),
+            ([{"mention_id": "L10-U1"}], 400, "bad_confirmations"),
+            ([choice, choice], 400, "bad_confirmations"),
+            ([dict(choice, mention_id="L11-U1")], 409, "confirmation_conflict"),
+            ([dict(choice, text="another lens")], 409, "confirmation_conflict"),
+            ([dict(choice, product_id="canon-ef-50-f18-stm")], 409, "confirmation_conflict"),
+        ):
+            with self.subTest(choices=choices):
+                status, body = self._post({"confirmations": choices}, path=path)
+                self.assertEqual(status, code)
+                self.assertEqual(body["error"]["code"], error)
+
     def test_missing_pages_and_unknown_paths(self) -> None:
         for path in ("/", "/index.html", "/static/app.js", "/static/graph.js", "/static/styles.css"):
             status, content_type, body = self._call("GET", path)

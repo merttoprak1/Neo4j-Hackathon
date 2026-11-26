@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import re
-from typing import Any, Callable
+from typing import Any, Callable, Sequence
 
 from kitwise.negation import (
     HEADER_NEGATIVE_RE,
@@ -22,7 +22,8 @@ NEGATIVE_ANSWER_RE = re.compile(
     r"\?[ \t]*(?:nope|nah|no)(?=[ \t]*(?:[.,!?;\r\n$]|$))", re.IGNORECASE
 )
 UNSUPPORTED_BODIES = (
-    (re.compile(r"\b(?:(?:canon )?(?:eos )?r5[ -]?c)\b"), "Canon EOS R5 C", "canon-eos-r5"),
+    (re.compile(r"\b(?:(?:canon )?(?:eos )?r5[ -]?c)\b"), "Canon EOS R5 C", ("canon-eos-r5",)),
+    (re.compile(r"\b(?:nikon )?z ?5 ?ii ?c\b"), "Nikon Z5 IIC", ("nikon-z5", "nikon-z5-ii")),
 )
 PRICE_RE = re.compile(
     r"\$\s?(?P<k>\d+(?:\.\d+)?)\s?k\b"
@@ -31,8 +32,10 @@ PRICE_RE = re.compile(
     re.IGNORECASE,
 )
 GENERATION_SUFFIX_RE = re.compile(
-    r"^\s*(?:(?:mark|mk)\.?\s*(?:ii|iii|iv|v|2|3|4|5)|ii|iii|iv|m[2-5])(?![a-z0-9])"
+    r"^\s*(?:s\s+)?(?:(?:mark|mk)\.?\s*(?:ii|iii|iv|v|2|3|4|5)|ii|iii|iv|m[2-5])(?![a-z0-9])"
 )
+APERTURE_END_RE = re.compile(r"\bf\d+(?:\.\d+)?(?:-\d+(?:\.\d+)?)?$")
+APERTURE_CONTINUATION_RE = re.compile(r"^(?:\.\d+|-\d+(?:\.\d+)?)")
 LENS_LIKE_RE = re.compile(
     r"(?<![a-z0-9.])\d{1,3}(?:-\d{1,3})?mm(?![a-z0-9])|(?<![a-z0-9.])\d{2,3}-\d{2,3}(?![a-z0-9])"
 )
@@ -365,8 +368,14 @@ def _unclear(clause: str, kind: str | None) -> dict:
     return {"text": clause[:80], "kind_hint": kind, "reason": "unclear", "candidates": []}
 
 
-def _unsupported_body(name: str) -> dict:
-    return {"text": name, "kind_hint": "body", "reason": "unknown_variant", "candidates": []}
+def _unknown_variant(text: str, kind: str | None, base_product_ids: Sequence[str]) -> dict:
+    return {
+        "text": text,
+        "kind_hint": kind,
+        "reason": "unknown_variant",
+        "candidates": [],
+        "base_product_ids": list(base_product_ids),
+    }
 
 
 def _negation_check(
@@ -437,17 +446,14 @@ def _apply_matches(
                 unresolved.append(_unclear(clause, kind))
                 continue
         suffix = GENERATION_SUFFIX_RE.match(clause[end:])
+        if suffix is None and kind == "lens" and APERTURE_END_RE.search(clause[start:end]):
+            suffix = APERTURE_CONTINUATION_RE.match(clause[end:])
         tail = suffix.group(0) if suffix else None
         # Rules parser only: LLM item text can end in a price ("Canon EOS R6 $5").
         if tail is None and is_negated is not None and kind == "body" and not ends_in_generation(row.alias):
             tail = number_after(clause, end)
         if tail is not None:
-            unresolved.append({
-                "text": (row.alias + tail).strip(),
-                "kind_hint": kind,
-                "reason": "unknown_variant",
-                "candidates": [],
-            })
+            unresolved.append(_unknown_variant((clause[start:end] + tail).strip(), kind, row.product_ids))
             continue
         if len(row.product_ids) > 1:
             kept = [
@@ -666,14 +672,17 @@ def _finalize(
             suggestions = vocab.suggest(item["text"], item["kind_hint"])
         else:
             suggestions = []
-        final_unresolved.append({
+        mention = {
             "id": listing_id + "-U" + str(number),
             "text": item["text"],
             "kind_hint": item["kind_hint"],
             "reason": reason,
             "candidates": sorted(item["candidates"]),
             "suggestions": suggestions,
-        })
+        }
+        if item.get("base_product_ids"):
+            mention["base_product_ids"] = item["base_product_ids"]
+        final_unresolved.append(mention)
     return {
         "id": listing_id,
         "title": title,
@@ -699,13 +708,16 @@ def parse_listing(listing_id: str, raw_text: str, vocab: Vocabulary) -> dict:
         unambiguous_kinds: set[str] = set()
         tokens = _token_spans(clause)
         is_negated = _negation_check(tokens, context, vocab.list_words)
-        for pattern, name, _base_id in UNSUPPORTED_BODIES:
+        for pattern, name, base_ids in UNSUPPORTED_BODIES:
             for match in pattern.finditer(clause):
+                product_id = vocab.exact_product(name, "body")
+                if product_id and product_id not in base_ids:
+                    continue
                 spans.append(match.span())
                 if is_negated(match.span(), False) == OUT:
                     _add_unique(excluded, "body")
                 else:
-                    unresolved.append(_unsupported_body(name))
+                    unresolved.append(_unknown_variant(name, "body", base_ids))
         specific = [row for row in vocab.aliases if not row.generic]
         specific_matches = _collect(specific, clause, spans)
         _apply_matches(

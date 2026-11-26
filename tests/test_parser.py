@@ -64,6 +64,20 @@ class ParserTests(unittest.TestCase):
     def test_parse_price_example(self) -> None:
         self.assertEqual(parse_price("$1.1k obo"), 1100.0)
 
+    def test_public_used_gear_titles(self) -> None:
+        sample = ROOT / "tests" / "fixtures" / "public_listing_titles.json"
+        cases = json.loads(sample.read_text(encoding="utf-8"))
+        for number, case in enumerate(cases, start=1):
+            with self.subTest(system=case["system"], title=case["text"]):
+                parsed = parse_listing(f"M{number}", case["text"], self.vocab)
+                offers = [offer["product_id"] for offer in parsed["offers"]]
+                if case["product_id"] is None:
+                    self.assertEqual(offers, [])
+                    self.assertTrue(any(mention["kind_hint"] == case["kind"] for mention in parsed["unresolved"]))
+                else:
+                    self.assertEqual(offers, [case["product_id"]])
+                    self.assertEqual(parsed["unresolved"], [])
+
     def test_suggestion_tokens_example(self) -> None:
         self.assertEqual(suggestion_tokens("a 16-50mm kit lens"), ["16-50"])
 

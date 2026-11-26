@@ -56,9 +56,12 @@ The file is the catalog (221 products), 914 aliases, 14 demo listings, and 8 dem
 
 ## Demo
 
-The demo video is not recorded yet. Recording it, and submitting the project, are owner steps listed under Owner steps. There is no graph screenshot in the repo.
+**Try the seller confirmation demo.** Run `python3 start.py` and open `http://127.0.0.1:8765/#kit=kit-d`. The Fujifilm X-T3 and Sigma 30mm start at `UNKNOWN` because the listing omits the lens mount.
 
-Until that video exists, this is a first verdict, offline:
+1. In **Ask the seller**, select the **Fujifilm X** version. The kit is `READY` at **$810**. The report still flags the unknown SD card speed for 4K.
+2. Choose **Clear confirmation**, then select the **Sony E** version. The report returns `NEEDS_PARTS` and finds a compatible $120 lens. It flags the $210 Sony E listing as avoidable spend.
+
+The same controls work with pasted listings. For a first verdict from the command line, run:
 
 ```bash
 export DO_NOT_TRACK=1
@@ -242,6 +245,8 @@ python scripts/compare_readers.py
 
 `scripts/check_readme.py` prints `README OK` when this file has the required opening and a See the graph section. `scripts/smoke_fresh_clone.sh` clones this checkout into a temp directory, installs `requirements.txt` in a new virtual environment, runs the tests, builds a temporary store, and checks that its content fingerprint equals `python -m kitwise stats` on the committed `data/kitwise.rl`. It deletes the temp directory when it finishes.
 
+The [public listing sample](tests/fixtures/public_listing_titles.json) contains 24 used-gear titles across Sony E, Canon RF, Nikon Z, and Fujifilm X. The rules parser matches all 16 catalog models and leaves all 8 out-of-catalog models unresolved. The sample tests product names and variants. It does not measure accessory extraction or overall marketplace coverage.
+
 ## Limitations
 
 - Most battery checks use the family. On the EOS R5 Mark II and R6 Mark III, KITWISE checks the model. LP-E6P has full support, LP-E6N and LP-E6NH have limited support, and the original LP-E6 is incompatible. [R5 Mark II manual](https://cam.start.canon/en/C017/manual/html/UG-00_Before_0080.html), [R6 Mark III manual](https://cam.start.canon/en/C022/manual/html/UG-11_Reference_0090.html).
@@ -265,7 +270,7 @@ These are for the repository owner. They are not done. Nothing in this repositor
 
 - Make the GitHub repository public.
 - Add the GitHub topics `relate` and `relate-neo4j-hackathon`.
-- Record the demo video (about 1:55) and add the link under Demo.
+- Record the seller confirmation demo (about 1:45) and add the link under Demo. [Recording script](CODEX_SPEC.md#16-demo-video-script-about-145-the-owner-records-it)
 - Submit the project on Devpost.
 
 ## For coding agents

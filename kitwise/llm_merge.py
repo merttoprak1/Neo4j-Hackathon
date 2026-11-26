@@ -9,17 +9,16 @@ remove what they found:
 - For each accessory kind, the two readings' states (included, not included, unclear, not
   mentioned) are combined. "Included" against "not included" becomes ``unclear``, and the
   report asks the seller.
-- An unresolved mention is dropped when the other reading resolved one of its candidates
-  or suggestions, so "a7 mk3" read by the LLM as the Sony a7 III no longer blocks the verdict.
-- A conflict over a body's identity ("EOS R5 C": the words say EOS R5, the model's name says
-  a body that is not in the catalog) removes that body and keeps the LLM's question.
+- A resolved candidate or suggestion can close an unresolved mention.
+- A name that shortens a variant to its base product leaves the variant unresolved.
+- A conflict over a body's identity removes that body and keeps the LLM's question.
 """
 
 from __future__ import annotations
 
 import re
 
-from kitwise.parser_rules import ACCESSORY_KINDS, UNSUPPORTED_BODIES, Vocabulary, normalize
+from kitwise.parser_rules import ACCESSORY_KINDS, Vocabulary, normalize
 
 IN, OUT, UNCLEAR, NONE = "in", "out", "unclear", "none"
 _COMPACT_RE = re.compile(r"[\s\-]+")
@@ -108,6 +107,8 @@ def _same_mention(item: dict, others: list[dict]) -> bool:
 
 
 def _covered(item: dict, offered: set[str], has_body: bool) -> bool:
+    if item.get("base_product_ids"):
+        return False
     if item["reason"] == "generic_without_body":
         return has_body
     return bool(offered & (set(item.get("candidates") or []) | set(item.get("suggestions") or [])))
@@ -125,8 +126,7 @@ def merge_parses(
     kinds = vocab.product_kinds
     rules_ids = [offer["product_id"] for offer in rules["offers"]]
     llm_ids = [offer["product_id"] for offer in llm["offers"]]
-    unsupported = {item["text"] for item in rules["unresolved"] if item["reason"] == "unknown_variant"}
-    blocked = {base_id for _pattern, name, base_id in UNSUPPORTED_BODIES if name in unsupported}
+    blocked = {product_id for item in rules["unresolved"] for product_id in item.get("base_product_ids", [])}
     added = [product_id for product_id in llm_ids if product_id not in rules_ids and product_id not in blocked]
     conflicts = set((llm.get("llm_notes") or {}).get("conflicts") or [])
     states = {kind: combine(_state(rules, kind, kinds), _state(llm, kind, kinds)) for kind in ACCESSORY_KINDS}

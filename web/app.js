@@ -63,6 +63,7 @@
     nextId: 1,
     parser: "rules",
     report: null,
+    reportGen: 0,
     parsed: null,
     mode: "kit",
     selectedKit: null,
@@ -543,24 +544,36 @@
     }
   }
 
-  function selectKit(id, fromUser) {
+  function selectKit(id, fromUser, choices) {
     var gen = state.checkGen + 1;
+    var url = "/api/kits/" + encodeURIComponent(id) + "/evaluate";
+    var request;
+    if (state.timer) {
+      window.clearTimeout(state.timer);
+      state.timer = null;
+    }
     state.checkGen = gen;
     state.mode = "kit";
     state.selectedKit = id;
-    state.lastRun = function () { selectKit(id, true); };
+    state.lastRun = function () { selectKit(id, fromUser, choices); };
     markSelectedKit();
     setHash("kit=" + id);
     setBusy(true);
-    return getJSON("/api/kits/" + encodeURIComponent(id) + "/evaluate").then(function (report) {
+    request = choices ? postJSON(url, { confirmations: choices }) : getJSON(url);
+    return request.then(function (report) {
       if (gen !== state.checkGen) {
         return;
       }
       state.report = report;
+      state.reportGen = gen;
       state.parsed = null;
-      rememberKit(id, report);
+      if (!choices || !choices.length) {
+        rememberKit(id, report);
+      }
       renderReport(report);
-      if (fromUser) {
+      if (choices) {
+        focusVerdict();
+      } else if (fromUser) {
         revealResults();
       }
     }).catch(function (error) {
@@ -590,11 +603,12 @@
   }
 
   function checkNow() {
+    var choices = state.mode === "paste" ? currentConfirmations() : [];
     if (state.timer) {
       window.clearTimeout(state.timer);
       state.timer = null;
     }
-    runCheck();
+    runCheck(choices);
   }
 
   function showLinkOnly(show) {
@@ -790,7 +804,7 @@
     });
   }
 
-  function runCheck() {
+  function runCheck(choices, moveFocus) {
     var gen;
     var ids;
     state.mode = "paste";
@@ -806,25 +820,30 @@
     }
     gen = state.checkGen + 1;
     state.checkGen = gen;
-    state.lastRun = checkNow;
+    state.lastRun = function () { runCheck(choices, moveFocus); };
     ids = state.cards.map(function (card) { return card.id; });
     setBusy(true);
     applyCardFacts();
     postJSON("/api/evaluate", {
       listings: state.cards.map(function (card) { return card.text; }),
-      parser: state.parser
+      parser: state.parser,
+      confirmations: choices || []
     }).then(function (body) {
       if (gen !== state.checkGen) {
         return;
       }
       state.parsed = body.parsed || [];
       state.report = body.report;
+      state.reportGen = gen;
       ((body.report && body.report.listings) || []).forEach(function (listing, index) {
         if (ids[index] != null) {
           state.facts[ids[index]] = listing;
         }
       });
       renderReport(body.report);
+      if (moveFocus) {
+        focusVerdict();
+      }
     }).catch(function (error) {
       if (gen !== state.checkGen) {
         return;
@@ -1173,10 +1192,17 @@
     renderFixes(report);
     renderIncompatible(report);
     renderUnknowns(report);
+    renderConfirmations(report);
     renderSuggestions(report);
     renderRead(report);
     setHint(null);
     drawGraph(null);
+  }
+
+  function focusVerdict() {
+    var headline = $("verdict").querySelector(".verdict-headline");
+    headline.tabIndex = -1;
+    headline.focus({ preventScroll: true });
   }
 
   function allRequirements(report) {
@@ -1455,7 +1481,7 @@
     if (!items.length) {
       return;
     }
-    cardHead(host, "message", "Ask the seller", "One answer settles the verdict");
+    cardHead(host, "message", "Ask the seller");
     items.forEach(function (item) {
       var sub = (item.listing_id ? "Listing " + item.listing_id + " · " : "") + "“" + (item.text || "") + "”";
       var built = actionRow("help", "c-unknown", item.ask_seller, sub, null);
@@ -1470,12 +1496,79 @@
       if (item.what_if && item.what_if.length) {
         built.body.appendChild(renderWhatIf(item.what_if));
       }
+      if (item.id && item.candidates && item.candidates.length) {
+        var choices = el("div", "row-actions");
+        built.body.appendChild(el("p", "row-text", "Select the version the seller confirms."));
+        item.candidates.forEach(function (candidate) {
+          choices.appendChild(button("btn btn-soft btn-sm seller-choice", "check", candidate.name, {
+            "aria-label": "Confirm " + candidate.name,
+            "data-seller-mention": item.id,
+            "data-seller-text": item.text,
+            "data-seller-product": candidate.product_id,
+            "data-lock": ""
+          }));
+        });
+        built.body.appendChild(choices);
+      }
       if (suggestions.length) {
         built.body.appendChild(didYouMean(suggestions));
       }
       list.appendChild(built.row);
     });
     host.appendChild(list);
+  }
+
+  function renderConfirmations(report) {
+    var host = $("seller-confirmations");
+    var choices = report.confirmations || [];
+    var list = el("ul", "rows");
+    host.textContent = "";
+    host.hidden = choices.length === 0;
+    if (!choices.length) {
+      return;
+    }
+    cardHead(host, "check", "Seller confirmations");
+    choices.forEach(function (choice) {
+      var row = actionRow("check", "", choice.name, "Listing " + choice.listing_id + " · “" + choice.text + "”");
+      var actions = el("div", "row-actions");
+      actions.appendChild(button("btn btn-ghost btn-sm", "x", "Clear confirmation", {
+        "aria-label": "Clear confirmation for " + choice.name,
+        "data-seller-mention": choice.mention_id,
+        "data-lock": ""
+      }));
+      row.body.appendChild(actions);
+      list.appendChild(row.row);
+    });
+    host.appendChild(list);
+  }
+
+  function currentConfirmations() {
+    if (!state.report || state.reportGen !== state.checkGen) {
+      return [];
+    }
+    return (state.report.confirmations || []).map(function (choice) {
+      return { mention_id: choice.mention_id, text: choice.text, product_id: choice.product_id };
+    });
+  }
+
+  function changeConfirmation(control) {
+    var mention = control.getAttribute("data-seller-mention");
+    var product = control.getAttribute("data-seller-product");
+    var choices;
+    if (state.loading || state.timer || state.reportGen !== state.checkGen) {
+      return;
+    }
+    choices = currentConfirmations().filter(function (choice) {
+      return choice.mention_id !== mention;
+    });
+    if (product) {
+      choices.push({ mention_id: mention, text: control.getAttribute("data-seller-text"), product_id: product });
+    }
+    if (state.mode === "kit") {
+      selectKit(state.selectedKit, false, choices);
+    } else {
+      runCheck(choices, true);
+    }
   }
 
   function renderWhatIf(rows) {
@@ -1888,8 +1981,11 @@
     });
     $("results").addEventListener("click", function (event) {
       var toggle = event.target.closest(".path-toggle");
+      var confirmation = event.target.closest("[data-seller-mention]");
       if (toggle) {
         openPath(toggle);
+      } else if (confirmation) {
+        changeConfirmation(confirmation);
       }
     });
     $("show-whole-kit").addEventListener("click", function () {

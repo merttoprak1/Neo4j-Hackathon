@@ -354,6 +354,7 @@ def _unknown_view(
             }
         )
     return {
+        "id": item.get("id"),
         "listing_id": item["listing_id"],
         "text": item.get("text"),
         "kind_hint": item.get("kind_hint"),
@@ -545,6 +546,52 @@ def kit_from_parsed(parsed: list[dict], name: str = "Pasted listings") -> dict:
         "source": "pasted",
         "listings": list(parsed),
     }
+
+
+def confirm_kit(kit: dict, choices: dict[str, tuple[str, str]]) -> dict:
+    """Return a copy with seller choices applied to the original ambiguous mentions.
+
+    A choice maps a mention id to its displayed text and selected catalog product id.
+    Raise ValueError if a choice no longer matches the listing or its candidates.
+    """
+    if not choices:
+        return kit
+
+    remaining = dict(choices)
+    listings = []
+    confirmed = []
+    for listing in kit["listings"]:
+        offers = list(_offers(listing))
+        offered = {offer["product_id"] for offer in offers}
+        unresolved = []
+        for item in _mentions(listing):
+            mention_id = item.get("id")
+            choice = remaining.pop(mention_id, None)
+            if choice is None:
+                unresolved.append(item)
+                continue
+            original_text, product_id = choice
+            if (
+                item["reason"] != "ambiguous"
+                or original_text != item["text"]
+                or product_id not in (item.get("candidates") or [])
+            ):
+                raise ValueError("The chosen product is no longer a candidate for this listing.")
+            if product_id not in offered:
+                offers.append({"product_id": product_id, "position": len(offers), "includes": []})
+                offered.add(product_id)
+            confirmed.append(
+                {
+                    "mention_id": mention_id,
+                    "listing_id": _listing_id(listing),
+                    "text": original_text,
+                    "product_id": product_id,
+                }
+            )
+        listings.append(dict(listing, offers=offers, unresolved=unresolved))
+    if remaining:
+        raise ValueError("The listing no longer has the mention you selected.")
+    return dict(kit, listings=listings, confirmations=confirmed)
 
 
 def evaluate(store: Any, kit: dict) -> dict:
@@ -758,7 +805,7 @@ def evaluate(store: Any, kit: dict) -> dict:
         graph = {"nodes": [], "edges": []}
 
     version = store.relate_version() if hasattr(store, "relate_version") else None
-    return {
+    report = {
         "kit": {
             "id": kit.get("kit_id"),
             "name": kit.get("kit_name"),
@@ -776,3 +823,8 @@ def evaluate(store: Any, kit: dict) -> dict:
         "graph": graph,
         "store": {"path": store.path, "relate_version": version},
     }
+    if kit.get("confirmations"):
+        report["confirmations"] = [
+            dict(item, name=products[item["product_id"]]["name"]) for item in kit["confirmations"]
+        ]
+    return report

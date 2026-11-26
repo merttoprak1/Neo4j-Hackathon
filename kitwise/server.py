@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from typing import Any
 
-from kitwise.engine import evaluate, kit_from_parsed, kit_from_store
+from kitwise.engine import confirm_kit, evaluate, kit_from_parsed, kit_from_store
 from kitwise.parser_llm import available_providers, parse_listing_llm
 from kitwise.parser_rules import Vocabulary, parse_listing, split_listings
 from kitwise.queries import LIST_KITS
@@ -190,9 +190,9 @@ def _dispatch(store: Any, method: str, path: str, body: bytes) -> tuple[int, str
         return _ok(store.run(LIST_KITS))
     kit_match = _KIT_PATH.match(route)
     if kit_match:
-        if method != "GET":
+        if method not in ("GET", "POST"):
             return _method_not_allowed()
-        return _evaluate_kit(store, kit_match.group(1))
+        return _evaluate_kit(store, kit_match.group(1), body if method == "POST" else None)
     if route == "/api/evaluate":
         if method != "POST":
             return _method_not_allowed()
@@ -223,29 +223,78 @@ def _stats(store: Any) -> tuple[int, str, bytes]:
     return _ok(payload)
 
 
-def _evaluate_kit(store: Any, kit_id: str) -> tuple[int, str, bytes]:
+def _evaluate_kit(store: Any, kit_id: str, body: bytes | None) -> tuple[int, str, bytes]:
     try:
         kit = kit_from_store(store, kit_id)
     except KeyError:
         return _error(404, "unknown_kit", "Unknown kit: " + kit_id + ".")
-    return _ok(evaluate(store, kit))
+    if body is None:
+        return _ok(evaluate(store, kit))
+    data, error = _json_body(body)
+    if error:
+        return error
+    try:
+        choices = _confirmation_choices(data)
+    except ValueError as exc:
+        return _error(400, "bad_confirmations", str(exc))
+    report, error = _confirmed_report(store, kit, choices)
+    return error or _ok(report)
 
 
-def _evaluate_pasted(store: Any, body: bytes) -> tuple[int, str, bytes]:
+def _json_body(body: bytes) -> tuple[dict, tuple[int, str, bytes] | None]:
     if len(body) > _MAX_BODY_BYTES:
-        return _error(413, "too_large", "Request body is larger than 64 KiB.")
+        return {}, _error(413, "too_large", "Request body is larger than 64 KiB.")
     try:
         data = json.loads(body.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError):
-        return _error(400, "bad_json", "Request body is not JSON.")
+        return {}, _error(400, "bad_json", "Request body is not JSON.")
     if not isinstance(data, dict):
-        return _error(400, "bad_json", "Request body must be a JSON object.")
+        return {}, _error(400, "bad_json", "Request body must be a JSON object.")
+    return data, None
+
+
+def _confirmation_choices(data: dict) -> dict[str, tuple[str, str]]:
+    choices = {}
+    records = data.get("confirmations", [])
+    if not isinstance(records, list):
+        raise ValueError("Confirmations must be a list.")
+    for entry in records:
+        if not isinstance(entry, dict) or not all(
+            isinstance(entry.get(key), str) and entry[key].strip()
+            for key in ("mention_id", "text", "product_id")
+        ):
+            raise ValueError("Each confirmation needs a mention id, its text, and a product id.")
+        mention_id = entry["mention_id"]
+        if mention_id in choices:
+            raise ValueError("Choose one product for each mention.")
+        choices[mention_id] = (entry["text"], entry["product_id"])
+    return choices
+
+
+def _confirmed_report(
+    store: Any, kit: dict, choices: dict[str, tuple[str, str]]
+) -> tuple[dict, tuple[int, str, bytes] | None]:
+    try:
+        selected = confirm_kit(kit, choices)
+    except ValueError as exc:
+        return {}, _error(409, "confirmation_conflict", str(exc))
+    return evaluate(store, selected), None
+
+
+def _evaluate_pasted(store: Any, body: bytes) -> tuple[int, str, bytes]:
+    data, error = _json_body(body)
+    if error:
+        return error
     texts, error = _listing_texts(data)
     if error is not None:
         return error
     parser_name = data.get("parser", "rules")
     if not _allowed_parser(parser_name):
         return _error(400, "bad_parser", "parser must be rules or gemini.")
+    try:
+        choices = _confirmation_choices(data)
+    except ValueError as exc:
+        return _error(400, "bad_confirmations", str(exc))
     if len(texts) > _MAX_LISTINGS:
         return _error(413, "too_many_listings", "At most 20 listings.")
     if any(len(text) > _MAX_LISTING_CHARS for text in texts):
@@ -260,7 +309,8 @@ def _evaluate_pasted(store: Any, body: bytes) -> tuple[int, str, bytes]:
         _parse_text("P" + str(index), text, vocab, parser_name)
         for index, text in enumerate(texts, start=1)
     ]
-    return _ok({"parsed": parsed, "report": evaluate(store, kit_from_parsed(parsed))})
+    report, error = _confirmed_report(store, kit_from_parsed(parsed), choices)
+    return error or _ok({"parsed": parsed, "report": report})
 
 
 def _listing_texts(data: dict) -> tuple[list[str], tuple[int, str, bytes] | None]:

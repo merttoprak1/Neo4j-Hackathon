@@ -302,6 +302,20 @@ class GeminiTests(unittest.TestCase):
         parsed, _calls = self._read(raw, _answer(items), GEMINI_API_KEY="k")
         self.assertEqual([(u["kind_hint"], u["reason"]) for u in parsed["unresolved"]], [("battery", "unclear")])
 
+    def test_a_shortened_model_name_cannot_hide_an_unknown_variant(self) -> None:
+        for listing, shortened, kind in (
+            ("Nikon Z5 IIC", "Nikon Z5 II", "body"),
+            ("Nikon Nikkor Z 24-70mm f/2.8 S II", "Nikon Nikkor Z 24-70mm f/2.8 S", "lens"),
+            ("Fujifilm XF 23mm F/2.8 R WR", "Fujifilm XF 23mm f/2", "lens"),
+        ):
+            for text in (listing, shortened):
+                with self.subTest(listing=listing, text=text):
+                    items = [{"text": text, "kind": kind, "included": True, "name": shortened}]
+                    parsed, _calls = self._read(listing, _answer(items), GEMINI_API_KEY="k")
+                    self.assertEqual(parsed["offers"], [])
+                    self.assertEqual([(u["kind_hint"], u["reason"]) for u in parsed["unresolved"]],
+                                     [(kind, "unknown_variant")])
+
     def test_combine_table(self) -> None:
         table = {
             (IN, IN): IN, (NONE, OUT): OUT, (IN, NONE): IN, (IN, OUT): UNCLEAR, (OUT, IN): UNCLEAR,
