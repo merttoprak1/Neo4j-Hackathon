@@ -260,7 +260,9 @@
   "batteries": [
     {"id": "sony-np-fz100", "brand": "sony", "name": "Sony NP-FZ100 battery", "used_price_usd": 50, "standard": "sony-np-fz100", "aliases": ["np-fz100", "npfz100", "fz100"]},
     {"id": "sony-np-fw50", "brand": "sony", "name": "Sony NP-FW50 battery", "used_price_usd": 25, "standard": "sony-np-fw50", "aliases": ["np-fw50", "npfw50", "fw50"]},
-    {"id": "canon-lp-e6", "brand": "canon", "name": "Canon LP-E6 / LP-E6N / LP-E6NH battery", "used_price_usd": 55, "standard": "canon-lp-e6", "aliases": ["lp-e6p", "lpe6p", "lp-e6nh", "lpe6nh", "lp-e6n", "lpe6n", "lp-e6", "lpe6"]},
+    {"id": "canon-lp-e6", "brand": "canon", "name": "Canon LP-E6N / LP-E6NH battery", "used_price_usd": 55, "standard": "canon-lp-e6", "aliases": ["lp-e6nh", "lpe6nh", "lp-e6n", "lpe6n"]},
+    {"id": "canon-lp-e6-original", "brand": "canon", "name": "Canon LP-E6 battery", "used_price_usd": 55, "standard": "canon-lp-e6", "aliases": ["lp-e6", "lpe6"]},
+    {"id": "canon-lp-e6p", "brand": "canon", "name": "Canon LP-E6P battery", "used_price_usd": 55, "standard": "canon-lp-e6", "aliases": ["lp-e6p", "lpe6p"]},
     {"id": "canon-lp-e17", "brand": "canon", "name": "Canon LP-E17 battery", "used_price_usd": 35, "standard": "canon-lp-e17", "aliases": ["lp-e17", "lpe17"]},
     {"id": "nikon-en-el15", "brand": "nikon", "name": "Nikon EN-EL15 / a / b / c battery", "used_price_usd": 45, "standard": "nikon-en-el15", "aliases": ["en-el15c", "en-el15b", "en-el15a", "en-el15", "enel15c", "enel15"]},
     {"id": "nikon-en-el25", "brand": "nikon", "name": "Nikon EN-EL25 / EN-EL25a battery", "used_price_usd": 40, "standard": "nikon-en-el25", "aliases": ["en-el25a", "en-el25", "enel25"]},
@@ -269,6 +271,12 @@
     {"id": "canon-lp-e19", "brand": "canon", "name": "Canon LP-E19 battery", "used_price_usd": 110, "standard": "canon-lp-e19", "aliases": ["lp-e19", "lpe19"]},
     {"id": "nikon-en-el18", "brand": "nikon", "name": "Nikon EN-EL18d / EN-EL18c battery", "used_price_usd": 120, "standard": "nikon-en-el18", "aliases": ["en-el18d", "en-el18c", "enel18d", "enel18c"]},
     {"id": "sony-np-sa100", "brand": "sony", "name": "Sony NP-SA100 battery", "used_price_usd": 120, "standard": "sony-np-sa100", "aliases": ["np-sa100", "npsa100"]}
+  ],
+  "battery_support": [
+    {"body": "canon-eos-r5-ii", "battery": "canon-lp-e6p", "level": "full"},
+    {"body": "canon-eos-r5-ii", "battery": "canon-lp-e6", "level": "limited"},
+    {"body": "canon-eos-r6-iii", "battery": "canon-lp-e6p", "level": "full"},
+    {"body": "canon-eos-r6-iii", "battery": "canon-lp-e6", "level": "limited"}
   ],
   "chargers": [
     {"id": "sony-bc-qz1", "brand": "sony", "name": "Sony BC-QZ1 charger", "used_price_usd": 50, "charges": "sony-np-fz100", "aliases": ["bc-qz1", "bcqz1"]},

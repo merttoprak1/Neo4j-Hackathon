@@ -134,12 +134,19 @@ def _battery_detail(row: dict) -> str:
     body = row["body_name"]
     standard = row["standard_name"]
     item = row.get("item_name")
+    models = " or ".join(row.get("supported_models") or [])
+    if reason == "limited_battery":
+        return f"{item} powers {body}, with limits on some camera functions."
     if reason == "kit_item":
         return f"{item} is a {standard} battery, which {body} uses."
     if reason == "included_with_body":
         return f"The {body} listing includes a battery ({standard})."
+    if reason == "battery_model_unknown":
+        return f"{body} lists a battery. Ask the seller for its exact model to check compatibility."
     if reason == "unresolved_mention":
         return f"A battery is mentioned, but KITWISE cannot tell which one or whether it is included. {body} needs {standard}."
+    if models:
+        return f"{body} needs a supported battery: {models}."
     return f"{body} needs a {standard} battery."
 
 
@@ -154,6 +161,8 @@ def _charging_detail(row: dict) -> str:
         return f"The {body} listing includes a charger."
     if reason == "usb_in_camera_only":
         return f"No charger, but {body} can charge its battery in camera over USB."
+    if reason == "usb_with_supported_battery":
+        return f"No charger. {body} can charge a supported battery in camera over USB."
     if reason == "unresolved_mention":
         return "A charger is mentioned, but KITWISE cannot tell which one or whether it is included."
     if reason == "usb_charging_unknown":
@@ -173,13 +182,9 @@ def _memory_detail(row: dict) -> str:
         return f"{item} fits {body}, but its speed rating is unknown; 4K video needs {req} or faster."
     if reason == "kit_item":
         return f"{item} fits {body}."
-    if reason == "included_with_body" and "speed_unknown" in caveats:
-        return (
-            f"The {body} listing includes a memory card of unknown speed; "
-            f"4K video needs {req} or faster."
-        )
-    if reason == "included_with_body":
-        return f"The {body} listing includes a memory card."
+    if reason == "card_format_unknown":
+        formats = " or ".join(row.get("accepted_formats") or [])
+        return f"The {body} listing includes a memory card. Ask the seller for its format. {body} accepts {formats}."
     if reason == "unresolved_mention":
         return "A memory card is mentioned, but KITWISE cannot tell which one or whether it is included."
     formats = " or ".join(row.get("accepted_formats") or [])
@@ -210,7 +215,7 @@ def _battery_view(row: dict, fix: dict | None) -> dict:
         "requirement": "battery",
         "status": row["status"],
         "reason": row["reason"],
-        "caveats": [],
+        "caveats": ["limited_battery"] if row["reason"] == "limited_battery" else [],
         "detail": _battery_detail(row),
         "evidence": list(row.get("evidence") or []),
         "fix": fix,
@@ -255,7 +260,11 @@ def _ask_seller(item: dict, candidate_names: list[str]) -> str:
     if reason == "ambiguous":
         return "Ask the seller which version it is: " + " or ".join(candidate_names) + "."
     if reason == "unknown_variant":
-        return f"'{item.get('text')}' is a model KITWISE does not know yet, so it cannot check it."
+        return f"Ask the seller to confirm the exact model: '{item.get('text')}'. KITWISE has no catalog entry for this variant."
+    if reason == "battery_model_unknown":
+        return "Ask the seller for the exact battery model."
+    if reason == "card_format_unknown":
+        return "Ask the seller for the memory card format."
     if reason == "unclear":
         label = _KIND_LABELS.get(item.get("kind_hint"), item.get("kind_hint") or "item")
         return f"Ask the seller whether the {label} is included. The listing says: '{item.get('text')}'."
@@ -385,8 +394,21 @@ def _headline(
     unknown_count: int,
     fixes_total: float,
     recognized: bool,
+    requirements: list[dict],
+    has_incompatible_items: bool,
 ) -> str:
     if verdict == "READY":
+        if has_incompatible_items:
+            return "Ready for basic shooting. Some listed items are incompatible."
+        if unknown_count:
+            return "Ready for basic shooting. Some listed items still need confirmation."
+        caveats = {caveat for item in requirements for caveat in item["caveats"]}
+        if "too_slow_for_4k" in caveats:
+            return "Ready for photos. 4K video needs a faster card."
+        if "speed_unknown" in caveats:
+            return "Ready for photos. Confirm the card speed for 4K video."
+        if any(item["status"] == "WARN" for item in requirements):
+            return "Ready for basic shooting. Review the limits below."
         return "Ready to shoot: every part in these listings works together."
     if verdict == "NEEDS_PARTS":
         noun = "part" if missing_count == 1 else "parts"
@@ -458,6 +480,8 @@ def _incompatible_detail(row: dict) -> str:
     if kind == "adapter":
         return f"{name} does not fit any body in this kit."
     if kind == "battery":
+        if row.get("battery_model_mismatch"):
+            return f"No body in this kit accepts the {name} model."
         return f"{name} is the {target} type; no body in this kit uses it."
     if kind == "charger":
         return f"{name} charges {target} batteries; no body in this kit uses them."
@@ -542,7 +566,7 @@ def evaluate(store: Any, kit: dict) -> dict:
                 seen_products.add(product_id)
                 product_ids.append(product_id)
             for kind in offer.get("includes") or []:
-                included.append({"body_id": product_id, "kind": kind})
+                included.append({"body_id": product_id, "kind": kind, "listing_id": listing_id})
         for item in _mentions(listing):
             tagged = dict(item)
             tagged["listing_id"] = listing_id
@@ -628,6 +652,20 @@ def evaluate(store: Any, kit: dict) -> dict:
             }
         )
 
+    for kind, rows, reason in (
+        ("battery", battery_rows, "battery_model_unknown"),
+        ("memory_card", memory_rows, "card_format_unknown"),
+    ):
+        for row in rows.values():
+            if row["reason"] == reason:
+                unresolved.append(
+                    {
+                        "listing_id": row["bundled_listing_id"],
+                        "kind_hint": kind,
+                        "text": _KIND_LABELS[kind],
+                        "reason": reason,
+                    }
+                )
     unknowns = [_unknown_view(store, item, body_ids, product_ids) for item in unresolved]
     if body_ids:
         body_suggestions: list[dict] = []
@@ -684,6 +722,8 @@ def evaluate(store: Any, kit: dict) -> dict:
         len(unknowns),
         float(cost_row.get("fixes_total_usd") or 0.0),
         recognized,
+        requirements,
+        bool(incompatible_items),
     )
     complete = (
         int(cost_row.get("unpriced_listings") or 0) == 0

@@ -39,7 +39,8 @@
   var CAVEAT_TAGS = {
     crop_mode: "Crop mode",
     af_limited: "Limited autofocus",
-    manual_focus_only: "Manual focus only"
+    manual_focus_only: "Manual focus only",
+    limited_battery: "Limited camera functions"
   };
   var PARSER_LABELS = { rules: "Rules", gemini: "Gemini" };
   var LINK_ONLY_MESSAGE = "Paste the listing's text (title and description), not its link — KITWISE works offline.";

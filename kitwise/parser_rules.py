@@ -18,6 +18,12 @@ from kitwise.spelling import alias_pattern, ends_in_generation, number_after
 
 CLAUSE_SPLIT_RE = re.compile(r"[\n;!?()]|(?<!\d),|,(?!\d{3}(?!\d))|(?<!\d)\.(?!\d)|\s-\s")
 PARAGRAPH_SPLIT_RE = re.compile(r"\n[ \t]*\n")
+NEGATIVE_ANSWER_RE = re.compile(
+    r"\?[ \t]*(?:nope|nah|no)(?=[ \t]*(?:[.,!?;\r\n$]|$))", re.IGNORECASE
+)
+UNSUPPORTED_BODIES = (
+    (re.compile(r"\b(?:(?:canon )?(?:eos )?r5[ -]?c)\b"), "Canon EOS R5 C", "canon-eos-r5"),
+)
 PRICE_RE = re.compile(
     r"\$\s?(?P<k>\d+(?:\.\d+)?)\s?k\b"
     r"|\$\s?(?P<d>\d{1,3}(?:,\d{3})+|\d+)(?:\.(?P<dc>\d{1,2}))?"
@@ -279,7 +285,7 @@ _CLAUSE_PARTS_RE = re.compile("(" + CLAUSE_SPLIT_RE.pattern + ")")
 def _sentences(paragraph: str) -> list[list[str]]:
     """Group a paragraph's clauses into sentences: clauses joined by commas stay together."""
     sentences: list[list[str]] = [[]]
-    for index, part in enumerate(_CLAUSE_PARTS_RE.split(paragraph)):
+    for index, part in enumerate(_CLAUSE_PARTS_RE.split(NEGATIVE_ANSWER_RE.sub(" not included.", paragraph))):
         if index % 2:
             if part != "," and sentences[-1]:
                 sentences.append([])
@@ -357,6 +363,10 @@ NegationCheck = Callable[[tuple[int, int], bool], str]
 def _unclear(clause: str, kind: str | None) -> dict:
     """An accessory the listing mentions with doubt: the report asks the seller about it."""
     return {"text": clause[:80], "kind_hint": kind, "reason": "unclear", "candidates": []}
+
+
+def _unsupported_body(name: str) -> dict:
+    return {"text": name, "kind_hint": "body", "reason": "unknown_variant", "candidates": []}
 
 
 def _negation_check(
@@ -689,6 +699,13 @@ def parse_listing(listing_id: str, raw_text: str, vocab: Vocabulary) -> dict:
         unambiguous_kinds: set[str] = set()
         tokens = _token_spans(clause)
         is_negated = _negation_check(tokens, context, vocab.list_words)
+        for pattern, name, _base_id in UNSUPPORTED_BODIES:
+            for match in pattern.finditer(clause):
+                spans.append(match.span())
+                if is_negated(match.span(), False) == OUT:
+                    _add_unique(excluded, "body")
+                else:
+                    unresolved.append(_unsupported_body(name))
         specific = [row for row in vocab.aliases if not row.generic]
         specific_matches = _collect(specific, clause, spans)
         _apply_matches(

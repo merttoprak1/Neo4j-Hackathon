@@ -127,6 +127,7 @@ _BUILD_CONSTANTS = (
     "CREATE_LENSES",
     "CREATE_ADAPTERS",
     "CREATE_BATTERIES",
+    "CREATE_BATTERY_SUPPORT",
     "CREATE_CHARGERS",
     "CREATE_MEMORY_CARDS",
     "CREATE_CARD_RATINGS",
@@ -447,6 +448,101 @@ class EngineTests(unittest.TestCase):
     def test_unknown_kit(self) -> None:
         with self.assertRaises(KeyError):
             kit_from_store(self.store, "nope")
+
+    def test_canon_bodies_check_exact_battery_support(self) -> None:
+        cases = (
+            ("body only\n---\nCanon LP-E6 $30", "NEEDS_PARTS", "MISSING"),
+            ("body only\n---\nCanon LP-E6NH $55", "READY", "WARN"),
+            ("body only\n---\nCanon LP-E6P $55", "READY", "OK"),
+            ("body with battery", "UNKNOWN", "UNKNOWN"),
+        )
+        for body in ("Canon EOS R5 Mark II", "Canon EOS R6 Mark III"):
+            for listing, verdict, status in cases:
+                with self.subTest(body=body, listing=listing):
+                    self._check_battery_support(body, listing, verdict, status)
+
+    def _check_battery_support(self, body: str, listing: str, verdict: str, status: str) -> None:
+        text = f"{body} {listing}\n---\nCanon RF 50mm f/1.8 STM $140\n---\nSanDisk Extreme PRO SDXC 128GB V30 $30"
+        report = _evaluate_text(self.store, self.vocab, text)
+        battery = _requirement(report, "battery")
+        self.assertEqual(report["verdict"], verdict)
+        self.assertEqual(battery["status"], status)
+        if status == "MISSING":
+            self.assertEqual(battery["fix"]["product_id"], "canon-lp-e6p")
+            self.assertEqual(_incompatible(report), [["canon-lp-e6-original", ["P2"]]])
+            self.assertEqual(report["cost"]["avoidable_spend_usd"], 30.0)
+        elif status == "WARN":
+            self.assertEqual(battery["caveats"], ["limited_battery"])
+            self.assertEqual(battery["evidence"][0]["rels"][0]["type"], "SUPPORTS_BATTERY")
+        elif status == "UNKNOWN":
+            self.assertEqual(report["unknowns"][0]["ask_seller"], "Ask the seller for the exact battery model.")
+
+    def test_cheapest_lens_uses_an_adapter_in_the_kit(self) -> None:
+        base = (
+            "Canon EOS R6 with battery and charger $1100"
+            "\n---\nSanDisk Extreme PRO SDXC 128GB V30 $30"
+        )
+        for adapter, lens, price in (
+            ("", "canon-rf-50-f18", 150.0),
+            ("\n---\nCanon Mount Adapter EF-EOS R $90", "canon-ef-50-f18-stm", 90.0),
+        ):
+            with self.subTest(adapter=adapter):
+                report = _evaluate_text(self.store, self.vocab, base + adapter)
+                self.assertEqual(report["verdict"], "NEEDS_PARTS")
+                self.assertEqual(report["fixes"][0]["product_id"], lens)
+                self.assertEqual(report["cost"]["fixes_total_usd"], price)
+
+    def test_nikon_z6_bundled_card_needs_a_format(self) -> None:
+        for card, verdict, status in (
+            ("128GB memory card", "UNKNOWN", "UNKNOWN"),
+            ("128GB SD card", "NEEDS_PARTS", "MISSING"),
+            ("128GB XQD card", "READY", "OK"),
+        ):
+            with self.subTest(card=card):
+                report = _evaluate_text(
+                    self.store, self.vocab,
+                    f"Nikon Z6 with EN-EL15 battery, MH-25a charger and a {card} $800"
+                    "\n---\nNikkor Z 40mm f/2 $200",
+                )
+                self.assertEqual(report["verdict"], verdict)
+                self.assertEqual(_requirement(report, "memory_card")["status"], status)
+                if verdict == "UNKNOWN":
+                    self.assertEqual(report["unknowns"][0]["listing_id"], "P1")
+                    self.assertEqual(report["unknowns"][0]["ask_seller"], "Ask the seller for the memory card format.")
+
+    def test_negative_battery_answer_does_not_make_a_kit_ready(self) -> None:
+        report = _evaluate_text(
+            self.store, self.vocab,
+            "Nikon Z6 II with Nikkor Z 40mm f/2, XQD card, and MH-25a charger. Battery? nope. $800",
+        )
+        self.assertEqual(report["verdict"], "NEEDS_PARTS")
+        self.assertEqual(_requirement(report, "battery")["status"], "MISSING")
+
+    def test_r5_c_is_not_treated_as_an_r5(self) -> None:
+        for model in ("EOS R5 C", "EOS R5C"):
+            with self.subTest(model=model):
+                report = _evaluate_text(
+                    self.store, self.vocab,
+                    f"Canon {model} body with battery and charger $900"
+                    "\n---\nCanon RF 50mm f/1.8 STM $140"
+                    "\n---\nSanDisk Extreme PRO SDXC 128GB V30 $30",
+                )
+                self.assertEqual(report["verdict"], "UNKNOWN")
+                self.assertEqual(report["bodies"], [])
+                self.assertEqual(report["unknowns"][0]["text"], "Canon EOS R5 C")
+
+    def test_ready_headline_reflects_incompatible_items_and_4k_limits(self) -> None:
+        base = "Canon EOS R6 with battery and charger\n---\nCanon RF 50mm f/1.8 STM\n---\n"
+        report = _evaluate_text(
+            self.store, self.vocab,
+            base + "SanDisk Extreme PRO SDXC 128GB V30\n---\nCanon LP-E17 battery",
+        )
+        self.assertEqual(report["verdict"], "READY")
+        self.assertIn("Some listed items are incompatible", report["headline"])
+        report = _evaluate_text(self.store, self.vocab, base + "Kingston Canvas Select Plus SDXC 64GB")
+        self.assertEqual(report["verdict"], "READY")
+        self.assertIn("Ready for photos", report["headline"])
+        self.assertIn("4K video", report["headline"])
 
     def test_build_cypher_unchanged(self) -> None:
         text = _spec_text()

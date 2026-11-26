@@ -154,10 +154,10 @@ Chatbots answer these questions with confident guesses. KITWISE answers from typ
 |---|---|
 | Domain | Interchangeable-lens camera kits: bodies, lenses, mount adapters, batteries, chargers, memory cards |
 | Requirements checked per body | `lens`, `battery`, `charging`, `memory_card` (including whether an SD card is fast enough for the body's 4K video) |
-| Catalog | 219 products: 72 mirrorless bodies (Sony E, Canon RF, Nikon Z, Fujifilm X), 104 lenses (native, adapted Canon EF/EF-S and Nikon F, and third-party lenses sold in several mounts), 8 adapters, 11 batteries, 11 chargers, 13 memory cards |
+| Catalog | 221 products: 72 mirrorless bodies (Sony E, Canon RF, Nikon Z, Fujifilm X), 104 lenses (native, adapted Canon EF/EF-S and Nikon F, and third-party lenses sold in several mounts), 8 adapters, 13 batteries, 11 chargers, 13 memory cards |
 | Reference nodes | 8 mounts, 2 sensor formats, 11 battery standards, 4 card formats, 4 card speed classes, 17 brands, 914 aliases |
 | Demo data | 14 listings (`L01`–`L14`, including realistic shorthand) and 8 kits (`kit-a`–`kit-h`) |
-| Store | `data/kitwise.rl`, single file: **1,204 nodes, 1,851 relationships** |
+| Store | `data/kitwise.rl`, single file: **1,206 nodes, 1,859 relationships** |
 | Surfaces | CLI, local web UI with an interactive **graph view**, JSON API, MCP for agents, and **Neo4j Browser** over Bolt (both through `relate serve`) |
 | Graph visuals | In-app graph view (§11.9); Neo4j Browser with saved queries (§12.3); Mermaid diagrams in the README (§13.1); optional NVL snapshot (§12.5) and optional push to Neo4j Sandbox or Aura (§12.4), both run by the owner |
 | Runtime | Python 3.9+ standard library plus `relate-db==1.2.0`; fully offline |
@@ -319,6 +319,7 @@ Every product node carries `:Product` plus exactly one kind label.
 | `ACCEPTS_LENS_MOUNT` | Adapter → Mount | | lens side of the adapter |
 | `USES_BATTERY` | Body → BatteryStandard | | battery family |
 | `IS_STANDARD` | Battery → BatteryStandard | | battery family |
+| `SUPPORTS_BATTERY` | Body → Battery | `level:'full'\|'limited'` | supported battery models when the family alone is insufficient |
 | `CHARGES` | Charger → BatteryStandard | | charger family |
 | `ACCEPTS_CARD` | Body → CardFormat | | card slots |
 | `IS_FORMAT` | MemoryCard → CardFormat | | card type |
@@ -340,16 +341,16 @@ Every product node carries `:Product` plus exactly one kind label.
 - **Autofocus through an adapter:**
   - `af_support='limited'` gives the `af_limited` caveat.
   - `'in_lens_motor_only'` with a lens whose `focus_motor='screw_drive'` gives `manual_focus_only`.
-- **Battery:** `(Body)-[:USES_BATTERY]->(s)<-[:IS_STANDARD]-(Battery)`, or a battery included in the body's listing.
+- **Battery:** follow `(Body)-[:USES_BATTERY]->(s)<-[:IS_STANDARD]-(Battery)`. If the body has `SUPPORTS_BATTERY` edges, the battery must also have that edge. Limited support gives `WARN`. A bundled battery of unknown model gives `UNKNOWN` for those bodies.
 - **Charging:**
   - `OK` if a kit charger `CHARGES` the body's battery standard, or a charger is included in the body's listing.
   - `WARN` if there is no charger but `usb_charging = true`.
   - `UNKNOWN` if `usb_charging` is null, or an unidentified charger is mentioned.
   - `MISSING` otherwise.
-- **Memory card:** `(Body)-[:ACCEPTS_CARD]->(f)<-[:IS_FORMAT]-(MemoryCard)`, or a card included in the body's listing.
+- **Memory card:** follow `(Body)-[:ACCEPTS_CARD]->(f)<-[:IS_FORMAT]-(MemoryCard)`. A bundled card of unknown format gives `UNKNOWN` when the kit has no confirmed compatible card.
 - **Card speed for 4K video** applies only to SD cards in bodies with a `NEEDS_FOR_4K` edge:
   - Fast enough: `(MemoryCard)-[:RATED]->(:SpeedClass)-[:MEETS*0..3]->(required)<-[:NEEDS_FOR_4K]-(Body)`.
-  - Rated, but no such path: the `too_slow_for_4k` caveat. No rating, or a card included with the body: the `speed_unknown` caveat.
+  - Rated, but no such path: the `too_slow_for_4k` caveat. A compatible card with no rating gives the `speed_unknown` caveat.
   - Either caveat makes the memory-card requirement `WARN`, not `MISSING`: the card works for photos.
   - The cheapest-fix query only suggests SD cards that meet the body's 4K minimum. XQD and CFexpress cards always qualify.
 
@@ -363,7 +364,7 @@ Eleven uniqueness constraints: Product, Brand, Mount, SensorFormat, BatteryStand
 |---|---|---|---|
 | Adapter | 8 | ACCEPTS_CARD | 99 |
 | Alias | 914 | ACCEPTS_LENS_MOUNT | 10 |
-| Battery | 11 | ALIAS_OF | 934 |
+| Battery | 13 | ALIAS_OF | 934 |
 | BatteryStandard | 11 | CANDIDATE | 2 |
 | Body | 72 | CHARGES | 11 |
 | Brand | 17 | COVERS | 104 |
@@ -374,15 +375,16 @@ Eleven uniqueness constraints: Product, Brand, Mount, SensorFormat, BatteryStand
 | Listing | 14 | IMAGE_CIRCLE_COVERS | 3 |
 | MemoryCard | 13 | INCLUDES | 16 |
 | Mount | 8 | IS_FORMAT | 13 |
-| Product | 219 | IS_STANDARD | 11 |
-| SensorFormat | 2 | MADE_BY | 219 |
+| Product | 221 | IS_STANDARD | 13 |
+| SensorFormat | 2 | MADE_BY | 221 |
 | SpeedClass | 4 | MEETS | 3 |
 | UnresolvedMention | 3 | NEEDS_FOR_4K | 66 |
-| **Total distinct nodes** | **1204** | OFFERS | 19 |
+| **Total distinct nodes** | **1206** | OFFERS | 19 |
 | | | RATED | 5 |
 | | | SUGGESTED | 5 |
+| | | SUPPORTS_BATTERY | 4 |
 | | | USES_BATTERY | 72 |
-| | | **Total relationships** | **1851** |
+| | | **Total relationships** | **1859** |
 
 ---
 
@@ -653,7 +655,9 @@ Eleven uniqueness constraints: Product, Brand, Mount, SensorFormat, BatteryStand
   "batteries": [
     {"id": "sony-np-fz100", "brand": "sony", "name": "Sony NP-FZ100 battery", "used_price_usd": 50, "standard": "sony-np-fz100", "aliases": ["np-fz100", "npfz100", "fz100"]},
     {"id": "sony-np-fw50", "brand": "sony", "name": "Sony NP-FW50 battery", "used_price_usd": 25, "standard": "sony-np-fw50", "aliases": ["np-fw50", "npfw50", "fw50"]},
-    {"id": "canon-lp-e6", "brand": "canon", "name": "Canon LP-E6 / LP-E6N / LP-E6NH battery", "used_price_usd": 55, "standard": "canon-lp-e6", "aliases": ["lp-e6p", "lpe6p", "lp-e6nh", "lpe6nh", "lp-e6n", "lpe6n", "lp-e6", "lpe6"]},
+    {"id": "canon-lp-e6", "brand": "canon", "name": "Canon LP-E6N / LP-E6NH battery", "used_price_usd": 55, "standard": "canon-lp-e6", "aliases": ["lp-e6nh", "lpe6nh", "lp-e6n", "lpe6n"]},
+    {"id": "canon-lp-e6-original", "brand": "canon", "name": "Canon LP-E6 battery", "used_price_usd": 55, "standard": "canon-lp-e6", "aliases": ["lp-e6", "lpe6"]},
+    {"id": "canon-lp-e6p", "brand": "canon", "name": "Canon LP-E6P battery", "used_price_usd": 55, "standard": "canon-lp-e6", "aliases": ["lp-e6p", "lpe6p"]},
     {"id": "canon-lp-e17", "brand": "canon", "name": "Canon LP-E17 battery", "used_price_usd": 35, "standard": "canon-lp-e17", "aliases": ["lp-e17", "lpe17"]},
     {"id": "nikon-en-el15", "brand": "nikon", "name": "Nikon EN-EL15 / a / b / c battery", "used_price_usd": 45, "standard": "nikon-en-el15", "aliases": ["en-el15c", "en-el15b", "en-el15a", "en-el15", "enel15c", "enel15"]},
     {"id": "nikon-en-el25", "brand": "nikon", "name": "Nikon EN-EL25 / EN-EL25a battery", "used_price_usd": 40, "standard": "nikon-en-el25", "aliases": ["en-el25a", "en-el25", "enel25"]},
@@ -662,6 +666,12 @@ Eleven uniqueness constraints: Product, Brand, Mount, SensorFormat, BatteryStand
     {"id": "canon-lp-e19", "brand": "canon", "name": "Canon LP-E19 battery", "used_price_usd": 110, "standard": "canon-lp-e19", "aliases": ["lp-e19", "lpe19"]},
     {"id": "nikon-en-el18", "brand": "nikon", "name": "Nikon EN-EL18d / EN-EL18c battery", "used_price_usd": 120, "standard": "nikon-en-el18", "aliases": ["en-el18d", "en-el18c", "enel18d", "enel18c"]},
     {"id": "sony-np-sa100", "brand": "sony", "name": "Sony NP-SA100 battery", "used_price_usd": 120, "standard": "sony-np-sa100", "aliases": ["np-sa100", "npsa100"]}
+  ],
+  "battery_support": [
+    {"body": "canon-eos-r5-ii", "battery": "canon-lp-e6p", "level": "full"},
+    {"body": "canon-eos-r5-ii", "battery": "canon-lp-e6", "level": "limited"},
+    {"body": "canon-eos-r6-iii", "battery": "canon-lp-e6p", "level": "full"},
+    {"body": "canon-eos-r6-iii", "battery": "canon-lp-e6", "level": "limited"}
   ],
   "chargers": [
     {"id": "sony-bc-qz1", "brand": "sony", "name": "Sony BC-QZ1 charger", "used_price_usd": 50, "charges": "sony-np-fz100", "aliases": ["bc-qz1", "bcqz1"]},
@@ -751,11 +761,11 @@ The listing texts are fictional demo listings, not real sellers.
 
 ### 5.3 Data notes (put a short version in the README's limitations)
 
-- **Battery families:** batteries are modeled per family (for example "LP-E6 / LP-E6N / LP-E6NH"), because all members fit the listed bodies. USB charging is recorded per body; some bodies charge in camera only with the newest family member.
+- **Battery families:** most batteries are modeled per family. The LP-E6 catalog separates variants whose compatibility differs. USB charging is recorded per body.
 - **Prices:** `used_price_usd` values are illustrative estimates for the demo, not market data.
 - **Generic cards:** these products (`generic: true`) stand for "a card of this format, model unknown". They are only matched when no specific card was named in the same clause (§7.2, step 3). They carry no speed rating, so a 4K body flags them with `speed_unknown`.
 - **USB charging unknown:** the Canon EOS RP, EOS R10, EOS R3 and EOS R1 and the Fujifilm X-H1 have `usb_charging: null` on purpose, because the maker does not clearly document in-camera USB charging. KITWISE reports charging as UNKNOWN for them unless a charger is in the kit, instead of claiming a fact that wasn't verified. The Canon EOS R100 has `usb_charging: false`.
-- **LP-E6P bodies:** the Canon EOS R5 Mark II and R6 Mark III ship with the LP-E6P and are modeled on the LP-E6 family. Canon rates the LP-E6N and LP-E6NH as working with limits on them, and the R5 Mark II does not accept the original LP-E6.
+- **LP-E6P bodies:** the Canon EOS R5 Mark II and R6 Mark III support LP-E6P fully and LP-E6N/LP-E6NH with limits. The original LP-E6 is incompatible. [R5 Mark II manual](https://cam.start.canon/en/C017/manual/html/UG-00_Before_0080.html), [R6 Mark III manual](https://cam.start.canon/en/C022/manual/html/UG-11_Reference_0090.html).
 - **4K card speed:** `sd_4k_min` is the minimum SD rating for each body's *standard* 4K recording (U3/V30 for every 4K body here). Higher-bitrate modes, such as ALL-I or 4K 120p, can need V60 or V90. The a6000 and a7 II record no 4K, and the Nikon Z6, Z7 and Z9 and the Canon EOS R1 take no SD cards, so they have no requirement.
 - **Third-party lenses in two mounts:** the Sigma 30mm f/1.4 (Sony E and Fujifilm X) and the Tamron 28-75mm G2 (Sony E and Nikon Z) share ambiguous aliases. A mount hint in the same phrase ("for Nikon Z") picks the version; without one the answer is UNKNOWN.
 - **Adding a product:**
@@ -783,7 +793,7 @@ The listing texts are fictional demo listings, not real sellers.
   6. `CREATE_BATTERY_STANDARDS`
   7. `CREATE_CARD_FORMATS`
   8. `CREATE_SPEED_CLASSES` (`rows=catalog.speed_classes`), then `CREATE_SPEED_CLASS_MEETS` (`pairs=catalog.speed_class_meets`)
-  9. `CREATE_BODIES`, `CREATE_LENSES`, `CREATE_ADAPTERS`, `CREATE_BATTERIES`, `CREATE_CHARGERS`, `CREATE_MEMORY_CARDS`
+  9. `CREATE_BODIES`, `CREATE_LENSES`, `CREATE_ADAPTERS`, `CREATE_BATTERIES`, `CREATE_BATTERY_SUPPORT` (`rows=catalog.battery_support`), `CREATE_CHARGERS`, `CREATE_MEMORY_CARDS`
   10. `CREATE_BODY_4K_NEEDS` (`rows=catalog.bodies`), then `CREATE_CARD_RATINGS` (`rows=catalog.memory_cards`)
   11. `CREATE_ALIASES`. The rows are the **sorted, de-duplicated** pairs `(normalize(alias), product_id)` over every product alias plus every `ambiguous_aliases` entry, each passed as `{"text", "product_id"}`.
   12. Load `Vocabulary` from the graph (§7.2). Parse each seed listing with the **rules parser** and set `source` from the seed.
@@ -896,6 +906,11 @@ CREATE (p:Product:Battery {id: r.id, kind: 'battery', name: r.name, used_price_u
                            generic: false})
 CREATE (p)-[:MADE_BY]->(br)
 CREATE (p)-[:IS_STANDARD]->(bs)
+
+// CREATE_BATTERY_SUPPORT
+UNWIND $rows AS r
+MATCH (b:Body {id: r.body})-[:USES_BATTERY]->(:BatteryStandard)<-[:IS_STANDARD]-(x:Battery {id: r.battery})
+CREATE (b)-[:SUPPORTS_BATTERY {level: r.level}]->(x)
 
 // CREATE_CHARGERS
 UNWIND $rows AS r
@@ -1219,7 +1234,7 @@ A listing's id is `listing["listing_id"]` (from the store) or `listing["id"]` (f
 
 1. **Collect from the listings:**
    - `product_ids`: distinct, in order of first appearance across all offers.
-   - `included`: `{body_id, kind}` for each entry in an offer's `includes`.
+   - `included`: `{body_id, kind, listing_id}` for each entry in an offer's `includes`.
    - `unresolved`: every unresolved mention, tagged with its `listing_id`.
    - `unresolved_kinds`: the sorted, distinct, non-null `kind_hint`s.
 2. Run `KIT_PRODUCTS`. `body_ids` are the products of kind `body`, in that order.
@@ -1227,6 +1242,7 @@ A listing's id is `listing["listing_id"]` (from the store) or `listing["id"]` (f
    - Run `LENS_REQUIREMENT`, `BATTERY_REQUIREMENT`, `CHARGING_REQUIREMENT` and `MEMORY_CARD_REQUIREMENT` with `base = {product_ids, body_ids, included, unresolved_kinds}`.
    - Collect `needs = [{body_id, requirement}]` for every `MISSING` requirement.
    - Run `INCOMPATIBLE_ITEMS`.
+   - Add a seller question for each bundled accessory whose requirement returns `battery_model_unknown` or `card_format_unknown`. Use the listing id returned by the query.
 4. **If `needs` is non-empty:** run `CHEAPEST_FIXES`. Each fix is attached to its body requirement and also listed in `fixes`.
 5. **For each unresolved mention:**
    - candidate names come from `KIT_PRODUCTS(candidates)`;
@@ -1256,7 +1272,7 @@ Parameters shared by the four requirement queries:
 |---|---|---|
 | `$body_ids` | list | the bodies in the kit |
 | `$product_ids` | list | every resolved product in the kit |
-| `$included` | list | `{body_id, kind}` |
+| `$included` | list | `{body_id, kind, listing_id}` |
 | `$unresolved_kinds` | list | kind hints of unresolved mentions |
 
 Evidence is returned as **path segments**: `{nodes: [{name, label}], rels: [{type, forward}]}`. `rels[i]` joins `nodes[i]` and `nodes[i+1]`, and `forward` is true when the stored direction is `nodes[i] → nodes[i+1]`.
@@ -1396,23 +1412,40 @@ ORDER BY body_id
 // BATTERY_REQUIREMENT
 UNWIND $body_ids AS body_id
 MATCH (b:Body {id: body_id})-[:USES_BATTERY]->(s:BatteryStandard)
-CALL (b, s) {
+WITH b, s, EXISTS { (b)-[:SUPPORTS_BATTERY]->(:Battery) } AS restricted
+CALL (b, s, restricted) {
   OPTIONAL MATCH p = (b)-[:USES_BATTERY]->(s)<-[:IS_STANDARD]-(x:Battery)
-  WHERE x.id IN $product_ids
-  RETURN p AS kit_path, x AS kit_item ORDER BY x.id LIMIT 1
+  WHERE x.id IN $product_ids AND (NOT restricted OR EXISTS { (b)-[:SUPPORTS_BATTERY]->(x) })
+  OPTIONAL MATCH (b)-[support:SUPPORTS_BATTERY]->(x)
+  RETURN p AS kit_path, x AS kit_item, support.level AS level
+  ORDER BY CASE WHEN support.level = 'limited' THEN 1 ELSE 0 END, x.id LIMIT 1
 }
-WITH b, s, kit_path, kit_item,
-     size([i IN $included WHERE i.body_id = b.id AND i.kind = 'battery']) > 0 AS included
+WITH b, s, restricted, kit_path, kit_item, level,
+     [i IN $included WHERE i.body_id = b.id AND i.kind = 'battery'][0] AS bundled
 RETURN b.id AS body_id, b.name AS body_name, s.name AS standard_name,
-       kit_item.id AS item_id, kit_item.name AS item_name, included,
-       CASE WHEN kit_item IS NOT NULL OR included THEN 'OK'
+       kit_item.id AS item_id, kit_item.name AS item_name, bundled IS NOT NULL AS included,
+       bundled.listing_id AS bundled_listing_id,
+       COLLECT {
+         MATCH (b)-[support:SUPPORTS_BATTERY]->(x:Battery)
+         RETURN x.name ORDER BY CASE WHEN support.level = 'full' THEN 0 ELSE 1 END, x.name
+       } AS supported_models,
+       CASE WHEN level = 'limited' THEN 'WARN'
+            WHEN kit_item IS NOT NULL THEN 'OK'
+            WHEN bundled IS NOT NULL AND NOT restricted THEN 'OK'
+            WHEN bundled IS NOT NULL THEN 'UNKNOWN'
             WHEN 'battery' IN $unresolved_kinds THEN 'UNKNOWN'
             ELSE 'MISSING' END AS status,
-       CASE WHEN kit_item IS NOT NULL THEN 'kit_item'
-            WHEN included THEN 'included_with_body'
+       CASE WHEN level = 'limited' THEN 'limited_battery'
+            WHEN kit_item IS NOT NULL THEN 'kit_item'
+            WHEN bundled IS NOT NULL AND restricted THEN 'battery_model_unknown'
+            WHEN bundled IS NOT NULL THEN 'included_with_body'
             WHEN 'battery' IN $unresolved_kinds THEN 'unresolved_mention'
             ELSE 'none_in_kit' END AS reason,
-       CASE WHEN kit_path IS NOT NULL THEN [{
+       CASE WHEN level IS NOT NULL THEN [{
+              nodes: [{name: b.name, label: 'Body'}, {name: kit_item.name, label: 'Battery'}],
+              rels: [{type: 'SUPPORTS_BATTERY', forward: true}]
+            }]
+            WHEN kit_path IS NOT NULL THEN [{
               nodes: [n IN nodes(kit_path) | {name: n.name, label: labels(n)[-1]}],
               rels: [i IN range(0, size(relationships(kit_path)) - 1) |
                      {type: type(relationships(kit_path)[i]),
@@ -1433,6 +1466,8 @@ CALL (b, s) {
   RETURN p AS kit_path, x AS kit_item ORDER BY x.id LIMIT 1
 }
 WITH b, s, kit_path, kit_item,
+     EXISTS { (b)-[:SUPPORTS_BATTERY]->(:Battery) } AND
+       NOT EXISTS { MATCH (b)-[:SUPPORTS_BATTERY]->(x:Battery) WHERE x.id IN $product_ids } AS needs_supported_battery,
      size([i IN $included WHERE i.body_id = b.id AND i.kind = 'charger']) > 0 AS included
 RETURN b.id AS body_id, b.name AS body_name, s.name AS standard_name,
        kit_item.id AS item_id, kit_item.name AS item_name, included, b.usb_charging AS usb_charging,
@@ -1442,6 +1477,7 @@ RETURN b.id AS body_id, b.name AS body_name, s.name AS standard_name,
             ELSE 'MISSING' END AS status,
        CASE WHEN kit_item IS NOT NULL THEN 'kit_item'
             WHEN included THEN 'included_with_body'
+            WHEN b.usb_charging = true AND needs_supported_battery THEN 'usb_with_supported_battery'
             WHEN b.usb_charging = true THEN 'usb_in_camera_only'
             WHEN 'charger' IN $unresolved_kinds THEN 'unresolved_mention'
             WHEN b.usb_charging IS NULL THEN 'usb_charging_unknown'
@@ -1480,20 +1516,19 @@ CALL (b, req, kit_item) {
   RETURN sp AS speed_path LIMIT 1
 }
 WITH b, req, kit_path, kit_item, speed, speed_path,
-     size([i IN $included WHERE i.body_id = b.id AND i.kind = 'memory_card']) > 0 AS included
-WITH b, req, kit_path, kit_item, speed, speed_path, included,
-     CASE WHEN kit_item IS NOT NULL AND speed <> 'ok' THEN [speed]
-          WHEN kit_item IS NULL AND included AND req IS NOT NULL THEN ['speed_unknown']
-          ELSE [] END AS caveats
-RETURN b.id AS body_id, b.name AS body_name, kit_item.id AS item_id, kit_item.name AS item_name, included,
+     [i IN $included WHERE i.body_id = b.id AND i.kind = 'memory_card'][0] AS bundled
+WITH b, req, kit_path, kit_item, speed, speed_path, bundled,
+     CASE WHEN kit_item IS NOT NULL AND speed <> 'ok' THEN [speed] ELSE [] END AS caveats
+RETURN b.id AS body_id, b.name AS body_name, kit_item.id AS item_id, kit_item.name AS item_name,
+       bundled IS NOT NULL AS included, bundled.listing_id AS bundled_listing_id,
        req.name AS required_speed_4k, caveats,
        COLLECT { MATCH (b)-[:ACCEPTS_CARD]->(f:CardFormat) RETURN f.name ORDER BY f.name } AS accepted_formats,
-       CASE WHEN (kit_item IS NOT NULL OR included) AND size(caveats) = 0 THEN 'OK'
-            WHEN kit_item IS NOT NULL OR included THEN 'WARN'
-            WHEN 'memory_card' IN $unresolved_kinds THEN 'UNKNOWN'
+       CASE WHEN kit_item IS NOT NULL AND size(caveats) = 0 THEN 'OK'
+            WHEN kit_item IS NOT NULL THEN 'WARN'
+            WHEN bundled IS NOT NULL OR 'memory_card' IN $unresolved_kinds THEN 'UNKNOWN'
             ELSE 'MISSING' END AS status,
        CASE WHEN kit_item IS NOT NULL THEN 'kit_item'
-            WHEN included THEN 'included_with_body'
+            WHEN bundled IS NOT NULL THEN 'card_format_unknown'
             WHEN 'memory_card' IN $unresolved_kinds THEN 'unresolved_mention'
             ELSE 'none_in_kit' END AS reason,
        CASE WHEN kit_path IS NOT NULL THEN [{
@@ -1531,12 +1566,18 @@ CALL (b, need) {
     AND EXISTS { (x)-[:COVERS]->(:SensorFormat)-[:IMAGE_CIRCLE_COVERS]->(:SensorFormat)<-[:HAS_SENSOR]-(b) }
   RETURN x AS option, 'buy_lens' AS action, null AS for_product_id
   UNION
+  MATCH (b)-[:HAS_MOUNT]->(:Mount)<-[:FITS_BODY_MOUNT]-(a:Adapter)-[:ACCEPTS_LENS_MOUNT]->(:Mount)<-[:HAS_MOUNT]-(x:Lens)
+  WHERE need.requirement = 'lens' AND a.id IN $product_ids
+    AND EXISTS { (x)-[:COVERS]->(:SensorFormat)-[:IMAGE_CIRCLE_COVERS]->(:SensorFormat)<-[:HAS_SENSOR]-(b) }
+  RETURN DISTINCT x AS option, 'buy_lens' AS action, null AS for_product_id
+  UNION
   MATCH (b)-[:HAS_MOUNT]->(:Mount)<-[:FITS_BODY_MOUNT]-(x:Adapter)-[:ACCEPTS_LENS_MOUNT]->(:Mount)<-[:HAS_MOUNT]-(kl:Lens)
   WHERE need.requirement = 'lens' AND kl.id IN $product_ids
   RETURN x AS option, 'buy_adapter' AS action, kl.id AS for_product_id
   UNION
   MATCH (b)-[:USES_BATTERY]->(:BatteryStandard)<-[:IS_STANDARD]-(x:Battery)
   WHERE need.requirement = 'battery'
+    AND (NOT EXISTS { (b)-[:SUPPORTS_BATTERY]->(:Battery) } OR EXISTS { (b)-[:SUPPORTS_BATTERY]->(x) })
   RETURN x AS option, 'buy_battery' AS action, null AS for_product_id
   UNION
   MATCH (b)-[:USES_BATTERY]->(:BatteryStandard)<-[:CHARGES]-(x:Charger)
@@ -1550,8 +1591,10 @@ CALL (b, need) {
          OR EXISTS { (x)-[:RATED]->(:SpeedClass)-[:MEETS*0..3]->(:SpeedClass)<-[:NEEDS_FOR_4K]-(b) })
   RETURN x AS option, 'buy_memory_card' AS action, null AS for_product_id
 }
-WITH need, option, action, for_product_id
-ORDER BY option.used_price_usd ASC, option.id ASC
+WITH b, need, option, action, for_product_id
+ORDER BY option.used_price_usd ASC,
+         CASE WHEN EXISTS { (b)-[:SUPPORTS_BATTERY {level: 'limited'}]->(option) } THEN 1 ELSE 0 END,
+         option.id ASC
 WITH need, collect({product_id: option.id, name: option.name, kind: option.kind,
                     used_price_usd: option.used_price_usd, action: action,
                     for_product_id: for_product_id})[0] AS fix
@@ -1571,7 +1614,9 @@ WITH p,
     WHEN 'adapter' THEN
          EXISTS { MATCH (p)-[:FITS_BODY_MOUNT]->(:Mount)<-[:HAS_MOUNT]-(b:Body) WHERE b.id IN $body_ids }
     WHEN 'battery' THEN
-         EXISTS { MATCH (p)-[:IS_STANDARD]->(:BatteryStandard)<-[:USES_BATTERY]-(b:Body) WHERE b.id IN $body_ids }
+         EXISTS { MATCH (p)-[:IS_STANDARD]->(:BatteryStandard)<-[:USES_BATTERY]-(b:Body)
+                  WHERE b.id IN $body_ids AND (NOT EXISTS { (b)-[:SUPPORTS_BATTERY]->(:Battery) }
+                                              OR EXISTS { (b)-[:SUPPORTS_BATTERY]->(p) }) }
     WHEN 'charger' THEN
          EXISTS { MATCH (p)-[:CHARGES]->(:BatteryStandard)<-[:USES_BATTERY]-(b:Body) WHERE b.id IN $body_ids }
     WHEN 'memory_card' THEN
@@ -1580,6 +1625,10 @@ WITH p,
   END AS fits_a_kit_body
 WHERE NOT fits_a_kit_body
 RETURN p.id AS product_id, p.name AS name, p.kind AS kind,
+       p.kind = 'battery' AND EXISTS {
+         MATCH (p)-[:IS_STANDARD]->(:BatteryStandard)<-[:USES_BATTERY]-(b:Body)
+         WHERE b.id IN $body_ids
+       } AS battery_model_mismatch,
        [(p)-[r:HAS_MOUNT|FITS_BODY_MOUNT|IS_STANDARD|CHARGES|IS_FORMAT]->(x) |
           {nodes: [{name: p.name, label: labels(p)[-1]}, {name: x.name, label: labels(x)[-1]}],
            rels: [{type: type(r), forward: true}]}] AS evidence
@@ -1601,7 +1650,10 @@ RETURN c.id AS product_id, c.name AS name, b.id AS body_id, b.name AS body_name,
       ELSE 'incompatible' END
     WHEN 'body' THEN 'is_a_body'
     WHEN 'adapter' THEN CASE WHEN EXISTS { (c)-[:FITS_BODY_MOUNT]->(:Mount)<-[:HAS_MOUNT]-(b) } THEN 'fits' ELSE 'incompatible' END
-    WHEN 'battery' THEN CASE WHEN EXISTS { (c)-[:IS_STANDARD]->(:BatteryStandard)<-[:USES_BATTERY]-(b) } THEN 'fits' ELSE 'incompatible' END
+    WHEN 'battery' THEN CASE
+      WHEN EXISTS { (c)-[:IS_STANDARD]->(:BatteryStandard)<-[:USES_BATTERY]-(b) }
+       AND (NOT EXISTS { (b)-[:SUPPORTS_BATTERY]->(:Battery) } OR EXISTS { (b)-[:SUPPORTS_BATTERY]->(c) })
+        THEN 'fits' ELSE 'incompatible' END
     WHEN 'charger' THEN CASE WHEN EXISTS { (c)-[:CHARGES]->(:BatteryStandard)<-[:USES_BATTERY]-(b) } THEN 'fits' ELSE 'incompatible' END
     WHEN 'memory_card' THEN CASE WHEN EXISTS { (c)-[:IS_FORMAT]->(:CardFormat)<-[:ACCEPTS_CARD]-(b) } THEN 'fits' ELSE 'incompatible' END
   END AS outcome
@@ -1646,14 +1698,20 @@ WITH collect(DISTINCT {key: labels(p)[-1] + ':' + p.id, name: p.name, label: lab
                            ELSE {key: labels(x)[-1] + ':' + x.id, name: x.name, label: labels(x)[-1], role: 'reference'} END) AS reference_nodes,
      collect(DISTINCT CASE WHEN x IS NULL THEN null
                            ELSE {source: labels(p)[-1] + ':' + p.id, target: labels(x)[-1] + ':' + x.id, type: type(r)} END) AS product_edges,
-     collect(DISTINCT x) AS reference_list
+     collect(DISTINCT x) AS reference_list, collect(DISTINCT p) AS product_list
+CALL (product_list) {
+  UNWIND product_list AS b
+  MATCH (b:Body)-[r:SUPPORTS_BATTERY]->(x:Battery)
+  WHERE x IN product_list
+  RETURN collect(DISTINCT {source: 'Body:' + b.id, target: 'Battery:' + x.id, type: type(r)}) AS battery_edges
+}
 CALL (reference_list) {
   UNWIND reference_list AS a
   MATCH (a)-[r:IMAGE_CIRCLE_COVERS|MEETS]->(b)
   WHERE b IN reference_list AND a <> b
   RETURN collect(DISTINCT {source: labels(a)[-1] + ':' + a.id, target: labels(b)[-1] + ':' + b.id, type: type(r)}) AS reference_edges
 }
-RETURN product_nodes + reference_nodes AS nodes, product_edges + reference_edges AS edges
+RETURN product_nodes + reference_nodes AS nodes, product_edges + reference_edges + battery_edges AS edges
 ```
 
 Node keys carry the label (`Battery:canon-lp-e17` vs `BatteryStandard:canon-lp-e17`), because a battery product and its battery type share an id.
@@ -1712,7 +1770,7 @@ cost.complete = unpriced_listings == 0 and no requirement is UNKNOWN and verdict
 
 Requirements always appear in the order `lens`, `battery`, `charging`, `memory_card`. Bodies appear in kit order.
 
-`caveats` is the best pair's caveats for `lens`, the query's `caveats` for `memory_card`, and `[]` for battery and charging. The `memory_card` view also carries `required_speed_4k`, which is the query's value: a speed-class name or null.
+`caveats` comes from the best lens pair or the memory-card query. The battery requirement adds `limited_battery` when the query reports limited support. Charging has no caveats. The `memory_card` view also carries `required_speed_4k`, a speed-class name or null.
 
 ### 8.6 Sentence templates (exact strings)
 
@@ -1737,8 +1795,11 @@ Requirements always appear in the order `lens`, `battery`, `charging`, `memory_c
 | Reason | Template |
 |---|---|
 | `kit_item` | `{item} is a {standard} battery, which {body} uses.` |
+| `limited_battery` | `{item} powers {body}, with limits on some camera functions.` |
 | `included_with_body` | `The {body} listing includes a battery ({standard}).` |
+| `battery_model_unknown` | `{body} lists a battery. Ask the seller for its exact model to check compatibility.` |
 | `unresolved_mention` | `A battery is mentioned, but KITWISE cannot tell which one or whether it is included. {body} needs {standard}.` |
+| `none_in_kit` with model requirements | `{body} needs a supported battery: {models joined with " or "}.` |
 | `none_in_kit` | `{body} needs a {standard} battery.` |
 
 **Charging:**
@@ -1748,6 +1809,7 @@ Requirements always appear in the order `lens`, `battery`, `charging`, `memory_c
 | `kit_item` | `{item} charges {standard} batteries.` |
 | `included_with_body` | `The {body} listing includes a charger.` |
 | `usb_in_camera_only` | `No charger, but {body} can charge its battery in camera over USB.` |
+| `usb_with_supported_battery` | `No charger. {body} can charge a supported battery in camera over USB.` |
 | `unresolved_mention` | `A charger is mentioned, but KITWISE cannot tell which one or whether it is included.` |
 | `usb_charging_unknown` | `No charger, and KITWISE has no USB-charging record for {body}.` |
 | `none_in_kit` | `{body} cannot charge over USB and no charger is included.` |
@@ -1759,8 +1821,7 @@ Requirements always appear in the order `lens`, `battery`, `charging`, `memory_c
 | `kit_item`, caveat `too_slow_for_4k` | `{item} fits {body}, but it is rated below {req}, the minimum for 4K video.` |
 | `kit_item`, caveat `speed_unknown` | `{item} fits {body}, but its speed rating is unknown; 4K video needs {req} or faster.` |
 | `kit_item`, caveats empty | `{item} fits {body}.` |
-| `included_with_body`, caveat `speed_unknown` | `The {body} listing includes a memory card of unknown speed; 4K video needs {req} or faster.` |
-| `included_with_body`, caveats empty | `The {body} listing includes a memory card.` |
+| `card_format_unknown` | `The {body} listing includes a memory card. Ask the seller for its format. {body} accepts {formats joined with " or "}.` |
 | `unresolved_mention` | `A memory card is mentioned, but KITWISE cannot tell which one or whether it is included.` |
 | `none_in_kit` | `{body} needs a memory card: {formats joined with " or "}.`, followed, when `{req}` is not null, by ` For 4K video, an SD card must be {req} or faster.` |
 
@@ -1780,6 +1841,7 @@ Requirements always appear in the order `lens`, `battery`, `charging`, `memory_c
 | lens | `{name} uses the {target} mount; no body in this kit takes it, even with an adapter.` |
 | adapter | `{name} does not fit any body in this kit.` |
 | battery | `{name} is the {target} type; no body in this kit uses it.` |
+| unsupported battery model in the right family | `No body in this kit accepts the {name} model.` |
 | charger | `{name} charges {target} batteries; no body in this kit uses them.` |
 | memory_card | `{name} uses the {target} format; no body in this kit takes it.` |
 
@@ -1788,7 +1850,9 @@ Requirements always appear in the order `lens`, `battery`, `charging`, `memory_c
 | Reason | Template |
 |---|---|
 | `ambiguous` | `Ask the seller which version it is: {candidate names joined with " or "}.` |
-| `unknown_variant` | `'{text}' is a model KITWISE does not know yet, so it cannot check it.` |
+| `unknown_variant` | `Ask the seller to confirm the exact model: '{text}'. KITWISE has no catalog entry for this variant.` |
+| `battery_model_unknown` | `Ask the seller for the exact battery model.` |
+| `card_format_unknown` | `Ask the seller for the memory card format.` |
 | `unclear` | `Ask the seller whether the {kind label} is included. The listing says: '{text}'.` |
 | `generic_without_body` | `Ask the seller which camera the {kind label} is for.` (labels: battery, charger, memory card, adapter, lens, camera body) |
 | `no_match` | `Ask the seller for the exact model of '{text}'.` |
@@ -1797,7 +1861,12 @@ Requirements always appear in the order `lens`, `battery`, `charging`, `memory_c
 
 | Verdict | Template |
 |---|---|
-| READY | `Ready to shoot: every part in these listings works together.` |
+| READY with incompatible items | `Ready for basic shooting. Some listed items are incompatible.` |
+| READY with unresolved items | `Ready for basic shooting. Some listed items still need confirmation.` |
+| READY with a slow 4K card | `Ready for photos. 4K video needs a faster card.` |
+| READY with an unrated 4K card | `Ready for photos. Confirm the card speed for 4K video.` |
+| READY with other warnings | `Ready for basic shooting. Review the limits below.` |
+| READY without concerns | `Ready to shoot: every part in these listings works together.` |
 | NEEDS_PARTS | `Not ready: {n} part(s) missing, about {money fixes_total} more to complete.` ("part" when n = 1, otherwise "parts") |
 | UNKNOWN | `Can't confirm yet: {n} item needs / items need an answer from the seller.` (n = number of unknowns) |
 | NO_BODY, nothing recognized | `Nothing in these listings matches the KITWISE catalog.` |
@@ -1899,7 +1968,7 @@ Tamron 28-75mm f/2.8 Di III for Nikon Z, $550
 |---|---|
 | `GET /`, `GET /index.html` | `web/index.html` |
 | `GET /static/app.js`, `GET /static/graph.js`, `GET /static/styles.css` | the file. This is a whitelist: anything else under `/static/` returns 404. |
-| `GET /api/health` | `{"ok": true, "store": "data/kitwise.rl", "relate_version": "1.2.0", "nodes": 1204, "relationships": 1851}` |
+| `GET /api/health` | `{"ok": true, "store": "data/kitwise.rl", "relate_version": "1.2.0", "nodes": 1206, "relationships": 1859}` |
 | `GET /api/stats` | the `stats()` result plus `fingerprint` |
 | `GET /api/parsers` | `available_providers()` |
 | `GET /api/kits` | the `LIST_KITS` rows |
@@ -1942,7 +2011,7 @@ Validation runs before any parsing. Mixing a link-only entry with real listings 
 - **Header:**
   - wordmark **KITWISE**;
   - tagline "Will these used camera parts work together? Answers from a graph, not a guess.";
-  - store badge from `/api/health`: `data/kitwise.rl · Relate 1.2.0 · 1204 nodes · 1851 relationships · read-only`.
+  - store badge from `/api/health`: `data/kitwise.rl · Relate 1.2.0 · 1206 nodes · 1859 relationships · read-only`.
 - **Main area:**
   - Width of 1024px or more: two columns, a 380px input panel and a fluid results panel.
   - Narrower: one column.
@@ -2270,7 +2339,7 @@ Paste used-camera listings. KITWISE tells you, from a graph and not a guess, whe
 <Python 3.9+; `pip install -r requirements.txt`; `python -m kitwise evaluate --kit kit-b`; `python -m kitwise serve` → http://127.0.0.1:8765; optional relate CLI install and DO_NOT_TRACK=1>
 
 ## Where the data lives
-`data/kitwise.rl`: the committed single-file Relate store (1,204 nodes, 1,851 relationships), built by `python scripts/build_graph.py --force` from `data/seed/catalog.json` and `data/seed/listings.json`.
+`data/kitwise.rl`: the committed single-file Relate store (1,206 nodes, 1,859 relationships), built by `python scripts/build_graph.py --force` from `data/seed/catalog.json` and `data/seed/listings.json`.
 ```
 
 Recommended sections after those, in this order:
@@ -2381,7 +2450,7 @@ python -m kitwise stats
 python -m unittest tests.test_store -v
 ```
 **Pass when:**
-- `rows` is `[{"nodes":1204,"relationships":1851}]`;
+- `rows` is `[{"nodes":1206,"relationships":1859}]`;
 - the label counts equal §4.5;
 - the tests pass.
 
@@ -2454,7 +2523,7 @@ python -m unittest tests.test_cli -v
   - sending both `listings` and `text` gives 400 `missing_text`;
   - 21 listings give 413 `too_many_listings`.
 - `scripts/smoke_api.py --port N`: a standard-library (`urllib`) smoke test against a running server. It sends only to `127.0.0.1`, prints one line per check, and exits 1 on the first failure. It checks four things:
-  1. `GET /api/health` reports 1204 nodes and 1851 relationships.
+  1. `GET /api/health` reports 1206 nodes and 1859 relationships.
   2. `GET /api/kits/kit-c/evaluate` returns verdict `NEEDS_PARTS`, with fix product ids `['nikon-en-el15', 'generic-xqd']`.
   3. `POST /api/evaluate` with the text of `examples/listings.txt` and parser `rules` returns report verdict `READY`.
   4. `GET /api/kits/nope/evaluate` returns status 404.
@@ -2830,7 +2899,7 @@ Row counts on the committed store, in file order:
 | Project description: the use case and what connects to what | README `## Use case` and `## How it uses Relate`; §4 graph model |
 | Public GitHub repo with a setup README | README §13 and Phase 9 smoke test |
 | GitHub topic `relate` (required), plus `relate-neo4j-hackathon` | Owner adds them under the repo's About → Topics |
-| Persistent Relate store | `data/kitwise.rl`, committed (1,204 nodes, 1,851 relationships) |
+| Persistent Relate store | `data/kitwise.rl`, committed (1,206 nodes, 1,859 relationships) |
 | Working code with Relate running | `python -m kitwise evaluate --kit kit-b`; the web UI and its graph view; the relate CLI gates |
 | "Explore in the browser", "connect when needed" (Relate features the hackathon highlights) | Neo4j Browser on the store over Bolt (§12.3); optional `relate push` to Neo4j (§12.4) |
 | Demo video of 1–2 minutes | §16 |
@@ -2851,7 +2920,7 @@ Row counts on the committed store, in file order:
 | Judges don't have the relate CLI | `python -m kitwise query` gives the same envelope; the README shows both. |
 | Python 3.9 is end-of-life | Support 3.9 for the widest audience; recommend 3.11+ in the README. |
 | Camera-fact errors | Facts are curated at family level (§5.3). Unverified facts stay null and become UNKNOWN (the RP's and R10's USB charging). The README carries a disclaimer. The owner spot-checks §5.1 before submitting. |
-| Judges paste listings outside the catalog | The catalog covers the most-traded used mirrorless systems (219 products). Anything else gets UNKNOWN plus did-you-mean suggestions checked against the kit, so it isn't a dead end. |
+| Judges paste listings outside the catalog | The catalog covers the most-traded used mirrorless systems (221 products). Anything else gets UNKNOWN plus did-you-mean suggestions checked against the kit, so it isn't a dead end. |
 | LLM model names change, or a free tier's quota runs out | The LLM path is optional and merged with the rules; Gemini tries `gemini-2.5-flash`, then other Flash models when one is busy, out of quota or slow (`KITWISE_GEMINI_MODEL` sets the order); any failure, including HTTP 429, falls back to rules. |
 | An API key leaks | Keys live only in the environment or the gitignored `kitwise.env`; the Gemini key goes in a header, never a URL; `compare_readers.py` never prints it. |
 

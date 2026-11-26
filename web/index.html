@@ -110,8 +110,8 @@
         </section>
 
         <section class="stats-band" aria-label="The graph in numbers">
-          <div><strong data-health="nodes">1204</strong><span>graph nodes</span></div>
-          <div><strong data-health="relationships">1851</strong><span>relationships</span></div>
+          <div><strong data-health="nodes">1206</strong><span>graph nodes</span></div>
+          <div><strong data-health="relationships">1859</strong><span>relationships</span></div>
           <div><strong>72</strong><span>mirrorless bodies</span></div>
           <div><strong>104</strong><span>lenses</span></div>
         </section>
@@ -167,7 +167,7 @@
             <p>Every report ends in exactly one of these, chosen by fixed rules over the graph.</p>
           </div>
           <div class="verdict-grid">
-            <article class="verdict-card st-READY"><span class="vc-icon"><svg class="icon"><use href="#i-check-circle"></use></svg></span><p class="vc-label">Ready</p><p>Every part works together. Nothing else to buy.</p></article>
+            <article class="verdict-card st-READY"><span class="vc-icon"><svg class="icon"><use href="#i-check-circle"></use></svg></span><p class="vc-label">Ready</p><p>The kit has the parts for basic shooting. See the report for limits and incompatible extras.</p></article>
             <article class="verdict-card st-NEEDS_PARTS"><span class="vc-icon"><svg class="icon"><use href="#i-wrench"></use></svg></span><p class="vc-label">Needs parts</p><p>A camera body is known and something is missing. You get the cheapest fix and the new total.</p></article>
             <article class="verdict-card st-UNKNOWN"><span class="vc-icon"><svg class="icon"><use href="#i-help"></use></svg></span><p class="vc-label">Unknown</p><p>Something can't be confirmed from the listing. You get the exact question to ask.</p></article>
             <article class="verdict-card st-NO_BODY"><span class="vc-icon"><svg class="icon"><use href="#i-camera"></use></svg></span><p class="vc-label">No body</p><p>There's no camera body yet. You see which bodies would use your lenses.</p></article>
@@ -425,8 +425,8 @@ relate / kitwise-demo</pre>
             <h2 id="graph-title">Inside the graph</h2>
             <p>Compatibility is a set of relationships, so KITWISE stores it as one. A lens fits a body when a path connects them.</p>
             <ul class="chip-row" aria-label="Graph size">
-              <li class="stat-chip"><strong data-health="nodes">1204</strong> nodes</li>
-              <li class="stat-chip"><strong data-health="relationships">1851</strong> relationships</li>
+              <li class="stat-chip"><strong data-health="nodes">1206</strong> nodes</li>
+              <li class="stat-chip"><strong data-health="relationships">1859</strong> relationships</li>
               <li class="stat-chip"><strong>72</strong> bodies</li>
               <li class="stat-chip"><strong>104</strong> lenses</li>
               <li class="stat-chip"><strong>8</strong> adapters</li>
@@ -543,8 +543,9 @@ relate / kitwise-demo</pre>
             <p>The offline reader is a set of rules, not an AI. It reads common wording well and is built to say UNKNOWN or ask the seller rather than guess, but it has limits. A Gemini key helps with the language and wording limits; it does not add products to the catalog:</p>
             <ul class="limit-list">
               <li><strong>English only.</strong> Without a key, listings in other languages aren't read. With a Gemini key they are, and the graph still makes every decision.</li>
-              <li><strong>Only catalog products.</strong> The catalog has 72 mirrorless bodies on Sony E, Canon RF, Nikon Z and Fujifilm X, with their lenses and accessories. Anything else is UNKNOWN. Without a key, a close variant that isn't in the catalog can be read as its base model: the Canon EOS R5 C as the EOS R5. With Gemini, KITWISE notices the difference and asks the seller.</li>
-              <li><strong>Unusual wording.</strong> When a doubtful word sits next to an accessory (“I lost the charger”, “everything except the charger”), KITWISE asks the seller instead of counting it. Without a key, question-and-answer lines such as “Charger? nah”, or “everything but the charger”, can still be read as included.</li>
+              <li><strong>Only catalog products.</strong> The catalog covers 72 mirrorless bodies on Sony E, Canon RF, Nikon Z and Fujifilm X. An EOS R5 C stays UNKNOWN in both reading modes.</li>
+              <li><strong>Unusual wording.</strong> KITWISE reads “Charger? nah” and “everything but the charger” as exclusions. If the wording leaves an accessory unclear, KITWISE asks the seller.</li>
+              <li><strong>Unnamed cards.</strong> “128GB memory card” leaves the format unknown. State the format, for example SD, XQD or CFexpress Type B, so KITWISE can check it.</li>
               <li><strong>Names it has never seen.</strong> A model code it can't match, such as “R8” or “G9 II”, is reported as UNKNOWN. A name spelled out in words, such as “Zed 6 mark two”, can be missed altogether.</li>
               <li><strong>A number right after a model name</strong>, as in “Z6 2”, is never guessed. It stays UNKNOWN.</li>
               <li><strong>Facts and prices are curated for this demo.</strong> See <a href="#/legal">Disclaimer &amp; privacy</a>.</li>

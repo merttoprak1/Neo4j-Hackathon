@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import re
 
-from kitwise.parser_rules import ACCESSORY_KINDS, Vocabulary, normalize
+from kitwise.parser_rules import ACCESSORY_KINDS, UNSUPPORTED_BODIES, Vocabulary, normalize
 
 IN, OUT, UNCLEAR, NONE = "in", "out", "unclear", "none"
 _COMPACT_RE = re.compile(r"[\s\-]+")
@@ -125,7 +125,9 @@ def merge_parses(
     kinds = vocab.product_kinds
     rules_ids = [offer["product_id"] for offer in rules["offers"]]
     llm_ids = [offer["product_id"] for offer in llm["offers"]]
-    added = [product_id for product_id in llm_ids if product_id not in rules_ids]
+    unsupported = {item["text"] for item in rules["unresolved"] if item["reason"] == "unknown_variant"}
+    blocked = {base_id for _pattern, name, base_id in UNSUPPORTED_BODIES if name in unsupported}
+    added = [product_id for product_id in llm_ids if product_id not in rules_ids and product_id not in blocked]
     conflicts = set((llm.get("llm_notes") or {}).get("conflicts") or [])
     states = {kind: combine(_state(rules, kind, kinds), _state(llm, kind, kinds)) for kind in ACCESSORY_KINDS}
 

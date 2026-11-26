@@ -23,6 +23,7 @@ from kitwise.parser_rules import (
     ACCESSORY_KINDS,
     EXCLUDES_LENS_RE,
     LLM_KINDS,
+    UNSUPPORTED_BODIES,
     Vocabulary,
     _add_unique,
     _apply_matches,
@@ -30,6 +31,7 @@ from kitwise.parser_rules import (
     _collect,
     _finalize,
     _title,
+    _unsupported_body,
     normalize,
     parse_listing,
     parse_price,
@@ -229,6 +231,14 @@ def _resolve_item(
         unresolved.append({"text": text, "kind_hint": kind, "reason": "unclear", "candidates": []})
         return
     clause = normalize(text)
+    if kind == "body":
+        for pattern, variant, _base_id in UNSUPPORTED_BODIES:
+            if pattern.search(clause):
+                if included:
+                    unresolved.append(_unsupported_body(variant))
+                else:
+                    _add_unique(excluded, kind)
+                return
     offer_count = len(offers)
     unresolved_count = len(unresolved)
     matched = _alias_match(vocab, clause, included, kind, offers, unresolved, excluded)

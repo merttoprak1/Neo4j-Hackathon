@@ -285,6 +285,10 @@ class GeminiTests(unittest.TestCase):
             [(u["text"], u["reason"]) for u in parsed["unresolved"]], [("Canon EOS R5 C", "unknown_variant")]
         )
         self.assertIn("canon-eos-r5", parsed["unresolved"][0]["suggestions"])
+        shortened = [{"text": "EOS R5", "kind": "body", "included": True, "name": "Canon EOS R5"}]
+        parsed, _calls = self._read("EOS R5 C body, mint", _answer(shortened), GEMINI_API_KEY="k")
+        self.assertEqual(parsed["offers"], [])
+        self.assertEqual(parsed["unresolved"][0]["reason"], "unknown_variant")
         reworded = [{"text": "A7III", "kind": "body", "included": True, "name": "Sony A7 III (ILCE-7M3)"}]
         parsed, _calls = self._read("Sony A7III body", _answer(reworded), GEMINI_API_KEY="k")
         self.assertEqual(self._offers(parsed), [["sony-a7-iii", []]])
