@@ -1100,13 +1100,15 @@ The negation and doubt constants live in `kitwise/negation.py`; its module docst
 
 **Steps:**
 
-1. **Price:** the **last** `PRICE_RE` match in the raw text, as a float. `None` if there is no match. `€20` is not a price.
+1. **Price:** Select one USD asking price from the listing. Skip shipping, deposits, historical prices and amounts marked with a different currency. Prefer a labeled asking price. If the remaining amounts disagree, return `None`.
    - Group `k`, as in `$1.1k`, is `float(k) * 1000`, rounded to 2 decimals.
    - Otherwise use the `d`/`dc` or `u`/`uc` groups, with commas removed.
 2. **Title:** the first non-empty line, stripped, cut to 80 characters.
-3. **Clauses:** split the raw text with `CLAUSE_SPLIT_RE`, `normalize` each part, and drop empty parts. Each clause also gets a context:
+3. **Clauses:** split the raw text with `CLAUSE_SPLIT_RE`, `normalize` each part, and drop empty parts. Keep a trailing parenthesized mount with its lens name. A dollar amount following a camera name is a price. Each clause also gets a context:
    - **Sentence:** clauses joined only by commas form one sentence. A clause's context holds the tokens of the clauses before and after it in its sentence, with `,` tokens between them.
    - **Header list:** within a paragraph (paragraphs are split by `PARAGRAPH_SPLIT_RE`), a clause that is only a negative cue, such as "Not included:" or "Does not come with", opens a list. Every later clause of the paragraph is inside it, until a clause that starts with a positive cue such as "Included" or "Comes with".
+
+   A camera named as the target of a cage, case or box does not count as an offered body. A body described as faulty or untested adds a seller question. The Gemini merge respects these exclusions.
 
    An item, either an accepted alias match or a generic keyword, is **negated** when, in this order:
    1. Its own clause says so: after skipping list words, the text right after it is a negative cue that ends the clause ("charger and battery not included", "charger is not included"), or the text right before it ends with a negative cue ("no charger", "w/o battery", "does not come with a charger"). Then it is negated.
@@ -1961,7 +1963,7 @@ Tamron 28-75mm f/2.8 Di III for Nikon Z, $550
 
 ## 10. HTTP API: `kitwise/server.py`
 
-- **Server:** stdlib `HTTPServer`, single-threaded, bound to `127.0.0.1:8765` by default. It opens one read-only `Store` on the main thread before `serve_forever()`.
+- **Server:** stdlib `HTTPServer`, single-threaded, bound to `127.0.0.1:8765` by default. It opens one read-only `Store` on the main thread before `serve_forever()`. A background worker reads one Gemini batch using only the extracted vocabulary. The main thread serves other requests while it waits. An overlapping Gemini request uses the rules parser and records the reason.
 - **Router:** a pure function `handle(store, method, path, body) -> (status, content_type, bytes)`, which tests call directly. Query strings are ignored.
 - **Logging:** one line per request.
 - **Headers:** `Cache-Control: no-store`, and no CORS headers.

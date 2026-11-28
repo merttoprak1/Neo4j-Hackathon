@@ -127,6 +127,8 @@ def merge_parses(
     rules_ids = [offer["product_id"] for offer in rules["offers"]]
     llm_ids = [offer["product_id"] for offer in llm["offers"]]
     blocked = {product_id for item in rules["unresolved"] for product_id in item.get("base_product_ids", [])}
+    excluded_ids = set(rules.get("excluded_product_ids", []))
+    blocked.update(excluded_ids)
     added = [product_id for product_id in llm_ids if product_id not in rules_ids and product_id not in blocked]
     conflicts = set((llm.get("llm_notes") or {}).get("conflicts") or [])
     states = {kind: combine(_state(rules, kind, kinds), _state(llm, kind, kinds)) for kind in ACCESSORY_KINDS}
@@ -167,6 +169,8 @@ def merge_parses(
     for parsed, other_offers in sources:
         for item in parsed["unresolved"]:
             key = (item["text"], item["kind_hint"], item["reason"])
+            if parsed is llm and excluded_ids.intersection(item.get("candidates") or []):
+                continue
             if item["reason"] == "unclear" or key in seen:
                 continue
             if _covered(item, other_offers & offered, bool(body_ids)):

@@ -190,7 +190,7 @@ Without a key, KITWISE reads listings with its offline rules parser. With a free
 - Gemini only lists the items a listing mentions, with whether each is included. It never judges compatibility, prices or missing parts.
 - An item counts only if its words are in the listing, so the model can't invent a product. Its standard product name is accepted only if it is a catalog name in full; "Canon EOS R5 C" does not become the EOS R5.
 - The rules parser runs too, and the two readings are merged. Gemini can add what the rules missed but can't remove what they found. When the readings disagree, the report asks the seller.
-- A missing key, a used-up free quota, a timeout or a bad answer falls back to the rules parser, and the listing records that fallback.
+- A missing key, a used-up free quota, a timeout or a bad answer falls back to the rules parser, and the listing records that fallback. While the local server waits for Gemini, it can answer other kit checks. A second Gemini request uses Rules and shows `gemini busy`. The server starts new Gemini readings within a 45-second budget per batch.
 
 **Turn it on in three steps:**
 
@@ -250,7 +250,8 @@ The [public listing sample](tests/fixtures/public_listing_titles.json) contains 
 ## Limitations
 
 - Most battery checks use the family. On the EOS R5 Mark II and R6 Mark III, KITWISE checks the model. LP-E6P has full support, LP-E6N and LP-E6NH have limited support, and the original LP-E6 is incompatible. [R5 Mark II manual](https://cam.start.canon/en/C017/manual/html/UG-00_Before_0080.html), [R6 Mark III manual](https://cam.start.canon/en/C022/manual/html/UG-11_Reference_0090.html).
-- `used_price_usd` values are illustrative estimates for the demo, not market data.
+- Catalog prices are illustrative estimates. For pasted listings, KITWISE extracts the USD asking price and skips separate shipping charges, deposits and previous prices. If it cannot identify one sale price, it leaves the listing unpriced and marks the total as partial.
+- An accessory listing such as “cage for Canon EOS R6” contributes no camera body. When a seller says the camera will not power on, the report asks for a working test.
 - Generic cards (`generic: true`) mean "a card of this format, model unknown". They have no speed rating, so a 4K body flags them `speed_unknown`.
 - USB charging is unknown on purpose where the maker does not clearly document it: the Canon EOS RP, EOS R10, EOS R3 and EOS R1, and the Fujifilm X-H1. Charging stays UNKNOWN unless a charger is in the kit. The Canon EOS R100 cannot charge over USB.
 - 4K card speed is the minimum for each body's standard 4K recording (U3/V30 for every 4K body here). Higher-bitrate modes can need V60 or V90. The a6000 and a7 II record no 4K. The Nikon Z6, Z7 and Z9 and the Canon EOS R1 take no SD cards, so they have no SD speed requirement. The Nikon Zf's second slot is microSD, which the catalog does not model.

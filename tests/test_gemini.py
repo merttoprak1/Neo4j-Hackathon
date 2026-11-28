@@ -97,6 +97,26 @@ class GeminiTests(unittest.TestCase):
         expected["parser"] = "rules (fallback: gemini unavailable)"
         self.assertEqual(parsed, expected)
 
+    def test_model_cannot_restore_a_camera_sold_as_parts_or_named_on_a_box(self) -> None:
+        items = [{"text": "Canon EOS R6", "kind": "body", "included": True}]
+        for text in ("SmallRig cage for Canon EOS R6", "Canon EOS R6 original box only",
+                     "Canon EOS R6. Does not power on. For parts only."):
+            with self.subTest(text=text):
+                parsed, calls = self._read(text, _answer(items), GEMINI_API_KEY="test-key")
+                self.assertEqual(len(calls), 1)
+                self.assertEqual(parsed["offers"], [])
+                if "power" in text:
+                    self.assertEqual(parsed["unresolved"][0]["reason"], "body_condition")
+
+    def test_named_camera_still_uses_the_original_sale_context(self) -> None:
+        items = [{"text": "Zed 6 mark two", "name": "Nikon Z6 II", "kind": "body", "included": True}]
+        for text in ("SmallRig cage for Zed 6 mark two", "Zed 6 mark two. Does not power on."):
+            with self.subTest(text=text):
+                parsed, _ = self._read(text, _answer(items), GEMINI_API_KEY="test-key")
+                self.assertEqual(parsed["offers"], [])
+                if "power" in text:
+                    self.assertEqual(parsed["unresolved"][0]["reason"], "body_condition")
+
     def test_request_shape(self) -> None:
         items = [{"text": "Canon EOS R6", "kind": "body", "included": True, "name": "Canon EOS R6"}]
         parsed, calls = self._read("Canon EOS R6 body, $1,100", _answer(items), GEMINI_API_KEY="test-key")

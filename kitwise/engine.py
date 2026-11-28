@@ -259,6 +259,10 @@ def _ask_seller(item: dict, candidate_names: list[str]) -> str:
     reason = item.get("reason")
     if reason == "ambiguous":
         return "Ask the seller which version it is: " + " or ".join(candidate_names) + "."
+    if reason == "body_condition":
+        return "Ask the seller to demonstrate that the camera powers on and can take a photo."
+    if reason == "usb_charging_unknown":
+        return f"Ask the seller whether a compatible battery charger comes with the {item['text']}."
     if reason == "unknown_variant":
         return f"Ask the seller to confirm the exact model: '{item.get('text')}'. KITWISE has no catalog entry for this variant."
     if reason == "battery_model_unknown":
@@ -713,6 +717,14 @@ def evaluate(store: Any, kit: dict) -> dict:
                         "reason": reason,
                     }
                 )
+    for body_id, row in charging_rows.items():
+        if row["reason"] == "usb_charging_unknown":
+            unresolved.append({
+                "listing_id": _listing_ids_for(listings, body_id)[0],
+                "kind_hint": "charger",
+                "text": row["body_name"],
+                "reason": row["reason"],
+            })
     unknowns = [_unknown_view(store, item, body_ids, product_ids) for item in unresolved]
     if body_ids:
         body_suggestions: list[dict] = []

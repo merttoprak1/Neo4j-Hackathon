@@ -155,7 +155,7 @@
             <article class="feature"><span class="tile-icon"><svg class="icon"><use href="#i-cart"></use></svg></span><h3>The cheapest fix</h3><p>When a part is missing, the lowest-priced catalog item that closes the gap.</p></article>
             <article class="feature"><span class="tile-icon"><svg class="icon"><use href="#i-message"></use></svg></span><h3>Questions for the seller</h3><p>When a listing is vague, you get the exact question to ask instead of a guess.</p></article>
             <article class="feature"><span class="tile-icon"><svg class="icon"><use href="#i-route"></use></svg></span><h3>Proof for every answer</h3><p>Each check opens into the graph path that decided it. Nothing is hidden.</p></article>
-            <article class="feature"><span class="tile-icon"><svg class="icon"><use href="#i-lock"></use></svg></span><h3>Private by default</h3><p>Everything runs on your computer. Listings stay local unless you add a Gemini key.</p></article>
+            <article class="feature"><span class="tile-icon"><svg class="icon"><use href="#i-lock"></use></svg></span><h3>Private by default</h3><p>Rules mode keeps listings on your computer. Gemini mode sends listing text to Google.</p></article>
             <article class="feature"><span class="tile-icon"><svg class="icon"><use href="#i-help"></use></svg></span><h3>Honest about limits</h3><p>A product that doesn't match exactly one catalog item stays UNKNOWN, with the question to ask. KITWISE asks instead of guessing.</p></article>
           </div>
         </section>
@@ -603,7 +603,7 @@ relate / kitwise-demo</pre>
               <details><summary>What if it doesn't recognize something?<svg class="icon chev"><use href="#i-chevron"></use></svg></summary><p>Usually it says so: the item stays UNKNOWN, KITWISE suggests the closest catalog products, and it gives you the question to ask the seller. Unusual wording can still slip through, so check <strong>What KITWISE read</strong> in the report. The <a href="#/guide">Guide</a> lists the known limits.</p></details>
               <details><summary>Are the prices real?<svg class="icon chev"><use href="#i-chevron"></use></svg></summary><p>No. Prices are illustrative estimates for this demo, not live market data. Always check the actual price with the seller.</p></details>
               <details><summary>Does it use AI?<svg class="icon chev"><use href="#i-chevron"></use></svg></summary><p>Yes, if you add a key. Without one, KITWISE reads listings with an offline rules parser. With a free Gemini key, it reads them with Gemini too and merges the two readings. The AI only lists what a listing mentions. The graph makes every decision. See the <a href="#/guide">Guide</a>.</p></details>
-              <details><summary>Is my data stored or shared?<svg class="icon chev"><use href="#i-chevron"></use></svg></summary><p>No. There's no account, no cookies and no analytics, and the page loads nothing from the internet. See <a href="#/legal">Disclaimer &amp; privacy</a> for details.</p></details>
+              <details><summary>Is my data stored or shared?<svg class="icon chev"><use href="#i-chevron"></use></svg></summary><p>KITWISE does not save your listings. In Rules mode, the text stays on your computer. With a configured key, the page selects Gemini and sends listing text to Google. You can select Rules before pasting. See <a href="#/legal">Disclaimer &amp; privacy</a> for details.</p></details>
               <details><summary>Can I trust the verdict for a purchase?<svg class="icon chev"><use href="#i-chevron"></use></svg></summary><p>Treat it as a well-informed second opinion. The catalog is curated for this demo and can be incomplete, so confirm with the seller or the manufacturer before you buy.</p></details>
             </div>
           </section>
@@ -660,7 +660,7 @@ relate / kitwise-demo</pre>
               <ul>
                 <li><strong>Runs on your computer.</strong> The server only listens on 127.0.0.1, and this page loads nothing from the internet: no fonts, scripts, analytics or ads.</li>
                 <li><strong>No account and no cookies.</strong></li>
-                <li><strong>Your listings aren't saved.</strong> They go only to the local KITWISE server, which answers and keeps nothing. The graph is opened read-only and never changes.</li>
+                <li><strong>Your listings aren't saved.</strong> KITWISE keeps listing text in memory while it checks your kit. In Rules mode it stays on your computer. Gemini mode sends it to Google. The catalog is read-only.</li>
                 <li><strong>One saved preference.</strong> Your light or dark theme choice is kept in your browser's local storage.</li>
               </ul>
             </section>

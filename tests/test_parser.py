@@ -64,6 +64,30 @@ class ParserTests(unittest.TestCase):
     def test_parse_price_example(self) -> None:
         self.assertEqual(parse_price("$1.1k obo"), 1100.0)
 
+    def test_prices_distinguish_the_sale_from_other_amounts(self) -> None:
+        for text, expected in (
+            ("Asking $600 plus $20 shipping", 600),
+            ("$600 shipping included", 600),
+            ("$600 shipping $20", 600),
+            ("Shipping $20. Asking $600. Paid $1,800 new.", 600),
+            ("Was $1,800, now $600", 600),
+            ("Bought new for $1,800", None),
+            ("Deposit $50. Shipping $20.", None),
+            ("CAD $600", None),
+            ("600 Canadian dollars", None),
+            ("Lens $200 or $250 with filter", None),
+            ("$40 CAD, asking $30 USD", 30),
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(parse_price(text), expected)
+
+    def test_catalog_product_names_resolve_to_the_same_product(self) -> None:
+        for row in self.store.run("MATCH (p:Product) RETURN p.id AS id, p.name AS name"):
+            with self.subTest(name=row["name"]):
+                result = parse_listing("P1", row["name"], self.vocab)
+                self.assertEqual([o["product_id"] for o in result["offers"]], [row["id"]])
+                self.assertEqual(result["unresolved"], [])
+
     def test_public_used_gear_titles(self) -> None:
         sample = ROOT / "tests" / "fixtures" / "public_listing_titles.json"
         cases = json.loads(sample.read_text(encoding="utf-8"))

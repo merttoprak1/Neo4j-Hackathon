@@ -10,6 +10,7 @@ returns the rules parse with a fallback label.
 from __future__ import annotations
 
 import json
+import re
 
 from kitwise.llm_merge import grounded, merge_parses
 from kitwise.llm_providers import (
@@ -136,7 +137,32 @@ def parse_listing_llm(
     kept, ignored = grounded(items, raw_text)
     llm = parse_listing_from_items(listing_id, raw_text, kept, vocab, label)
     rules = parse_listing(listing_id, raw_text, vocab)
+    _check_named_body_context(rules, llm, vocab)
     return merge_parses(rules, llm, kept, ignored, vocab, label)
+
+
+def _check_named_body_context(rules: dict, llm: dict, vocab: Vocabulary) -> None:
+    """Apply sale and condition cues to body spellings only Gemini could identify."""
+    named = {note["text"].casefold(): note for note in llm["llm_notes"]["read_as"]
+             if vocab.product_kinds.get(note["product_id"]) == "body"}
+    if not named:
+        return
+    phrases = sorted(named, key=len, reverse=True)
+    pattern = re.compile(r"(?<!\w)(?:" + "|".join(re.escape(p) for p in phrases) + r")(?!\w)", re.I)
+    screened_text = pattern.sub(lambda m: named.get(m.group().casefold(), {}).get("name", m.group()), rules["raw_text"])
+    if screened_text == rules["raw_text"]:
+        return
+    screened = parse_listing(rules["id"], screened_text, vocab)
+    named_ids = {note["product_id"] for note in named.values()}
+    blocked = named_ids.intersection(screened.get("excluded_product_ids", []))
+    if blocked:
+        rules["excluded_product_ids"] = sorted(blocked.union(rules.get("excluded_product_ids", [])))
+        if "body" in screened["excluded"]:
+            _add_unique(rules["excluded"], "body")
+        for mention in screened["unresolved"]:
+            if mention["reason"] == "body_condition" and mention not in rules["unresolved"]:
+                rules["unresolved"].append(mention)
+
 
 
 def _unavailable(provider: str) -> str:
