@@ -40,6 +40,7 @@
     crop_mode: "Crop mode",
     af_limited: "Limited autofocus",
     manual_focus_only: "Manual focus only",
+    af_p_limited: "AF-P: limited",
     limited_battery: "Limited camera functions"
   };
   var PARSER_LABELS = { rules: "Rules", gemini: "Gemini" };

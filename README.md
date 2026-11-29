@@ -52,7 +52,7 @@ The relate CLI is optional. `python -m kitwise` and the tests do not need it. Ne
 
 `data/kitwise.rl`: the committed single-file Relate store (1,206 nodes, 1,859 relationships), built by `python scripts/build_graph.py --force` from `data/seed/catalog.json` and `data/seed/listings.json`.
 
-The file is the catalog (221 products), 914 aliases, 14 demo listings, and 8 demo kits. Prices in the catalog are illustrative. Rebuilding changes the file bytes even when the content is the same. Compare `python -m kitwise stats` fingerprints, not a hash of the file. Do not commit a scratch store, `neo4j.env` or `kitwise.env`.
+The file is the catalog (310 products), 1356 aliases, 14 demo listings, and 8 demo kits. Prices in the catalog are illustrative. Rebuilding changes the file bytes even when the content is the same. Compare `python -m kitwise stats` fingerprints, not a hash of the file. Do not commit a scratch store, `neo4j.env` or `kitwise.env`.
 
 ## Demo
 
@@ -258,7 +258,7 @@ The [public listing sample](tests/fixtures/public_listing_titles.json) contains 
 - The rules parser reads "no charger", "w/o battery", "charger and battery not included", and lists that start with "Not included:". It also reads "Charger? nah" and "everything but the charger" as exclusions. A plain "no" applies to the next item, so in "no charger, battery" the battery counts as included. Phrases such as "battery charges over USB" and "dual SD card slots" describe the camera. When an accessory is unclear, as in "I lost the charger", the report asks the seller.
 - The rules parser accepts common model spellings such as "R6 mk2" and "x-t 3". A bare number after a model name ("Z6 2") or an unmatched model code ("G9 II") stays UNKNOWN. The EOS R5 C stays UNKNOWN in both reading modes. Gemini can help with other languages and unusual wording. Each listing's Includes and Excluded lines show what KITWISE read.
 - The Sigma 30mm f/1.4 is sold in Sony E and Fujifilm X mounts, and the Tamron 28-75mm G2 in Sony E and Nikon Z. A mount hint in the same phrase picks one. A hint in another clause leaves the name ambiguous, and the answer is UNKNOWN.
-- The catalog is curated: 72 mirrorless bodies (Sony E, Canon RF, Nikon Z, Fujifilm X, covering the current generations from 2018 to the Sony a7R VI of May 2026) and 104 lenses, plus the adapters, batteries, chargers, and cards that go with them. No DSLR bodies, Canon EF-M bodies, Fujifilm GFX, cinema-only bodies such as the Nikon ZR, flashes, grips, or filters. Anything outside the catalog is UNKNOWN, with an ask-the-seller line and the closest catalog products.
+- The catalog is curated: 107 bodies (72 mirrorless Sony E, Canon RF, Nikon Z and Fujifilm X bodies covering the current generations from 2018 to the Sony a7R VI of May 2026, 5 Canon EOS M bodies, and 30 popular Canon EF/EF-S and Nikon F DSLRs) and 141 lenses, plus the adapters, batteries, chargers, and cards that go with them. Older DSLRs (the original 5D and 7D, the D800 and D7100), most Nikon E-type lenses, Fujifilm GFX, cinema-only bodies such as the Nikon ZR, flashes, grips, and filters are not covered. Anything outside the catalog is UNKNOWN, with an ask-the-seller line and the closest catalog products.
 - No marketplace scraping, accounts, or logins. The app never writes the store.
 
 ## License

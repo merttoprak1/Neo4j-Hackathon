@@ -356,7 +356,7 @@
   {
    "set": "B",
    "text": "Canon 5D Mark IV body with 2 batteries",
-   "body": "OUT",
+   "body": "canon-eos-5d-iv",
    "lens": null,
    "battery": "in",
    "charger": null,
