@@ -89,7 +89,11 @@ In the browser, the site opens on its home page. Choose Check a camera kit to se
 
 ## See the graph
 
-Two diagrams of the same model the verdict uses. GitHub renders them. The web UI loads nothing from a CDN.
+Four diagrams of the models the verdicts use: two for cameras, two for PC parts. GitHub renders them. The web UI loads nothing from a CDN.
+
+### Cameras
+
+The camera graph (`data/kitwise.rl`):
 
 ```mermaid
 flowchart LR
@@ -109,10 +113,16 @@ flowchart LR
   MemoryCard -- RATED --> SpeedClass
   Body -- NEEDS_FOR_4K --> SpeedClass
   SpeedClass -- MEETS --> SpeedClass
+  Product -- MADE_BY --> Brand
   Kit -- INCLUDES --> Listing
   Listing -- OFFERS --> Product
+  Listing -- HAS_UNRESOLVED --> UnresolvedMention
+  UnresolvedMention -- CANDIDATE --> Product
+  UnresolvedMention -- SUGGESTED --> Product
   Alias -- ALIAS_OF --> Product
 ```
+
+`Product` stands for every part label: Body, Lens, Adapter, Battery, Charger and MemoryCard. The example below is kit-b: an EF lens fits the RF-mount EOS R6 only through an adapter, which is the cheapest fix.
 
 ```mermaid
 flowchart LR
@@ -122,9 +132,58 @@ flowchart LR
   L50["Canon EF 50mm f/1.8 STM"] -- HAS_MOUNT --> EF
 ```
 
+### PC parts
+
+The PC parts graph (`data/pc.rl`):
+
+```mermaid
+flowchart LR
+  Cpu -- USES_SOCKET --> Socket
+  Motherboard -- USES_SOCKET --> Socket
+  Motherboard -- HAS_CHIPSET --> Chipset
+  Chipset -- FOR_SOCKET --> Socket
+  Cpu -- OF_GENERATION --> CpuGeneration
+  Chipset -- SUPPORTS_GENERATION --> CpuGeneration
+  Motherboard -- BIOS_READY_FOR --> CpuGeneration
+  Cpu -- SHIPS_WITH --> Cooler
+  Cooler -- FITS_SOCKET --> Socket
+  Motherboard -- USES_MEMORY --> MemoryType
+  Memory -- IS_MEMORY_TYPE --> MemoryType
+  Motherboard -- HAS_FORM_FACTOR --> FormFactor
+  Case -- FITS_BOARD --> FormFactor
+  Case -- FITS_PSU --> PsuFormFactor
+  Psu -- HAS_PSU_FORM_FACTOR --> PsuFormFactor
+  Gpu -- USES_CHIP --> GpuChip
+  Motherboard -- HAS_STORAGE_PORT --> StorageInterface
+  Storage -- USES_INTERFACE --> StorageInterface
+  Product -- MADE_BY --> Brand
+  Kit -- INCLUDES --> Listing
+  Listing -- OFFERS --> Product
+  Listing -- HAS_UNRESOLVED --> UnresolvedMention
+  UnresolvedMention -- CANDIDATE --> Product
+  UnresolvedMention -- SUGGESTED --> Product
+  Alias -- ALIAS_OF --> Product
+```
+
+`Product` stands for Cpu, Motherboard, Memory, Gpu, Psu, Case, Cooler and Storage. Two relationships carry a property the verdict reads:
+- `SUPPORTS_GENERATION.bios_update` is true when the chipset launched before the processor generation.
+- `FITS_SOCKET.mounting_kit` is true when older cooler boxes lack the bracket for that socket.
+
+Sizes are node properties that Cypher compares: card length against the case's limit, cooler height, radiator size, supply wattage against the card's recommended system power. The example below is pc-b: an AM5 processor and DDR5 RAM listed with an AM4, DDR4 board. Both are "won't work", and the cheapest fixes take the board's socket and RAM type.
+
+```mermaid
+flowchart LR
+  B550["MSI MAG B550 Tomahawk"] -- USES_SOCKET --> AM4(["AMD AM4"])
+  X3D["AMD Ryzen 7 7800X3D<br/>won't work"] -- USES_SOCKET --> AM5(["AMD AM5"])
+  R3600["AMD Ryzen 5 3600<br/>cheapest fix, about $55"] -- USES_SOCKET --> AM4
+  B550 -- USES_MEMORY --> DDR4(["DDR4"])
+  TZ5["G.Skill Trident Z5 RGB 32GB DDR5<br/>won't work"] -- IS_MEMORY_TYPE --> DDR5(["DDR5"])
+  VZ["TeamGroup T-Force Vulcan Z 16GB DDR4<br/>cheapest fix, about $28"] -- IS_MEMORY_TYPE --> DDR4
+```
+
 ### In the app
 
-`python -m kitwise serve` opens http://127.0.0.1:8765. After you evaluate a kit or paste listings, the page draws the nodes and edges for that answer. Picking a requirement highlights the path that decided it.
+`python -m kitwise serve` opens http://127.0.0.1:8765. After you evaluate a kit or paste listings, the page draws the nodes and edges for that answer. Picking a requirement highlights the path that decided it. The PC check at `/pc` draws its build the same way, with the parts on the left, the sockets, chipsets and sizes in the middle, and the motherboard on the right.
 
 ### Neo4j Browser
 
@@ -135,7 +194,7 @@ export DO_NOT_TRACK=1
 bash scripts/serve_bolt.sh
 ```
 
-The script listens on `127.0.0.1` only. Paste a query from `docs/browser-queries.cypher`. While it is running, `python scripts/check_bolt.py --port 7687` checks the handshake.
+The script listens on `127.0.0.1` only. Paste a query from `docs/browser-queries.cypher`. For the PC parts graph, run `bash scripts/serve_bolt.sh 7688 pc` and paste a query from `docs/pc-browser-queries.cypher`. The camera server can keep running on 7687. While it is running, `python scripts/check_bolt.py --port 7687` checks the handshake.
 
 - Connect with the URL `bolt://localhost:7687`, user `relate`, password `kitwise-demo`.
 - If the hosted Browser can't reach localhost in your web browser, use Neo4j Desktop's Browser instead.

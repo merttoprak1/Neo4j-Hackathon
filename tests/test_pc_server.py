@@ -84,6 +84,35 @@ class PcServerTests(unittest.TestCase):
         self.assertTrue(content_type.startswith("text/javascript"))
 
 
+class PcBrowserQueryTests(unittest.TestCase):
+    def test_saved_pc_queries_run_and_return_their_rows(self) -> None:
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location("snapshot", ROOT / "scripts" / "render_graph_snapshot.py")
+        snapshot = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(snapshot)
+        statements = snapshot.browser_statements((ROOT / "docs" / "pc-browser-queries.cypher").read_text(encoding="utf-8"))
+        with Store(str(ROOT / "data" / "pc.rl")) as store:
+            counts = tuple(len(store.run(statement)) for statement in statements)
+        # board edges, two sockets, B550 BIOS chips, MAX boards, LGA1700 kits, two B760M-A boards, pc-b listings, case sizes
+        self.assertEqual(counts, (7, 2, 10, 3, 11, 2, 4, 49))
+
+    def test_serve_bolt_serves_either_store_on_localhost(self) -> None:
+        text = (ROOT / "scripts" / "serve_bolt.sh").read_text(encoding="utf-8")
+        self.assertIn("./data/pc.rl", text)
+        self.assertIn("docs/pc-browser-queries.cypher", text)
+        self.assertIn("--read-only", text)
+        self.assertNotIn("0.0.0.0", text)
+
+    def test_readme_draws_every_relationship_of_both_graphs(self) -> None:
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        for path in (ROOT / "data" / "kitwise.rl", ROOT / "data" / "pc.rl"):
+            with Store(str(path)) as store:
+                types = [row["type"] for row in store.run("MATCH ()-[r]->() RETURN DISTINCT type(r) AS type")]
+            for rel_type in types:
+                self.assertIn("-- " + rel_type + " -->", readme, (path.name, rel_type))
+
+
 class PcWebAssetTests(unittest.TestCase):
     def test_no_external_urls(self) -> None:
         for name in ("pc.html", "pc.js"):
