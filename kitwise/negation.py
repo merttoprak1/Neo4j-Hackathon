@@ -72,7 +72,7 @@ DOUBT_WINDOW = 4
 _NOT = r"(?:not|does not|do not|did not|doesn t|don t|didn t)"
 _HAVE = r"(?:include|includes|included|including|incl|inc|come with|comes with|have|has)"
 # Cues that open a comma list: "without battery, charger or card".
-_LIST_CUES = r"without|w/o|minus|missing|excluding|excluded|excludes|" + _NOT + " " + _HAVE
+_LIST_CUES = r"without|w/o|minus|missing|excluding|excluded|excludes|(?:everything|all) but|" + _NOT + " " + _HAVE
 LIST_CUE_RE = re.compile(r"(?:^| )(?:" + _LIST_CUES + r")$")
 # "no" applies to the next item only: "no battery, charger included".
 PREFIX_CUE_RE = re.compile(r"(?:^| )(?:no|" + _LIST_CUES + r")$")

@@ -40,6 +40,9 @@ CASES = {
         ["charger"], [["canon-eos-r6", ["battery"]]]),
     "Canon EOS R6 body. No box, but comes with charger.": ([], [["canon-eos-r6", ["charger"]]]),
     "Canon EOS R6 body. No scratches, battery included.": ([], [["canon-eos-r6", ["battery"]]]),
+    "Nikon Z6 II body. Battery? nope. Charger? yes.": (["battery"], [["nikon-z6-ii", ["charger"]]]),
+    "Nikon Z6 II body. Battery? no, charger.": (["battery"], [["nikon-z6-ii", ["charger"]]]),
+    "Canon EOS R6 Mark III body, everything but the charger.": (["charger"], [["canon-eos-r6-iii", []]]),
     # Catalog items can be negated too, not only the words "battery" or "card".
     "Sony a7 III body. No SD card.": (["memory_card"], [["sony-a7-iii", []]]),
     "Sony a7 III body. No NP-FZ100 battery.": (["battery"], [["sony-a7-iii", []]]),

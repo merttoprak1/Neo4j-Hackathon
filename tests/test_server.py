@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+import http.client
 import io
 import json
 import os
 import re
+import threading
+import time
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest import mock
 
@@ -61,6 +65,9 @@ class _Connection:
     def __init__(self, raw: bytes) -> None:
         self.inbound = io.BytesIO(raw)
         self.outbound = io.BytesIO()
+
+    def settimeout(self, seconds: float) -> None:
+        self.timeout = seconds
 
     def makefile(self, mode: str = "r", buffering: int = -1, *_args: object, **_kwargs: object) -> io.BytesIO:
         if "w" in mode:
@@ -265,8 +272,8 @@ class ServerTests(unittest.TestCase):
     def test_query_string_is_ignored(self) -> None:
         status, _content_type, body = self._call("GET", "/api/health?ignored=1")
         self.assertEqual(status, 200)
-        self.assertEqual(body["nodes"], 1204)
-        self.assertEqual(body["relationships"], 1851)
+        self.assertEqual(body["nodes"], 1206)
+        self.assertEqual(body["relationships"], 1859)
 
     def test_health_stats_parsers_and_kits(self) -> None:
         status, content_type, body = self._call("GET", "/api/health")
@@ -275,13 +282,13 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(body["ok"], True)
         self.assertEqual(body["store"], "data/kitwise.rl")
         self.assertEqual(body["relate_version"], "1.2.0")
-        self.assertEqual(body["nodes"], 1204)
-        self.assertEqual(body["relationships"], 1851)
+        self.assertEqual(body["nodes"], 1206)
+        self.assertEqual(body["relationships"], 1859)
 
         status, _content_type, stats = self._call("GET", "/api/stats")
         self.assertEqual(status, 200)
-        self.assertEqual(stats["nodes"], 1204)
-        self.assertEqual(stats["relationships"], 1851)
+        self.assertEqual(stats["nodes"], 1206)
+        self.assertEqual(stats["relationships"], 1859)
         self.assertEqual(stats["fingerprint"], self.store.fingerprint())
         self.assertIn("Body", stats["labels"])
 
@@ -339,6 +346,162 @@ class ServerTests(unittest.TestCase):
         status, _content_type, body = self._call("GET", "/api/kits/Nope/evaluate")
         self.assertEqual(status, 404)
         self.assertEqual(body["error"]["code"], "not_found")
+
+    def test_demo_seller_confirmation_updates_verdict_cost_and_graph(self) -> None:
+        path = "/api/kits/kit-d/evaluate"
+        status, _, baseline = self._call("GET", path)
+        self.assertEqual(status, 200)
+        self.assertEqual(baseline["verdict"], "UNKNOWN")
+        mention = baseline["unknowns"][0]
+        for product, verdict, total, avoidable in (
+            ("sigma-30-f14-dcdn-x", "READY", 810.0, 0.0),
+            ("sigma-30-f14-dcdn-e", "NEEDS_PARTS", 930.0, 210.0),
+        ):
+            with self.subTest(product=product):
+                choice = {"mention_id": mention["id"], "text": mention["text"], "product_id": product}
+                status, report = self._post({"confirmations": [choice]}, path=path)
+                self.assertEqual(status, 200, report)
+                self.assertEqual(report["verdict"], verdict)
+                self.assertEqual(report["cost"]["estimated_total_usd"], total)
+                self.assertEqual(report["cost"]["avoidable_spend_usd"], avoidable)
+                self.assertEqual(report["confirmations"][0]["product_id"], product)
+                self.assertEqual(report["unknowns"], [])
+                self.assertIn("Lens:" + product, {node["key"] for node in report["graph"]["nodes"]})
+        status, undone = self._post({"confirmations": []}, path=path)
+        self.assertEqual(status, 200)
+        self.assertEqual(undone, baseline)
+
+    def test_pasted_seller_confirmation_keeps_the_original_reading(self) -> None:
+        texts = _seed_texts("L09", "L10")
+        status, baseline = self._post({"listings": texts})
+        self.assertEqual(status, 200)
+        mention = baseline["report"]["unknowns"][0]
+        choice = {
+            "mention_id": mention["id"],
+            "text": mention["text"],
+            "product_id": "sigma-30-f14-dcdn-x",
+        }
+        status, body = self._post({"listings": texts, "confirmations": [choice]})
+        self.assertEqual(status, 200, body)
+        self.assertEqual(body["parsed"], baseline["parsed"])
+        self.assertEqual(body["report"]["verdict"], "READY")
+        self.assertEqual(body["report"]["confirmations"][0]["listing_id"], "P2")
+
+    def test_seller_confirmation_rejects_invalid_or_stale_choices(self) -> None:
+        path = "/api/kits/kit-d/evaluate"
+        choice = {
+            "mention_id": "L10-U1",
+            "text": "sigma 30mm f1.4 dc dn",
+            "product_id": "sigma-30-f14-dcdn-x",
+        }
+        for choices, code, error in (
+            (None, 400, "bad_confirmations"),
+            ([{"mention_id": "L10-U1"}], 400, "bad_confirmations"),
+            ([choice, choice], 400, "bad_confirmations"),
+            ([dict(choice, mention_id="L11-U1")], 409, "confirmation_conflict"),
+            ([dict(choice, text="another lens")], 409, "confirmation_conflict"),
+            ([dict(choice, product_id="canon-ef-50-f18-stm")], 409, "confirmation_conflict"),
+        ):
+            with self.subTest(choices=choices):
+                status, body = self._post({"confirmations": choices}, path=path)
+                self.assertEqual(status, code)
+                self.assertEqual(body["error"]["code"], error)
+
+    def test_offers_distinguish_the_camera_from_its_box_or_condition(self) -> None:
+        accessories = ["Canon RF 50mm f/1.8 STM $140", "SanDisk Extreme PRO 128GB SDXC $20",
+                       "Canon LP-E6NH $30", "Canon LC-E6 $25"]
+        for text, verdict in (
+            ("Original box only for Canon EOS R6. No camera included. $20", "NO_BODY"),
+            ("SmallRig cage for Canon EOS R6, $60", "NO_BODY"),
+            ("Canon EOS R6 original box only $20", "NO_BODY"),
+            ("Canon EOS R6 body, does not power on. For parts only. $100", "UNKNOWN"),
+            ("Canon EOS R6 with battery, charger and SD card included. For parts only.", "UNKNOWN"),
+            ("Canon EOS R6 body with original box. Broken charger included.", "READY"),
+            ("Canon EOS R6. No camera strap or body cap included.", "READY"),
+            ("Selling my Canon EOS R6 with a cage for Canon EOS R6. Asking $600.", "READY"),
+            ("Asking $600 for Canon EOS R6 body. Paid $1,800 new.", "READY"),
+        ):
+            with self.subTest(text=text):
+                status, payload = self._post({"listings": [text] + accessories})
+                report = payload["report"]
+                self.assertEqual((status, report["verdict"]), (200, verdict))
+                if verdict == "UNKNOWN":
+                    self.assertIn("body_condition", [u["reason"] for u in report["unknowns"]])
+                if text.startswith("Asking"):
+                    self.assertEqual(report["cost"]["listed_total_usd"], 815)
+
+    def test_unknown_charging_has_a_question_on_the_body_listing(self) -> None:
+        for body in ("Canon EOS R1", "Canon EOS R10", "Canon EOS R3", "Canon EOS RP", "Fujifilm X-H1"):
+            with self.subTest(body=body):
+                status, payload = self._post({"listings": ["A tripod", body]})
+                self.assertEqual(status, 200)
+                question = next(u for u in payload["report"]["unknowns"] if u["reason"] == "usb_charging_unknown")
+                self.assertEqual(question["listing_id"], "P2")
+                self.assertIn("compatible battery charger", question["ask_seller"])
+        _, payload = self._post({"listings": ["Canon EOS RP with LP-E17", "Canon RF 50mm f/1.8 STM",
+                                             "SanDisk Extreme PRO 128GB SDXC"]})
+        self.assertEqual(payload["report"]["verdict"], "UNKNOWN")
+        self.assertIn("1 item needs an answer", payload["report"]["headline"])
+
+    def test_batch_timeout_keeps_remaining_listings_in_the_report(self) -> None:
+        vocab = server_module.Vocabulary.from_store(self.store)
+
+        def first(listing_id, text, vocab, parser):
+            return dict(server_module.parse_listing(listing_id, text, vocab), parser="gemini:test")
+
+        with mock.patch.object(server_module.time, "monotonic", side_effect=[0, 0, 60]), mock.patch.object(
+            server_module, "parse_listing_llm", side_effect=first
+        ) as reader:
+            parsed = server_module._read_gemini_batch(["Canon EOS R6", "Canon EOS RP"], vocab)
+        self.assertEqual(reader.call_count, 1)
+        self.assertEqual([r["parser"] for r in parsed], ["gemini:test", "rules (fallback: gemini batch timeout)"])
+        self.assertEqual(parsed[1]["offers"][0]["product_id"], "canon-eos-rp")
+
+    def test_slow_gemini_does_not_hold_up_other_requests(self) -> None:
+        entered = threading.Event()
+        release = threading.Event()
+
+        def read_batch(texts, vocab):
+            entered.set()
+            if not release.wait(5):
+                raise TimeoutError("Second request did not complete")
+            return [server_module.parse_listing("P1", texts[0], vocab)]
+
+        class Bound(server_module.Handler):
+            store = self.store
+
+        with KitwiseHTTPServer(("127.0.0.1", 0), Bound) as httpd:
+            def request(path, parser=None):
+                conn = http.client.HTTPConnection(*httpd.server_address, timeout=5)
+                try:
+                    if parser is None:
+                        conn.request("GET", path)
+                    else:
+                        conn.request("POST", path, json.dumps({"text": "Canon EOS R6", "parser": parser}))
+                    response = conn.getresponse()
+                    self.assertEqual(response.status, 200)
+                    return json.loads(response.read())
+                finally:
+                    conn.close()
+
+            def other_requests():
+                try:
+                    self.assertTrue(entered.wait(5))
+                    self.assertTrue(request("/api/health")["ok"])
+                    self.assertEqual(request("/api/evaluate", "rules")["parsed"][0]["parser"], "rules")
+                    busy = request("/api/evaluate", "gemini")
+                    self.assertEqual(busy["parsed"][0]["parser"], "rules (fallback: gemini busy)")
+                finally:
+                    release.set()
+
+            with mock.patch.object(server_module, "_read_gemini_batch", side_effect=read_batch), ThreadPoolExecutor(2) as clients:
+                slow = clients.submit(request, "/api/evaluate", "gemini")
+                others = clients.submit(other_requests)
+                deadline = time.monotonic() + 8
+                while not slow.done() and time.monotonic() < deadline:
+                    httpd.handle_request()
+                others.result(timeout=5)
+                self.assertEqual(slow.result(timeout=5)["report"]["bodies"][0]["body_id"], "canon-eos-r6")
 
     def test_missing_pages_and_unknown_paths(self) -> None:
         for path in ("/", "/index.html", "/static/app.js", "/static/graph.js", "/static/styles.css"):
@@ -425,7 +588,7 @@ class ServerTests(unittest.TestCase):
         self.assertIn("Cache-Control: no-store", text)
         self.assertNotIn("Access-Control", text)
         self.assertTrue(text.startswith("HTTP/1.1 200"))
-        self.assertEqual(json.loads(body.decode("utf-8"))["nodes"], 1204)
+        self.assertEqual(json.loads(body.decode("utf-8"))["nodes"], 1206)
 
     def test_server_stays_single_threaded_and_loopback_only(self) -> None:
         self.assertTrue(issubclass(KitwiseHTTPServer, HTTPServer))

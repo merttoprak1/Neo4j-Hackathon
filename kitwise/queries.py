@@ -111,6 +111,12 @@ CREATE (p)-[:MADE_BY]->(br)
 CREATE (p)-[:IS_STANDARD]->(bs)
 """
 
+CREATE_BATTERY_SUPPORT = """// CREATE_BATTERY_SUPPORT
+UNWIND $rows AS r
+MATCH (b:Body {id: r.body})-[:USES_BATTERY]->(:BatteryStandard)<-[:IS_STANDARD]-(x:Battery {id: r.battery})
+CREATE (b)-[:SUPPORTS_BATTERY {level: r.level}]->(x)
+"""
+
 CREATE_CHARGERS = """// CREATE_CHARGERS
 UNWIND $rows AS r
 MATCH (br:Brand {id: r.brand}), (bs:BatteryStandard {id: r.charges})
@@ -351,23 +357,40 @@ ORDER BY body_id
 BATTERY_REQUIREMENT = """// BATTERY_REQUIREMENT
 UNWIND $body_ids AS body_id
 MATCH (b:Body {id: body_id})-[:USES_BATTERY]->(s:BatteryStandard)
-CALL (b, s) {
+WITH b, s, EXISTS { (b)-[:SUPPORTS_BATTERY]->(:Battery) } AS restricted
+CALL (b, s, restricted) {
   OPTIONAL MATCH p = (b)-[:USES_BATTERY]->(s)<-[:IS_STANDARD]-(x:Battery)
-  WHERE x.id IN $product_ids
-  RETURN p AS kit_path, x AS kit_item ORDER BY x.id LIMIT 1
+  WHERE x.id IN $product_ids AND (NOT restricted OR EXISTS { (b)-[:SUPPORTS_BATTERY]->(x) })
+  OPTIONAL MATCH (b)-[support:SUPPORTS_BATTERY]->(x)
+  RETURN p AS kit_path, x AS kit_item, support.level AS level
+  ORDER BY CASE WHEN support.level = 'limited' THEN 1 ELSE 0 END, x.id LIMIT 1
 }
-WITH b, s, kit_path, kit_item,
-     size([i IN $included WHERE i.body_id = b.id AND i.kind = 'battery']) > 0 AS included
+WITH b, s, restricted, kit_path, kit_item, level,
+     [i IN $included WHERE i.body_id = b.id AND i.kind = 'battery'][0] AS bundled
 RETURN b.id AS body_id, b.name AS body_name, s.name AS standard_name,
-       kit_item.id AS item_id, kit_item.name AS item_name, included,
-       CASE WHEN kit_item IS NOT NULL OR included THEN 'OK'
+       kit_item.id AS item_id, kit_item.name AS item_name, bundled IS NOT NULL AS included,
+       bundled.listing_id AS bundled_listing_id,
+       COLLECT {
+         MATCH (b)-[support:SUPPORTS_BATTERY]->(x:Battery)
+         RETURN x.name ORDER BY CASE WHEN support.level = 'full' THEN 0 ELSE 1 END, x.name
+       } AS supported_models,
+       CASE WHEN level = 'limited' THEN 'WARN'
+            WHEN kit_item IS NOT NULL THEN 'OK'
+            WHEN bundled IS NOT NULL AND NOT restricted THEN 'OK'
+            WHEN bundled IS NOT NULL THEN 'UNKNOWN'
             WHEN 'battery' IN $unresolved_kinds THEN 'UNKNOWN'
             ELSE 'MISSING' END AS status,
-       CASE WHEN kit_item IS NOT NULL THEN 'kit_item'
-            WHEN included THEN 'included_with_body'
+       CASE WHEN level = 'limited' THEN 'limited_battery'
+            WHEN kit_item IS NOT NULL THEN 'kit_item'
+            WHEN bundled IS NOT NULL AND restricted THEN 'battery_model_unknown'
+            WHEN bundled IS NOT NULL THEN 'included_with_body'
             WHEN 'battery' IN $unresolved_kinds THEN 'unresolved_mention'
             ELSE 'none_in_kit' END AS reason,
-       CASE WHEN kit_path IS NOT NULL THEN [{
+       CASE WHEN level IS NOT NULL THEN [{
+              nodes: [{name: b.name, label: 'Body'}, {name: kit_item.name, label: 'Battery'}],
+              rels: [{type: 'SUPPORTS_BATTERY', forward: true}]
+            }]
+            WHEN kit_path IS NOT NULL THEN [{
               nodes: [n IN nodes(kit_path) | {name: n.name, label: labels(n)[-1]}],
               rels: [i IN range(0, size(relationships(kit_path)) - 1) |
                      {type: type(relationships(kit_path)[i]),
@@ -389,6 +412,8 @@ CALL (b, s) {
   RETURN p AS kit_path, x AS kit_item ORDER BY x.id LIMIT 1
 }
 WITH b, s, kit_path, kit_item,
+     EXISTS { (b)-[:SUPPORTS_BATTERY]->(:Battery) } AND
+       NOT EXISTS { MATCH (b)-[:SUPPORTS_BATTERY]->(x:Battery) WHERE x.id IN $product_ids } AS needs_supported_battery,
      size([i IN $included WHERE i.body_id = b.id AND i.kind = 'charger']) > 0 AS included
 RETURN b.id AS body_id, b.name AS body_name, s.name AS standard_name,
        kit_item.id AS item_id, kit_item.name AS item_name, included, b.usb_charging AS usb_charging,
@@ -398,6 +423,7 @@ RETURN b.id AS body_id, b.name AS body_name, s.name AS standard_name,
             ELSE 'MISSING' END AS status,
        CASE WHEN kit_item IS NOT NULL THEN 'kit_item'
             WHEN included THEN 'included_with_body'
+            WHEN b.usb_charging = true AND needs_supported_battery THEN 'usb_with_supported_battery'
             WHEN b.usb_charging = true THEN 'usb_in_camera_only'
             WHEN 'charger' IN $unresolved_kinds THEN 'unresolved_mention'
             WHEN b.usb_charging IS NULL THEN 'usb_charging_unknown'
@@ -437,20 +463,19 @@ CALL (b, req, kit_item) {
   RETURN sp AS speed_path LIMIT 1
 }
 WITH b, req, kit_path, kit_item, speed, speed_path,
-     size([i IN $included WHERE i.body_id = b.id AND i.kind = 'memory_card']) > 0 AS included
-WITH b, req, kit_path, kit_item, speed, speed_path, included,
-     CASE WHEN kit_item IS NOT NULL AND speed <> 'ok' THEN [speed]
-          WHEN kit_item IS NULL AND included AND req IS NOT NULL THEN ['speed_unknown']
-          ELSE [] END AS caveats
-RETURN b.id AS body_id, b.name AS body_name, kit_item.id AS item_id, kit_item.name AS item_name, included,
+     [i IN $included WHERE i.body_id = b.id AND i.kind = 'memory_card'][0] AS bundled
+WITH b, req, kit_path, kit_item, speed, speed_path, bundled,
+     CASE WHEN kit_item IS NOT NULL AND speed <> 'ok' THEN [speed] ELSE [] END AS caveats
+RETURN b.id AS body_id, b.name AS body_name, kit_item.id AS item_id, kit_item.name AS item_name,
+       bundled IS NOT NULL AS included, bundled.listing_id AS bundled_listing_id,
        req.name AS required_speed_4k, caveats,
        COLLECT { MATCH (b)-[:ACCEPTS_CARD]->(f:CardFormat) RETURN f.name ORDER BY f.name } AS accepted_formats,
-       CASE WHEN (kit_item IS NOT NULL OR included) AND size(caveats) = 0 THEN 'OK'
-            WHEN kit_item IS NOT NULL OR included THEN 'WARN'
-            WHEN 'memory_card' IN $unresolved_kinds THEN 'UNKNOWN'
+       CASE WHEN kit_item IS NOT NULL AND size(caveats) = 0 THEN 'OK'
+            WHEN kit_item IS NOT NULL THEN 'WARN'
+            WHEN bundled IS NOT NULL OR 'memory_card' IN $unresolved_kinds THEN 'UNKNOWN'
             ELSE 'MISSING' END AS status,
        CASE WHEN kit_item IS NOT NULL THEN 'kit_item'
-            WHEN included THEN 'included_with_body'
+            WHEN bundled IS NOT NULL THEN 'card_format_unknown'
             WHEN 'memory_card' IN $unresolved_kinds THEN 'unresolved_mention'
             ELSE 'none_in_kit' END AS reason,
        CASE WHEN kit_path IS NOT NULL THEN [{
@@ -489,12 +514,18 @@ CALL (b, need) {
     AND EXISTS { (x)-[:COVERS]->(:SensorFormat)-[:IMAGE_CIRCLE_COVERS]->(:SensorFormat)<-[:HAS_SENSOR]-(b) }
   RETURN x AS option, 'buy_lens' AS action, null AS for_product_id
   UNION
+  MATCH (b)-[:HAS_MOUNT]->(:Mount)<-[:FITS_BODY_MOUNT]-(a:Adapter)-[:ACCEPTS_LENS_MOUNT]->(:Mount)<-[:HAS_MOUNT]-(x:Lens)
+  WHERE need.requirement = 'lens' AND a.id IN $product_ids
+    AND EXISTS { (x)-[:COVERS]->(:SensorFormat)-[:IMAGE_CIRCLE_COVERS]->(:SensorFormat)<-[:HAS_SENSOR]-(b) }
+  RETURN DISTINCT x AS option, 'buy_lens' AS action, null AS for_product_id
+  UNION
   MATCH (b)-[:HAS_MOUNT]->(:Mount)<-[:FITS_BODY_MOUNT]-(x:Adapter)-[:ACCEPTS_LENS_MOUNT]->(:Mount)<-[:HAS_MOUNT]-(kl:Lens)
   WHERE need.requirement = 'lens' AND kl.id IN $product_ids
   RETURN x AS option, 'buy_adapter' AS action, kl.id AS for_product_id
   UNION
   MATCH (b)-[:USES_BATTERY]->(:BatteryStandard)<-[:IS_STANDARD]-(x:Battery)
   WHERE need.requirement = 'battery'
+    AND (NOT EXISTS { (b)-[:SUPPORTS_BATTERY]->(:Battery) } OR EXISTS { (b)-[:SUPPORTS_BATTERY]->(x) })
   RETURN x AS option, 'buy_battery' AS action, null AS for_product_id
   UNION
   MATCH (b)-[:USES_BATTERY]->(:BatteryStandard)<-[:CHARGES]-(x:Charger)
@@ -508,8 +539,10 @@ CALL (b, need) {
          OR EXISTS { (x)-[:RATED]->(:SpeedClass)-[:MEETS*0..3]->(:SpeedClass)<-[:NEEDS_FOR_4K]-(b) })
   RETURN x AS option, 'buy_memory_card' AS action, null AS for_product_id
 }
-WITH need, option, action, for_product_id
-ORDER BY option.used_price_usd ASC, option.id ASC
+WITH b, need, option, action, for_product_id
+ORDER BY option.used_price_usd ASC,
+         CASE WHEN EXISTS { (b)-[:SUPPORTS_BATTERY {level: 'limited'}]->(option) } THEN 1 ELSE 0 END,
+         option.id ASC
 WITH need, collect({product_id: option.id, name: option.name, kind: option.kind,
                     used_price_usd: option.used_price_usd, action: action,
                     for_product_id: for_product_id})[0] AS fix
@@ -530,7 +563,9 @@ WITH p,
     WHEN 'adapter' THEN
          EXISTS { MATCH (p)-[:FITS_BODY_MOUNT]->(:Mount)<-[:HAS_MOUNT]-(b:Body) WHERE b.id IN $body_ids }
     WHEN 'battery' THEN
-         EXISTS { MATCH (p)-[:IS_STANDARD]->(:BatteryStandard)<-[:USES_BATTERY]-(b:Body) WHERE b.id IN $body_ids }
+         EXISTS { MATCH (p)-[:IS_STANDARD]->(:BatteryStandard)<-[:USES_BATTERY]-(b:Body)
+                  WHERE b.id IN $body_ids AND (NOT EXISTS { (b)-[:SUPPORTS_BATTERY]->(:Battery) }
+                                              OR EXISTS { (b)-[:SUPPORTS_BATTERY]->(p) }) }
     WHEN 'charger' THEN
          EXISTS { MATCH (p)-[:CHARGES]->(:BatteryStandard)<-[:USES_BATTERY]-(b:Body) WHERE b.id IN $body_ids }
     WHEN 'memory_card' THEN
@@ -539,6 +574,10 @@ WITH p,
   END AS fits_a_kit_body
 WHERE NOT fits_a_kit_body
 RETURN p.id AS product_id, p.name AS name, p.kind AS kind,
+       p.kind = 'battery' AND EXISTS {
+         MATCH (p)-[:IS_STANDARD]->(:BatteryStandard)<-[:USES_BATTERY]-(b:Body)
+         WHERE b.id IN $body_ids
+       } AS battery_model_mismatch,
        [(p)-[r:HAS_MOUNT|FITS_BODY_MOUNT|IS_STANDARD|CHARGES|IS_FORMAT]->(x) |
           {nodes: [{name: p.name, label: labels(p)[-1]}, {name: x.name, label: labels(x)[-1]}],
            rels: [{type: type(r), forward: true}]}] AS evidence
@@ -561,7 +600,10 @@ RETURN c.id AS product_id, c.name AS name, b.id AS body_id, b.name AS body_name,
       ELSE 'incompatible' END
     WHEN 'body' THEN 'is_a_body'
     WHEN 'adapter' THEN CASE WHEN EXISTS { (c)-[:FITS_BODY_MOUNT]->(:Mount)<-[:HAS_MOUNT]-(b) } THEN 'fits' ELSE 'incompatible' END
-    WHEN 'battery' THEN CASE WHEN EXISTS { (c)-[:IS_STANDARD]->(:BatteryStandard)<-[:USES_BATTERY]-(b) } THEN 'fits' ELSE 'incompatible' END
+    WHEN 'battery' THEN CASE
+      WHEN EXISTS { (c)-[:IS_STANDARD]->(:BatteryStandard)<-[:USES_BATTERY]-(b) }
+       AND (NOT EXISTS { (b)-[:SUPPORTS_BATTERY]->(:Battery) } OR EXISTS { (b)-[:SUPPORTS_BATTERY]->(c) })
+        THEN 'fits' ELSE 'incompatible' END
     WHEN 'charger' THEN CASE WHEN EXISTS { (c)-[:CHARGES]->(:BatteryStandard)<-[:USES_BATTERY]-(b) } THEN 'fits' ELSE 'incompatible' END
     WHEN 'memory_card' THEN CASE WHEN EXISTS { (c)-[:IS_FORMAT]->(:CardFormat)<-[:ACCEPTS_CARD]-(b) } THEN 'fits' ELSE 'incompatible' END
   END AS outcome
@@ -609,12 +651,18 @@ WITH collect(DISTINCT {key: labels(p)[-1] + ':' + p.id, name: p.name, label: lab
                            ELSE {key: labels(x)[-1] + ':' + x.id, name: x.name, label: labels(x)[-1], role: 'reference'} END) AS reference_nodes,
      collect(DISTINCT CASE WHEN x IS NULL THEN null
                            ELSE {source: labels(p)[-1] + ':' + p.id, target: labels(x)[-1] + ':' + x.id, type: type(r)} END) AS product_edges,
-     collect(DISTINCT x) AS reference_list
+     collect(DISTINCT x) AS reference_list, collect(DISTINCT p) AS product_list
+CALL (product_list) {
+  UNWIND product_list AS b
+  MATCH (b:Body)-[r:SUPPORTS_BATTERY]->(x:Battery)
+  WHERE x IN product_list
+  RETURN collect(DISTINCT {source: 'Body:' + b.id, target: 'Battery:' + x.id, type: type(r)}) AS battery_edges
+}
 CALL (reference_list) {
   UNWIND reference_list AS a
   MATCH (a)-[r:IMAGE_CIRCLE_COVERS|MEETS]->(b)
   WHERE b IN reference_list AND a <> b
   RETURN collect(DISTINCT {source: labels(a)[-1] + ':' + a.id, target: labels(b)[-1] + ':' + b.id, type: type(r)}) AS reference_edges
 }
-RETURN product_nodes + reference_nodes AS nodes, product_edges + reference_edges AS edges
+RETURN product_nodes + reference_nodes AS nodes, product_edges + reference_edges + battery_edges AS edges
 """

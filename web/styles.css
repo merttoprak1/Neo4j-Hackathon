@@ -858,6 +858,8 @@ kbd {
 .row-sub { color: var(--muted); font-size: 12.5px; }
 .row-text { color: var(--text-2); font-size: 13.5px; line-height: 1.5; }
 .row-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.seller-choice { max-width: 100%; text-align: left; white-space: normal; }
+.seller-choice .btn-text { overflow-wrap: anywhere; }
 .total-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; padding: 12px 14px; border-radius: 13px; background: var(--surface-2); font-weight: 650; }
 .total-row .price { font-size: 14px; padding: 4px 11px; }
 .dym { display: grid; gap: 6px; margin-top: 4px; }

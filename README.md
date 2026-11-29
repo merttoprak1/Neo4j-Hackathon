@@ -50,15 +50,18 @@ The relate CLI is optional. `python -m kitwise` and the tests do not need it. Ne
 
 ## Where the data lives
 
-`data/kitwise.rl`: the committed single-file Relate store (1,204 nodes, 1,851 relationships), built by `python scripts/build_graph.py --force` from `data/seed/catalog.json` and `data/seed/listings.json`.
+`data/kitwise.rl`: the committed single-file Relate store (1,206 nodes, 1,859 relationships), built by `python scripts/build_graph.py --force` from `data/seed/catalog.json` and `data/seed/listings.json`.
 
-The file is the catalog (219 products), 914 aliases, 14 demo listings, and 8 demo kits. Prices in the catalog are illustrative. Rebuilding changes the file bytes even when the content is the same. Compare `python -m kitwise stats` fingerprints, not a hash of the file. Do not commit a scratch store, `neo4j.env` or `kitwise.env`.
+The file is the catalog (221 products), 914 aliases, 14 demo listings, and 8 demo kits. Prices in the catalog are illustrative. Rebuilding changes the file bytes even when the content is the same. Compare `python -m kitwise stats` fingerprints, not a hash of the file. Do not commit a scratch store, `neo4j.env` or `kitwise.env`.
 
 ## Demo
 
-The demo video is not recorded yet. Recording it, and submitting the project, are owner steps listed under Owner steps. There is no graph screenshot in the repo.
+**Try the seller confirmation demo.** Run `python3 start.py` and open `http://127.0.0.1:8765/#kit=kit-d`. The Fujifilm X-T3 and Sigma 30mm start at `UNKNOWN` because the listing omits the lens mount.
 
-Until that video exists, this is a first verdict, offline:
+1. In **Ask the seller**, select the **Fujifilm X** version. The kit is `READY` at **$810**. The report still flags the unknown SD card speed for 4K.
+2. Choose **Clear confirmation**, then select the **Sony E** version. The report returns `NEEDS_PARTS` and finds a compatible $120 lens. It flags the $210 Sony E listing as avoidable spend.
+
+The same controls work with pasted listings. For a first verdict from the command line, run:
 
 ```bash
 export DO_NOT_TRACK=1
@@ -90,6 +93,7 @@ flowchart LR
   SensorFormat -- IMAGE_CIRCLE_COVERS --> SensorFormat
   Body -- USES_BATTERY --> BatteryStandard
   Battery -- IS_STANDARD --> BatteryStandard
+  Body -- SUPPORTS_BATTERY --> Battery
   Charger -- CHARGES --> BatteryStandard
   Body -- ACCEPTS_CARD --> CardFormat
   MemoryCard -- IS_FORMAT --> CardFormat
@@ -175,7 +179,9 @@ Checked in this order:
 | A body resolved, and a requirement is `UNKNOWN` or a body mention is still unresolved | `UNKNOWN` |
 | Otherwise | `READY` |
 
-`MISSING` wins over `UNKNOWN` once a body is known. A `WARN` does not block `READY`: USB charging with no charger, or an SD card that works for photos but is slow for 4K. Requirements are lens, battery, charging, and memory card. The cheapest fix is the lowest catalog price that closes a `MISSING` requirement, not a live marketplace quote.
+`MISSING` wins over `UNKNOWN` once a body is known. `READY` means the kit has enough compatible parts for basic shooting. The report shows limits such as a slow 4K card or incompatible extra items. A card with an unknown format stays `UNKNOWN` if the kit has no confirmed compatible card.
+
+The cheapest fix uses catalog estimates and accounts for compatible parts already in the kit, including adapters.
 
 ## Reading listings with Gemini (optional)
 
@@ -184,7 +190,7 @@ Without a key, KITWISE reads listings with its offline rules parser. With a free
 - Gemini only lists the items a listing mentions, with whether each is included. It never judges compatibility, prices or missing parts.
 - An item counts only if its words are in the listing, so the model can't invent a product. Its standard product name is accepted only if it is a catalog name in full; "Canon EOS R5 C" does not become the EOS R5.
 - The rules parser runs too, and the two readings are merged. Gemini can add what the rules missed but can't remove what they found. When the readings disagree, the report asks the seller.
-- A missing key, a used-up free quota, a timeout or a bad answer falls back to the rules parser, and the listing records that fallback.
+- A missing key, a used-up free quota, a timeout or a bad answer falls back to the rules parser, and the listing records that fallback. While the local server waits for Gemini, it can answer other kit checks. A second Gemini request uses Rules and shows `gemini busy`. The server starts new Gemini readings within a 45-second budget per batch.
 
 **Turn it on in three steps:**
 
@@ -215,11 +221,13 @@ On 2026-11-25, Gemini answered 49 of the listings (all 30 of set A and 19 of set
 | Gemini alone | 131 | 21 | 0 | 0 |
 | Gemini + rules (what KITWISE uses) | 130 | 22 | 0 | 0 |
 
-The merge gives up one detail to caution: in "Battery yes. Charger? no", the rules read the charger as included and Gemini didn't, so KITWISE asks the seller. Most remaining questions are short lens names such as "18-45" or "24-70 GM2" that fit more than one catalog lens; the report then suggests the ones that fit the body. Set C, written after the rules were final, was not reached that day. With the rules parser alone it scores:
+In that run, the merge sent one extra question to the seller when the two readers disagreed about a charger. Most remaining questions came from short lens names that match multiple products. Set C was outside that Gemini run. The current rules parser scores as follows across the repository's 80 fixtures:
 
-| Reader, set C (68 details) | Correct | Asked | Missed | Wrong |
+| Reader set | Correct | Asked | Missed | Wrong |
 | --- | --- | --- | --- | --- |
-| Rules parser | 50 | 12 | 3 | 3 |
+| A | 69 | 18 | 4 | 0 |
+| B | 70 | 21 | 5 | 0 |
+| C | 53 | 12 | 3 | 0 |
 
 **Free quota.** Google limits free requests per model per day. In the run above, `gemini-2.5-flash` refused after roughly two dozen requests, and KITWISE moved on to the next Flash model by itself. When every model is out of quota, KITWISE reads with the rules alone and the listing says so. A demo or a day of normal use fits easily in the free tier.
 
@@ -237,15 +245,18 @@ python scripts/compare_readers.py
 
 `scripts/check_readme.py` prints `README OK` when this file has the required opening and a See the graph section. `scripts/smoke_fresh_clone.sh` clones this checkout into a temp directory, installs `requirements.txt` in a new virtual environment, runs the tests, builds a temporary store, and checks that its content fingerprint equals `python -m kitwise stats` on the committed `data/kitwise.rl`. It deletes the temp directory when it finishes.
 
+The [public listing sample](tests/fixtures/public_listing_titles.json) contains 24 used-gear titles across Sony E, Canon RF, Nikon Z, and Fujifilm X. The rules parser matches all 16 catalog models and leaves all 8 out-of-catalog models unresolved. The sample tests product names and variants. It does not measure accessory extraction or overall marketplace coverage.
+
 ## Limitations
 
-- Batteries are modeled per family (for example LP-E6 / LP-E6N / LP-E6NH), because the members fit the listed bodies. USB charging is recorded per body. Some bodies charge in camera only with the newest family member.
-- `used_price_usd` values are illustrative estimates for the demo, not market data.
+- Most battery checks use the family. On the EOS R5 Mark II and R6 Mark III, KITWISE checks the model. LP-E6P has full support, LP-E6N and LP-E6NH have limited support, and the original LP-E6 is incompatible. [R5 Mark II manual](https://cam.start.canon/en/C017/manual/html/UG-00_Before_0080.html), [R6 Mark III manual](https://cam.start.canon/en/C022/manual/html/UG-11_Reference_0090.html).
+- Catalog prices are illustrative estimates. For pasted listings, KITWISE extracts the USD asking price and skips separate shipping charges, deposits and previous prices. If it cannot identify one sale price, it leaves the listing unpriced and marks the total as partial.
+- An accessory listing such as “cage for Canon EOS R6” contributes no camera body. When a seller says the camera will not power on, the report asks for a working test.
 - Generic cards (`generic: true`) mean "a card of this format, model unknown". They have no speed rating, so a 4K body flags them `speed_unknown`.
 - USB charging is unknown on purpose where the maker does not clearly document it: the Canon EOS RP, EOS R10, EOS R3 and EOS R1, and the Fujifilm X-H1. Charging stays UNKNOWN unless a charger is in the kit. The Canon EOS R100 cannot charge over USB.
-- The Canon EOS R5 Mark II and R6 Mark III ship with the LP-E6P and are modeled on the LP-E6 family. Canon rates the older LP-E6N and LP-E6NH as working with limits on them, and the R5 Mark II does not accept the original LP-E6.
 - 4K card speed is the minimum for each body's standard 4K recording (U3/V30 for every 4K body here). Higher-bitrate modes can need V60 or V90. The a6000 and a7 II record no 4K. The Nikon Z6, Z7 and Z9 and the Canon EOS R1 take no SD cards, so they have no SD speed requirement. The Nikon Zf's second slot is microSD, which the catalog does not model.
-- The rules parser reads "not included" wording: "no charger", "w/o battery", "NOT included: charger, battery", "charger and battery not included", and a "Not included:" line followed by a list. A plain "no" covers only the next item, so in "no charger, battery" the battery counts as included. Words that only describe the camera, such as "battery charges over USB", "battery grip" or "dual SD card slots", are not counted as items. When an unusual phrasing puts a doubt word next to an accessory ("I lost the charger", "everything except the charger"), the accessory is not counted and the report asks the seller about it. Question-and-answer lines ("Charger? nah") and "everything but the charger" can still be read as included. Common model spellings are accepted ("R6 mk2", "a7 lll", "eos-r6", "x-t 3"); a bare number after a model name ("Z6 2") stays UNKNOWN, and an unmatched model code ("R8", "G9 II") is reported as UNKNOWN instead of "no camera body". A close variant outside the catalog can be read as its base model (the EOS R5 C as the EOS R5). These are limits of the offline rules parser, which reads English only. With a Gemini key, odd wording and other languages are read by Gemini and merged with the rules (see Reading listings with Gemini). The web app's Guide page lists these limits, and each listing's Includes and Excluded lines show what was read.
+- The rules parser reads "no charger", "w/o battery", "charger and battery not included", and lists that start with "Not included:". It also reads "Charger? nah" and "everything but the charger" as exclusions. A plain "no" applies to the next item, so in "no charger, battery" the battery counts as included. Phrases such as "battery charges over USB" and "dual SD card slots" describe the camera. When an accessory is unclear, as in "I lost the charger", the report asks the seller.
+- The rules parser accepts common model spellings such as "R6 mk2" and "x-t 3". A bare number after a model name ("Z6 2") or an unmatched model code ("G9 II") stays UNKNOWN. The EOS R5 C stays UNKNOWN in both reading modes. Gemini can help with other languages and unusual wording. Each listing's Includes and Excluded lines show what KITWISE read.
 - The Sigma 30mm f/1.4 is sold in Sony E and Fujifilm X mounts, and the Tamron 28-75mm G2 in Sony E and Nikon Z. A mount hint in the same phrase picks one. A hint in another clause leaves the name ambiguous, and the answer is UNKNOWN.
 - The catalog is curated: 72 mirrorless bodies (Sony E, Canon RF, Nikon Z, Fujifilm X, covering the current generations from 2018 to the Sony a7R VI of May 2026) and 104 lenses, plus the adapters, batteries, chargers, and cards that go with them. No DSLR bodies, Canon EF-M bodies, Fujifilm GFX, cinema-only bodies such as the Nikon ZR, flashes, grips, or filters. Anything outside the catalog is UNKNOWN, with an ask-the-seller line and the closest catalog products.
 - No marketplace scraping, accounts, or logins. The app never writes the store.
@@ -260,7 +271,7 @@ These are for the repository owner. They are not done. Nothing in this repositor
 
 - Make the GitHub repository public.
 - Add the GitHub topics `relate` and `relate-neo4j-hackathon`.
-- Record the demo video (about 1:55) and add the link under Demo.
+- Record the seller confirmation demo (about 1:45) and add the link under Demo. [Recording script](CODEX_SPEC.md#16-demo-video-script-about-145-the-owner-records-it)
 - Submit the project on Devpost.
 
 ## For coding agents

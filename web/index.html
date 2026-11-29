@@ -110,8 +110,8 @@
         </section>
 
         <section class="stats-band" aria-label="The graph in numbers">
-          <div><strong data-health="nodes">1204</strong><span>graph nodes</span></div>
-          <div><strong data-health="relationships">1851</strong><span>relationships</span></div>
+          <div><strong data-health="nodes">1206</strong><span>graph nodes</span></div>
+          <div><strong data-health="relationships">1859</strong><span>relationships</span></div>
           <div><strong>72</strong><span>mirrorless bodies</span></div>
           <div><strong>104</strong><span>lenses</span></div>
         </section>
@@ -155,7 +155,7 @@
             <article class="feature"><span class="tile-icon"><svg class="icon"><use href="#i-cart"></use></svg></span><h3>The cheapest fix</h3><p>When a part is missing, the lowest-priced catalog item that closes the gap.</p></article>
             <article class="feature"><span class="tile-icon"><svg class="icon"><use href="#i-message"></use></svg></span><h3>Questions for the seller</h3><p>When a listing is vague, you get the exact question to ask instead of a guess.</p></article>
             <article class="feature"><span class="tile-icon"><svg class="icon"><use href="#i-route"></use></svg></span><h3>Proof for every answer</h3><p>Each check opens into the graph path that decided it. Nothing is hidden.</p></article>
-            <article class="feature"><span class="tile-icon"><svg class="icon"><use href="#i-lock"></use></svg></span><h3>Private by default</h3><p>Everything runs on your computer. Listings stay local unless you add a Gemini key.</p></article>
+            <article class="feature"><span class="tile-icon"><svg class="icon"><use href="#i-lock"></use></svg></span><h3>Private by default</h3><p>Rules mode keeps listings on your computer. Gemini mode sends listing text to Google.</p></article>
             <article class="feature"><span class="tile-icon"><svg class="icon"><use href="#i-help"></use></svg></span><h3>Honest about limits</h3><p>A product that doesn't match exactly one catalog item stays UNKNOWN, with the question to ask. KITWISE asks instead of guessing.</p></article>
           </div>
         </section>
@@ -167,7 +167,7 @@
             <p>Every report ends in exactly one of these, chosen by fixed rules over the graph.</p>
           </div>
           <div class="verdict-grid">
-            <article class="verdict-card st-READY"><span class="vc-icon"><svg class="icon"><use href="#i-check-circle"></use></svg></span><p class="vc-label">Ready</p><p>Every part works together. Nothing else to buy.</p></article>
+            <article class="verdict-card st-READY"><span class="vc-icon"><svg class="icon"><use href="#i-check-circle"></use></svg></span><p class="vc-label">Ready</p><p>The kit has the parts for basic shooting. See the report for limits and incompatible extras.</p></article>
             <article class="verdict-card st-NEEDS_PARTS"><span class="vc-icon"><svg class="icon"><use href="#i-wrench"></use></svg></span><p class="vc-label">Needs parts</p><p>A camera body is known and something is missing. You get the cheapest fix and the new total.</p></article>
             <article class="verdict-card st-UNKNOWN"><span class="vc-icon"><svg class="icon"><use href="#i-help"></use></svg></span><p class="vc-label">Unknown</p><p>Something can't be confirmed from the listing. You get the exact question to ask.</p></article>
             <article class="verdict-card st-NO_BODY"><span class="vc-icon"><svg class="icon"><use href="#i-camera"></use></svg></span><p class="vc-label">No body</p><p>There's no camera body yet. You see which bodies would use your lenses.</p></article>
@@ -347,6 +347,7 @@
             <section id="fixes" class="card action-card" hidden></section>
             <section id="wont-work" class="card action-card" hidden></section>
             <section id="ask-seller" class="card action-card" hidden></section>
+            <section id="seller-confirmations" class="card action-card" hidden></section>
             <section id="suggestions" class="card action-card" hidden></section>
           </div>
 
@@ -425,8 +426,8 @@ relate / kitwise-demo</pre>
             <h2 id="graph-title">Inside the graph</h2>
             <p>Compatibility is a set of relationships, so KITWISE stores it as one. A lens fits a body when a path connects them.</p>
             <ul class="chip-row" aria-label="Graph size">
-              <li class="stat-chip"><strong data-health="nodes">1204</strong> nodes</li>
-              <li class="stat-chip"><strong data-health="relationships">1851</strong> relationships</li>
+              <li class="stat-chip"><strong data-health="nodes">1206</strong> nodes</li>
+              <li class="stat-chip"><strong data-health="relationships">1859</strong> relationships</li>
               <li class="stat-chip"><strong>72</strong> bodies</li>
               <li class="stat-chip"><strong>104</strong> lenses</li>
               <li class="stat-chip"><strong>8</strong> adapters</li>
@@ -543,8 +544,9 @@ relate / kitwise-demo</pre>
             <p>The offline reader is a set of rules, not an AI. It reads common wording well and is built to say UNKNOWN or ask the seller rather than guess, but it has limits. A Gemini key helps with the language and wording limits; it does not add products to the catalog:</p>
             <ul class="limit-list">
               <li><strong>English only.</strong> Without a key, listings in other languages aren't read. With a Gemini key they are, and the graph still makes every decision.</li>
-              <li><strong>Only catalog products.</strong> The catalog has 72 mirrorless bodies on Sony E, Canon RF, Nikon Z and Fujifilm X, with their lenses and accessories. Anything else is UNKNOWN. Without a key, a close variant that isn't in the catalog can be read as its base model: the Canon EOS R5 C as the EOS R5. With Gemini, KITWISE notices the difference and asks the seller.</li>
-              <li><strong>Unusual wording.</strong> When a doubtful word sits next to an accessory (“I lost the charger”, “everything except the charger”), KITWISE asks the seller instead of counting it. Without a key, question-and-answer lines such as “Charger? nah”, or “everything but the charger”, can still be read as included.</li>
+              <li><strong>Only catalog products.</strong> The catalog covers 72 mirrorless bodies on Sony E, Canon RF, Nikon Z and Fujifilm X. An EOS R5 C stays UNKNOWN in both reading modes.</li>
+              <li><strong>Unusual wording.</strong> KITWISE reads “Charger? nah” and “everything but the charger” as exclusions. If the wording leaves an accessory unclear, KITWISE asks the seller.</li>
+              <li><strong>Unnamed cards.</strong> “128GB memory card” leaves the format unknown. State the format, for example SD, XQD or CFexpress Type B, so KITWISE can check it.</li>
               <li><strong>Names it has never seen.</strong> A model code it can't match, such as “R8” or “G9 II”, is reported as UNKNOWN. A name spelled out in words, such as “Zed 6 mark two”, can be missed altogether.</li>
               <li><strong>A number right after a model name</strong>, as in “Z6 2”, is never guessed. It stays UNKNOWN.</li>
               <li><strong>Facts and prices are curated for this demo.</strong> See <a href="#/legal">Disclaimer &amp; privacy</a>.</li>
@@ -601,7 +603,7 @@ relate / kitwise-demo</pre>
               <details><summary>What if it doesn't recognize something?<svg class="icon chev"><use href="#i-chevron"></use></svg></summary><p>Usually it says so: the item stays UNKNOWN, KITWISE suggests the closest catalog products, and it gives you the question to ask the seller. Unusual wording can still slip through, so check <strong>What KITWISE read</strong> in the report. The <a href="#/guide">Guide</a> lists the known limits.</p></details>
               <details><summary>Are the prices real?<svg class="icon chev"><use href="#i-chevron"></use></svg></summary><p>No. Prices are illustrative estimates for this demo, not live market data. Always check the actual price with the seller.</p></details>
               <details><summary>Does it use AI?<svg class="icon chev"><use href="#i-chevron"></use></svg></summary><p>Yes, if you add a key. Without one, KITWISE reads listings with an offline rules parser. With a free Gemini key, it reads them with Gemini too and merges the two readings. The AI only lists what a listing mentions. The graph makes every decision. See the <a href="#/guide">Guide</a>.</p></details>
-              <details><summary>Is my data stored or shared?<svg class="icon chev"><use href="#i-chevron"></use></svg></summary><p>No. There's no account, no cookies and no analytics, and the page loads nothing from the internet. See <a href="#/legal">Disclaimer &amp; privacy</a> for details.</p></details>
+              <details><summary>Is my data stored or shared?<svg class="icon chev"><use href="#i-chevron"></use></svg></summary><p>KITWISE does not save your listings. In Rules mode, the text stays on your computer. With a configured key, the page selects Gemini and sends listing text to Google. You can select Rules before pasting. See <a href="#/legal">Disclaimer &amp; privacy</a> for details.</p></details>
               <details><summary>Can I trust the verdict for a purchase?<svg class="icon chev"><use href="#i-chevron"></use></svg></summary><p>Treat it as a well-informed second opinion. The catalog is curated for this demo and can be incomplete, so confirm with the seller or the manufacturer before you buy.</p></details>
             </div>
           </section>
@@ -658,7 +660,7 @@ relate / kitwise-demo</pre>
               <ul>
                 <li><strong>Runs on your computer.</strong> The server only listens on 127.0.0.1, and this page loads nothing from the internet: no fonts, scripts, analytics or ads.</li>
                 <li><strong>No account and no cookies.</strong></li>
-                <li><strong>Your listings aren't saved.</strong> They go only to the local KITWISE server, which answers and keeps nothing. The graph is opened read-only and never changes.</li>
+                <li><strong>Your listings aren't saved.</strong> KITWISE keeps listing text in memory while it checks your kit. In Rules mode it stays on your computer. Gemini mode sends it to Google. The catalog is read-only.</li>
                 <li><strong>One saved preference.</strong> Your light or dark theme choice is kept in your browser's local storage.</li>
               </ul>
             </section>

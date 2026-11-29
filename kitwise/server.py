@@ -10,11 +10,14 @@ from __future__ import annotations
 import json
 import re
 import socket
+import time
+from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
-from kitwise.engine import evaluate, kit_from_parsed, kit_from_store
+from kitwise.engine import confirm_kit, evaluate, kit_from_parsed, kit_from_store
+from kitwise.llm_providers import GEMINI_BUDGET_SECONDS
 from kitwise.parser_llm import available_providers, parse_listing_llm
 from kitwise.parser_rules import Vocabulary, parse_listing, split_listings
 from kitwise.queries import LIST_KITS
@@ -45,10 +48,49 @@ _PAGES = {
 }
 
 
+GeminiReader = Callable[[list[str], Vocabulary], list[dict]]
+
+
+def _read_gemini_batch(texts: list[str], vocab: Vocabulary) -> list[dict]:
+    deadline = time.monotonic() + GEMINI_BUDGET_SECONDS
+    results = []
+    for index, text in enumerate(texts, start=1):
+        listing_id = "P" + str(index)
+        if time.monotonic() < deadline:
+            result = parse_listing_llm(listing_id, text, vocab, "gemini")
+        else:
+            result = parse_listing(listing_id, text, vocab)
+            result["parser"] = "rules (fallback: gemini batch timeout)"
+        results.append(result)
+    return results
+
+
 class KitwiseHTTPServer(HTTPServer):
     """Loopback server. ``HTTPServer`` handles one request at a time."""
 
     allow_reuse_address = True
+    timeout = 0.05
+
+    def __init__(self, address: tuple[str, int], handler: type) -> None:
+        super().__init__(address, handler)
+        self._reading = False
+
+    def read_gemini(self, texts: list[str], vocab: Vocabulary) -> list[dict]:
+        """Keep HTTP and graph work on this thread while Gemini reads a batch."""
+        if self._reading:
+            return [
+                dict(parse_listing("P" + str(i), text, vocab), parser="rules (fallback: gemini busy)")
+                for i, text in enumerate(texts, start=1)
+            ]
+        self._reading = True
+        try:
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                pending = pool.submit(_read_gemini_batch, texts, vocab)
+                while not pending.done():
+                    self.handle_request()
+                return pending.result()
+        finally:
+            self._reading = False
 
 
 def handle(
@@ -56,6 +98,7 @@ def handle(
     method: str,
     path: str,
     body: bytes | None = None,
+    read_gemini: GeminiReader = _read_gemini_batch,
 ) -> tuple[int, str, bytes]:
     """Route one request. Return ``(status, content_type, body)``."""
     if body is None:
@@ -65,7 +108,7 @@ def handle(
     else:
         return _error(400, "bad_json", "Request body is not JSON.")
     try:
-        return _dispatch(store, str(method).upper(), path, payload)
+        return _dispatch(store, str(method).upper(), path, payload, read_gemini)
     except Exception as exc:
         detail = " ".join(str(exc).split())
         return _error(500, "internal", type(exc).__name__ + ": " + detail)
@@ -95,6 +138,7 @@ class Handler(BaseHTTPRequestHandler):
 
     store: Any = None
     protocol_version = "HTTP/1.1"
+    timeout = 5
 
     def handle_one_request(self) -> None:
         try:
@@ -144,7 +188,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def _respond(self) -> None:
         status, content_type, payload = handle(
-            self.store, self.command, self.path, self._body()
+            self.store, self.command, self.path, self._body(),
+            getattr(self.server, "read_gemini", _read_gemini_batch),
         )
         self.close_connection = True
         self.send_response(status)
@@ -170,7 +215,7 @@ class Handler(BaseHTTPRequestHandler):
         return self.rfile.read(min(length, _MAX_BODY_BYTES + 1))
 
 
-def _dispatch(store: Any, method: str, path: str, body: bytes) -> tuple[int, str, bytes]:
+def _dispatch(store: Any, method: str, path: str, body: bytes, read_gemini: GeminiReader) -> tuple[int, str, bytes]:
     route = path.split("?", 1)[0]
     if route in _PAGES:
         if method != "GET":
@@ -190,13 +235,13 @@ def _dispatch(store: Any, method: str, path: str, body: bytes) -> tuple[int, str
         return _ok(store.run(LIST_KITS))
     kit_match = _KIT_PATH.match(route)
     if kit_match:
-        if method != "GET":
+        if method not in ("GET", "POST"):
             return _method_not_allowed()
-        return _evaluate_kit(store, kit_match.group(1))
+        return _evaluate_kit(store, kit_match.group(1), body if method == "POST" else None)
     if route == "/api/evaluate":
         if method != "POST":
             return _method_not_allowed()
-        return _evaluate_pasted(store, body)
+        return _evaluate_pasted(store, body, read_gemini)
     return _not_found()
 
 
@@ -223,29 +268,78 @@ def _stats(store: Any) -> tuple[int, str, bytes]:
     return _ok(payload)
 
 
-def _evaluate_kit(store: Any, kit_id: str) -> tuple[int, str, bytes]:
+def _evaluate_kit(store: Any, kit_id: str, body: bytes | None) -> tuple[int, str, bytes]:
     try:
         kit = kit_from_store(store, kit_id)
     except KeyError:
         return _error(404, "unknown_kit", "Unknown kit: " + kit_id + ".")
-    return _ok(evaluate(store, kit))
+    if body is None:
+        return _ok(evaluate(store, kit))
+    data, error = _json_body(body)
+    if error:
+        return error
+    try:
+        choices = _confirmation_choices(data)
+    except ValueError as exc:
+        return _error(400, "bad_confirmations", str(exc))
+    report, error = _confirmed_report(store, kit, choices)
+    return error or _ok(report)
 
 
-def _evaluate_pasted(store: Any, body: bytes) -> tuple[int, str, bytes]:
+def _json_body(body: bytes) -> tuple[dict, tuple[int, str, bytes] | None]:
     if len(body) > _MAX_BODY_BYTES:
-        return _error(413, "too_large", "Request body is larger than 64 KiB.")
+        return {}, _error(413, "too_large", "Request body is larger than 64 KiB.")
     try:
         data = json.loads(body.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError):
-        return _error(400, "bad_json", "Request body is not JSON.")
+        return {}, _error(400, "bad_json", "Request body is not JSON.")
     if not isinstance(data, dict):
-        return _error(400, "bad_json", "Request body must be a JSON object.")
+        return {}, _error(400, "bad_json", "Request body must be a JSON object.")
+    return data, None
+
+
+def _confirmation_choices(data: dict) -> dict[str, tuple[str, str]]:
+    choices = {}
+    records = data.get("confirmations", [])
+    if not isinstance(records, list):
+        raise ValueError("Confirmations must be a list.")
+    for entry in records:
+        if not isinstance(entry, dict) or not all(
+            isinstance(entry.get(key), str) and entry[key].strip()
+            for key in ("mention_id", "text", "product_id")
+        ):
+            raise ValueError("Each confirmation needs a mention id, its text, and a product id.")
+        mention_id = entry["mention_id"]
+        if mention_id in choices:
+            raise ValueError("Choose one product for each mention.")
+        choices[mention_id] = (entry["text"], entry["product_id"])
+    return choices
+
+
+def _confirmed_report(
+    store: Any, kit: dict, choices: dict[str, tuple[str, str]]
+) -> tuple[dict, tuple[int, str, bytes] | None]:
+    try:
+        selected = confirm_kit(kit, choices)
+    except ValueError as exc:
+        return {}, _error(409, "confirmation_conflict", str(exc))
+    return evaluate(store, selected), None
+
+
+def _evaluate_pasted(store: Any, body: bytes, read_gemini: GeminiReader) -> tuple[int, str, bytes]:
+    data, error = _json_body(body)
+    if error:
+        return error
     texts, error = _listing_texts(data)
     if error is not None:
         return error
     parser_name = data.get("parser", "rules")
     if not _allowed_parser(parser_name):
         return _error(400, "bad_parser", "parser must be rules or gemini.")
+    try:
+        choices = _confirmation_choices(data)
+    except ValueError as exc:
+        return _error(400, "bad_confirmations", str(exc))
     if len(texts) > _MAX_LISTINGS:
         return _error(413, "too_many_listings", "At most 20 listings.")
     if any(len(text) > _MAX_LISTING_CHARS for text in texts):
@@ -256,11 +350,12 @@ def _evaluate_pasted(store: Any, body: bytes) -> tuple[int, str, bytes]:
         if text.strip() and LINK_ONLY_RE.match(text):
             return _error(400, "link_only", _LINK_ONLY_MESSAGE + " Listing %s." % index)
     vocab = Vocabulary.from_store(store)
-    parsed = [
-        _parse_text("P" + str(index), text, vocab, parser_name)
-        for index, text in enumerate(texts, start=1)
-    ]
-    return _ok({"parsed": parsed, "report": evaluate(store, kit_from_parsed(parsed))})
+    if parser_name == "gemini":
+        parsed = read_gemini(texts, vocab)
+    else:
+        parsed = [parse_listing("P" + str(i), text, vocab) for i, text in enumerate(texts, start=1)]
+    report, error = _confirmed_report(store, kit_from_parsed(parsed), choices)
+    return error or _ok({"parsed": parsed, "report": report})
 
 
 def _listing_texts(data: dict) -> tuple[list[str], tuple[int, str, bytes] | None]:
@@ -289,13 +384,6 @@ def _listing_texts(data: dict) -> tuple[list[str], tuple[int, str, bytes] | None
 
 def _allowed_parser(parser_name: object) -> bool:
     return isinstance(parser_name, str) and parser_name in _PARSERS
-
-
-def _parse_text(listing_id: str, text: str, vocab: Vocabulary, parser_name: str) -> dict:
-    """Parse one listing. LLM providers use the same fallback strings as the CLI."""
-    if parser_name == "rules":
-        return parse_listing(listing_id, text, vocab)
-    return parse_listing_llm(listing_id, text, vocab, parser_name)
 
 
 def _read_page(path: Path, content_type: str) -> tuple[int, str, bytes]:

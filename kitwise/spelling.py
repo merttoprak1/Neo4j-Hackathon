@@ -66,6 +66,8 @@ def alias_pattern(alias: str) -> re.Pattern[str]:
         body = _phrase(tail.group("base")) + _generation(tail.group("roman"))
     else:
         body = _phrase(alias)
+    if alias.startswith("prograde "):
+        body = body.replace("prograde", r"prograde(?: digital)?", 1)
     return re.compile("(?<![a-z0-9])" + body + "(?![a-z0-9])")
 
 

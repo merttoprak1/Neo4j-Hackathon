@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 import re
-from typing import Any, Callable
+from typing import Any, Callable, Sequence
 
+from kitwise.listing_terms import PRICE_RE, BodySaleContext, body_role, parse_price
 from kitwise.negation import (
     HEADER_NEGATIVE_RE,
     HEADER_POSITIVE_RE,
@@ -18,15 +19,18 @@ from kitwise.spelling import alias_pattern, ends_in_generation, number_after
 
 CLAUSE_SPLIT_RE = re.compile(r"[\n;!?()]|(?<!\d),|,(?!\d{3}(?!\d))|(?<!\d)\.(?!\d)|\s-\s")
 PARAGRAPH_SPLIT_RE = re.compile(r"\n[ \t]*\n")
-PRICE_RE = re.compile(
-    r"\$\s?(?P<k>\d+(?:\.\d+)?)\s?k\b"
-    r"|\$\s?(?P<d>\d{1,3}(?:,\d{3})+|\d+)(?:\.(?P<dc>\d{1,2}))?"
-    r"|(?P<u>\d{1,3}(?:,\d{3})+|\d+)(?:\.(?P<uc>\d{1,2}))?\s?(?:usd|dollars)\b",
-    re.IGNORECASE,
+NEGATIVE_ANSWER_RE = re.compile(
+    r"\?[ \t]*(?:nope|nah|no)(?=[ \t]*(?:[.,!?;\r\n$]|$))", re.IGNORECASE
+)
+UNSUPPORTED_BODIES = (
+    (re.compile(r"\b(?:(?:canon )?(?:eos )?r5[ -]?c)\b"), "Canon EOS R5 C", ("canon-eos-r5",)),
+    (re.compile(r"\b(?:nikon )?z ?5 ?ii ?c\b"), "Nikon Z5 IIC", ("nikon-z5", "nikon-z5-ii")),
 )
 GENERATION_SUFFIX_RE = re.compile(
-    r"^\s*(?:(?:mark|mk)\.?\s*(?:ii|iii|iv|v|2|3|4|5)|ii|iii|iv|m[2-5])(?![a-z0-9])"
+    r"^\s*(?:s\s+)?(?:(?:mark|mk)\.?\s*(?:ii|iii|iv|v|2|3|4|5)|ii|iii|iv|m[2-5])(?![a-z0-9])"
 )
+APERTURE_END_RE = re.compile(r"\bf\d+(?:\.\d+)?(?:-\d+(?:\.\d+)?)?$")
+APERTURE_CONTINUATION_RE = re.compile(r"^(?:\.\d+|-\d+(?:\.\d+)?)")
 LENS_LIKE_RE = re.compile(
     r"(?<![a-z0-9.])\d{1,3}(?:-\d{1,3})?mm(?![a-z0-9])|(?<![a-z0-9.])\d{2,3}-\d{2,3}(?![a-z0-9])"
 )
@@ -79,26 +83,6 @@ def suggestion_tokens(text: str) -> list[str]:
         seen.add(token)
         tokens.append(token)
     return tokens
-
-
-def parse_price(raw_text: str) -> float | None:
-    """Return the last price in ``raw_text``, or None when there is none."""
-    found = list(PRICE_RE.finditer(raw_text))
-    if not found:
-        return None
-    match = found[-1]
-    thousands = match.group("k")
-    if thousands is not None:
-        return round(float(thousands) * 1000, 2)
-    whole = match.group("d")
-    fraction = match.group("dc")
-    if whole is None:
-        whole = match.group("u")
-        fraction = match.group("uc")
-    digits = whole.replace(",", "")
-    if fraction is None:
-        return float(digits)
-    return float(digits + "." + fraction)
 
 
 def _phrase_pattern(phrase: str) -> re.Pattern[str]:
@@ -273,13 +257,21 @@ def _clauses(raw_text: str) -> list[str]:
     return clauses
 
 
+# A parenthesized mount is part of a lens name. Other parentheses still delimit clauses.
+_MOUNT_QUALIFIER = re.compile(
+    r"\(\s*((?:for )?(?:sony[ -]e|fuji(?:film)?[ -]x|nikon[ -]z|canon[ -]rf)(?:[ -]mount)?)\s*\)",
+    re.IGNORECASE,
+)
 _CLAUSE_PARTS_RE = re.compile("(" + CLAUSE_SPLIT_RE.pattern + ")")
 
 
 def _sentences(paragraph: str) -> list[list[str]]:
     """Group a paragraph's clauses into sentences: clauses joined by commas stay together."""
+    # Keep a dollar amount from looking like a camera generation after punctuation is stripped.
+    paragraph = re.sub(r"\$\s*(?=\d)", "USD ", paragraph)
+    paragraph = _MOUNT_QUALIFIER.sub(r" \1;", paragraph)
     sentences: list[list[str]] = [[]]
-    for index, part in enumerate(_CLAUSE_PARTS_RE.split(paragraph)):
+    for index, part in enumerate(_CLAUSE_PARTS_RE.split(NEGATIVE_ANSWER_RE.sub(" not included.", paragraph))):
         if index % 2:
             if part != "," and sentences[-1]:
                 sentences.append([])
@@ -359,6 +351,16 @@ def _unclear(clause: str, kind: str | None) -> dict:
     return {"text": clause[:80], "kind_hint": kind, "reason": "unclear", "candidates": []}
 
 
+def _unknown_variant(text: str, kind: str | None, base_product_ids: Sequence[str]) -> dict:
+    return {
+        "text": text,
+        "kind_hint": kind,
+        "reason": "unknown_variant",
+        "candidates": [],
+        "base_product_ids": list(base_product_ids),
+    }
+
+
 def _negation_check(
     tokens: list[tuple[str, int, int]],
     context: ClauseContext,
@@ -413,7 +415,7 @@ def _apply_matches(
     excluded: list[str] | None = None,
     is_negated: NegationCheck | None = None,
 ) -> None:
-    for start, end, row in matches:
+    for index, (start, end, row) in enumerate(matches):
         kind = row.kind
         if is_negated is not None:
             if kind in ACCESSORY_KINDS and describes_feature(clause, end):
@@ -427,17 +429,14 @@ def _apply_matches(
                 unresolved.append(_unclear(clause, kind))
                 continue
         suffix = GENERATION_SUFFIX_RE.match(clause[end:])
+        if suffix is None and kind == "lens" and APERTURE_END_RE.search(clause[start:end]):
+            suffix = APERTURE_CONTINUATION_RE.match(clause[end:])
         tail = suffix.group(0) if suffix else None
         # Rules parser only: LLM item text can end in a price ("Canon EOS R6 $5").
         if tail is None and is_negated is not None and kind == "body" and not ends_in_generation(row.alias):
             tail = number_after(clause, end)
         if tail is not None:
-            unresolved.append({
-                "text": (row.alias + tail).strip(),
-                "kind_hint": kind,
-                "reason": "unknown_variant",
-                "candidates": [],
-            })
+            unresolved.append(_unknown_variant((clause[start:end] + tail).strip(), kind, row.product_ids))
             continue
         if len(row.product_ids) > 1:
             kept = [
@@ -456,7 +455,12 @@ def _apply_matches(
                     "candidates": list(row.product_ids),
                 })
             continue
-        offers.append({"product_id": row.product_ids[0], "kind": kind})
+        offer = {"product_id": row.product_ids[0], "kind": kind}
+        if kind == "body" and is_negated is not None:
+            status = body_role(clause[:start], clause[end:], index > 0)
+            if status:
+                offer.update(body_status=status, body_evidence=clause)
+        offers.append(offer)
         _note_offer(row, kind, nongeneric_kinds, unambiguous_kinds)
 
 
@@ -656,14 +660,17 @@ def _finalize(
             suggestions = vocab.suggest(item["text"], item["kind_hint"])
         else:
             suggestions = []
-        final_unresolved.append({
+        mention = {
             "id": listing_id + "-U" + str(number),
             "text": item["text"],
             "kind_hint": item["kind_hint"],
             "reason": reason,
             "candidates": sorted(item["candidates"]),
             "suggestions": suggestions,
-        })
+        }
+        if item.get("base_product_ids"):
+            mention["base_product_ids"] = item["base_product_ids"]
+        final_unresolved.append(mention)
     return {
         "id": listing_id,
         "title": title,
@@ -683,18 +690,31 @@ def parse_listing(listing_id: str, raw_text: str, vocab: Vocabulary) -> dict:
     generic_hits: list[dict] = []
     excluded: list[str] = []
     loose: list[dict] = []
+    sale_context = BodySaleContext()
     for clause, context in _clause_contexts(raw_text):
         spans: list[tuple[int, int]] = []
         nongeneric_kinds: set[str] = set()
         unambiguous_kinds: set[str] = set()
         tokens = _token_spans(clause)
         is_negated = _negation_check(tokens, context, vocab.list_words)
+        for pattern, name, base_ids in UNSUPPORTED_BODIES:
+            for match in pattern.finditer(clause):
+                product_id = vocab.exact_product(name, "body")
+                if product_id and product_id not in base_ids:
+                    continue
+                spans.append(match.span())
+                if is_negated(match.span(), False) == OUT:
+                    _add_unique(excluded, "body")
+                else:
+                    unresolved.append(_unknown_variant(name, "body", base_ids))
         specific = [row for row in vocab.aliases if not row.generic]
         specific_matches = _collect(specific, clause, spans)
+        offer_start = len(offers)
         _apply_matches(
             specific_matches, clause, offers, unresolved, nongeneric_kinds, unambiguous_kinds,
             excluded, is_negated,
         )
+        sale_context.observe(clause, offers[offer_start:])
         generic_rows = [
             row
             for row in vocab.aliases
@@ -715,18 +735,36 @@ def parse_listing(listing_id: str, raw_text: str, vocab: Vocabulary) -> dict:
             branded = (not matched or _loose_model_code(tokens, spans)) and _brand_rule(clause, vocab, unresolved)
             if not branded:
                 loose.extend(_loose_codes(clause, tokens, spans, vocab))
-    return _finalize(
+    faulty_ids = {o["product_id"] for o in offers if o.get("body_status") == "body_condition"}
+    usable = [o for o in offers if not o.get("body_status") and o["product_id"] not in faulty_ids]
+    usable_ids = {offer["product_id"] for offer in usable}
+    blocked = set()
+    for offer in offers:
+        role = offer.get("body_status")
+        if role is None or offer["product_id"] in usable_ids:
+            continue
+        blocked.add(offer["product_id"])
+        if role == "body_condition":
+            unresolved.append({
+                "text": offer["body_evidence"][:80], "kind_hint": "body", "reason": role, "candidates": [],
+            })
+        else:
+            _add_unique(excluded, "body")
+    parsed = _finalize(
         listing_id,
         _title(raw_text),
         raw_text,
         parse_price(raw_text),
-        offers,
+        usable,
         unresolved,
         generic_hits,
         excluded,
         vocab,
         loose,
     )
+    if blocked:
+        parsed["excluded_product_ids"] = sorted(blocked)
+    return parsed
 
 
 _LISTING_SPLIT_RE = re.compile(r"^\s*-{3,}\s*$", re.MULTILINE)
