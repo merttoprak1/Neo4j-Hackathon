@@ -16,48 +16,48 @@ ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "scripts" / "build_graph.py"
 
 EXPECTED_LABELS = {
-    "Adapter": 8,
-    "Alias": 914,
-    "Battery": 13,
-    "BatteryStandard": 11,
-    "Body": 72,
+    "Adapter": 9,
+    "Alias": 1356,
+    "Battery": 19,
+    "BatteryStandard": 15,
+    "Body": 107,
     "Brand": 17,
-    "CardFormat": 4,
-    "Charger": 11,
+    "CardFormat": 5,
+    "Charger": 15,
     "Kit": 8,
-    "Lens": 104,
+    "Lens": 141,
     "Listing": 14,
-    "MemoryCard": 13,
+    "MemoryCard": 19,
     "Mount": 8,
-    "Product": 221,
+    "Product": 310,
     "SensorFormat": 2,
     "SpeedClass": 4,
     "UnresolvedMention": 3,
 }
 
 EXPECTED_RELATIONSHIPS = {
-    "ACCEPTS_CARD": 99,
-    "ACCEPTS_LENS_MOUNT": 10,
-    "ALIAS_OF": 934,
+    "ACCEPTS_CARD": 140,
+    "ACCEPTS_LENS_MOUNT": 12,
+    "ALIAS_OF": 1382,
     "CANDIDATE": 2,
-    "CHARGES": 11,
-    "COVERS": 104,
-    "FITS_BODY_MOUNT": 8,
-    "HAS_MOUNT": 176,
-    "HAS_SENSOR": 72,
+    "CHARGES": 15,
+    "COVERS": 141,
+    "FITS_BODY_MOUNT": 9,
+    "HAS_MOUNT": 261,
+    "HAS_SENSOR": 107,
     "HAS_UNRESOLVED": 3,
     "IMAGE_CIRCLE_COVERS": 3,
     "INCLUDES": 16,
-    "IS_FORMAT": 13,
-    "IS_STANDARD": 13,
-    "MADE_BY": 221,
+    "IS_FORMAT": 19,
+    "IS_STANDARD": 19,
+    "MADE_BY": 310,
     "MEETS": 3,
-    "NEEDS_FOR_4K": 66,
+    "NEEDS_FOR_4K": 78,
     "OFFERS": 19,
-    "RATED": 5,
+    "RATED": 9,
     "SUGGESTED": 5,
-    "SUPPORTS_BATTERY": 4,
-    "USES_BATTERY": 72,
+    "SUPPORTS_BATTERY": 12,
+    "USES_BATTERY": 107,
 }
 
 
@@ -90,8 +90,8 @@ class StoreTests(unittest.TestCase):
         self.assertTrue(Path(store_path()).is_file())
         with Store(store_path(), read_only=True) as store:
             stats = store.stats()
-        self.assertEqual(stats["nodes"], 1206)
-        self.assertEqual(stats["relationships"], 1859)
+        self.assertEqual(stats["nodes"], 1742)
+        self.assertEqual(stats["relationships"], 2672)
         self.assertEqual(stats["labels"], EXPECTED_LABELS)
         self.assertEqual(stats["relationship_types"], EXPECTED_RELATIONSHIPS)
 
@@ -105,8 +105,8 @@ class StoreTests(unittest.TestCase):
         stats = run_tool(["-m", "kitwise", "stats"])
         self.assertEqual(stats.returncode, 0, stats.stderr)
         payload = json.loads(stats.stdout)
-        self.assertEqual(payload["nodes"], 1206)
-        self.assertEqual(payload["relationships"], 1859)
+        self.assertEqual(payload["nodes"], 1742)
+        self.assertEqual(payload["relationships"], 2672)
         query = (
             "CALL () { MATCH (n) RETURN count(n) AS nodes } "
             "CALL () { MATCH ()-[r]->() RETURN count(r) AS relationships } "
@@ -115,7 +115,7 @@ class StoreTests(unittest.TestCase):
         result = run_tool(["-m", "kitwise", "query", query])
         self.assertEqual(result.returncode, 0, result.stderr)
         envelope = json.loads(result.stdout)
-        self.assertEqual(envelope["rows"], [{"nodes": 1206, "relationships": 1859}])
+        self.assertEqual(envelope["rows"], [{"nodes": 1742, "relationships": 2672}])
 
     def test_missing_store_exits_3(self) -> None:
         missing = str(ROOT / "data" / "missing-kitwise.rl")
@@ -133,10 +133,10 @@ class StoreTests(unittest.TestCase):
             second = Path(tmp) / "second.rl"
             first_summary = build(first)
             second_summary = build(second)
-            self.assertEqual(first_summary["nodes"], 1206)
-            self.assertEqual(first_summary["relationships"], 1859)
-            self.assertEqual(second_summary["nodes"], 1206)
-            self.assertEqual(second_summary["relationships"], 1859)
+            self.assertEqual(first_summary["nodes"], 1742)
+            self.assertEqual(first_summary["relationships"], 2672)
+            self.assertEqual(second_summary["nodes"], 1742)
+            self.assertEqual(second_summary["relationships"], 2672)
             with Store(str(first)) as built_a, Store(str(second)) as built_b, Store(store_path()) as committed:
                 fingerprint = built_a.fingerprint()
                 self.assertEqual(fingerprint, built_b.fingerprint())

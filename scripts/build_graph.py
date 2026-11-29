@@ -17,6 +17,7 @@ from kitwise.queries import (
     CREATE_BATTERY_SUPPORT,
     CREATE_BATTERY_STANDARDS,
     CREATE_BODIES,
+    CREATE_BODY_EXTRA_MOUNTS,
     CREATE_BODY_4K_NEEDS,
     CREATE_BRANDS,
     CREATE_CARD_FORMATS,
@@ -82,6 +83,7 @@ def _load(store: Store, catalog: dict, listings_doc: dict) -> None:
     store.run(CREATE_SPEED_CLASSES, {"rows": catalog["speed_classes"]})
     store.run(CREATE_SPEED_CLASS_MEETS, {"pairs": catalog["speed_class_meets"]})
     store.run(CREATE_BODIES, {"rows": catalog["bodies"]})
+    store.run(CREATE_BODY_EXTRA_MOUNTS, {"rows": catalog["bodies"]})
     store.run(CREATE_LENSES, {"rows": catalog["lenses"]})
     store.run(CREATE_ADAPTERS, {"rows": catalog["adapters"]})
     store.run(CREATE_BATTERIES, {"rows": catalog["batteries"]})

@@ -61,7 +61,8 @@ UNWIND $rows AS r
 MATCH (br:Brand {id: r.brand}), (m:Mount {id: r.mount}), (s:SensorFormat {id: r.sensor}),
       (bs:BatteryStandard {id: r.battery})
 CREATE (p:Product:Body {id: r.id, kind: 'body', name: r.name, used_price_usd: toFloat(r.used_price_usd),
-                        generic: false, usb_charging: r.usb_charging})
+                        generic: false, usb_charging: r.usb_charging, mount_id: r.mount,
+                        screw_drive_af: r.screw_drive_af, af_p: r.af_p})
 CREATE (p)-[:MADE_BY]->(br)
 CREATE (p)-[:HAS_MOUNT]->(m)
 CREATE (p)-[:HAS_SENSOR]->(s)
@@ -70,6 +71,13 @@ WITH p, r
 UNWIND r.cards AS card_format_id
 MATCH (cf:CardFormat {id: card_format_id})
 CREATE (p)-[:ACCEPTS_CARD]->(cf)
+"""
+
+CREATE_BODY_EXTRA_MOUNTS = """// CREATE_BODY_EXTRA_MOUNTS
+UNWIND $rows AS r
+UNWIND coalesce(r.also_mounts, []) AS mount_id
+MATCH (b:Body {id: r.id}), (m:Mount {id: mount_id})
+CREATE (b)-[:HAS_MOUNT]->(m)
 """
 
 CREATE_BODY_4K_NEEDS = """// CREATE_BODY_4K_NEEDS
@@ -106,7 +114,7 @@ CREATE_BATTERIES = """// CREATE_BATTERIES
 UNWIND $rows AS r
 MATCH (br:Brand {id: r.brand}), (bs:BatteryStandard {id: r.standard})
 CREATE (p:Product:Battery {id: r.id, kind: 'battery', name: r.name, used_price_usd: toFloat(r.used_price_usd),
-                           generic: false})
+                           generic: false, usb_charge: r.usb_charge})
 CREATE (p)-[:MADE_BY]->(br)
 CREATE (p)-[:IS_STANDARD]->(bs)
 """
@@ -219,8 +227,7 @@ RETURN coalesce(a.id, a.text) AS from_key, type(r) AS type, properties(r) AS pro
 
 ALIAS_VOCABULARY = """// ALIAS_VOCABULARY
 MATCH (a:Alias)-[:ALIAS_OF]->(p:Product)
-OPTIONAL MATCH (p)-[:HAS_MOUNT]->(m:Mount)
-WITH a, p, coalesce(m.keywords, []) AS mount_keywords
+WITH a, p, reduce(words = [], keywords IN [(p)-[:HAS_MOUNT]->(m:Mount) | m.keywords] | words + keywords) AS mount_keywords
 ORDER BY p.id
 WITH a, collect(p.id) AS product_ids, collect(DISTINCT p.kind) AS kinds,
      collect(p.generic) AS generic_flags, collect(mount_keywords) AS mount_keywords
@@ -276,6 +283,7 @@ CALL (b) {
   OPTIONAL MATCH (l:Lens) WHERE l.id IN $product_ids
   CALL (b, l) {
     OPTIONAL MATCH p = (b)-[:HAS_MOUNT]->(:Mount)<-[:HAS_MOUNT]-(l)
+    WHERE NOT (l.focus_motor = 'af_p' AND coalesce(b.af_p, 'none') = 'none')
     RETURN p AS direct_path LIMIT 1
   }
   CALL (b, l) {
@@ -303,8 +311,11 @@ CALL (b) {
                   ELSE null END AS route_path,
        [c IN [CASE WHEN coverage_path IS NULL THEN 'crop_mode' END,
               CASE WHEN route = 'adapter_in_kit' AND kit_adapter.af_support = 'limited' THEN 'af_limited' END,
-              CASE WHEN route = 'adapter_in_kit' AND kit_adapter.af_support = 'in_lens_motor_only'
-                        AND l.focus_motor = 'screw_drive' THEN 'manual_focus_only' END]
+              CASE WHEN route = 'direct' AND l.focus_motor = 'af_p' AND b.af_p = 'limited' THEN 'af_p_limited' END,
+              CASE WHEN l.focus_motor = 'screw_drive'
+                        AND ((route = 'direct' AND coalesce(b.screw_drive_af, false) = false)
+                             OR (route = 'adapter_in_kit' AND kit_adapter.af_support = 'in_lens_motor_only'))
+                   THEN 'manual_focus_only' END]
         WHERE c IS NOT NULL] AS caveats
   WITH b, l, route, caveats, kit_adapter, catalog_adapter,
        CASE WHEN route IN ['direct', 'adapter_in_kit'] AND size(caveats) = 0 THEN 'OK'
@@ -338,12 +349,14 @@ CALL (b) {
            needed_adapter_id: CASE WHEN route = 'adapter_needed' THEN catalog_adapter.id END,
            needed_adapter_name: CASE WHEN route = 'adapter_needed' THEN catalog_adapter.name END,
            needed_adapter_price_usd: CASE WHEN route = 'adapter_needed' THEN catalog_adapter.used_price_usd END,
+           af_p_blocked: l.focus_motor = 'af_p' AND coalesce(b.af_p, 'none') = 'none'
+                         AND EXISTS { (b)-[:HAS_MOUNT]->(:Mount)<-[:HAS_MOUNT]-(l) },
            evidence: evidence
          } END) AS pairs
 }
 WITH b, pairs, [x IN pairs WHERE x.status IN ['OK', 'WARN']] AS usable
 RETURN b.id AS body_id, b.name AS body_name,
-       [(b)-[:HAS_MOUNT]->(m:Mount) | m.name][0] AS mount_name,
+       [(b)-[:HAS_MOUNT]->(m:Mount) WHERE m.id = b.mount_id | m.name][0] AS mount_name,
        pairs,
        CASE WHEN size([x IN usable WHERE x.status = 'OK']) > 0 THEN 'OK'
             WHEN size(usable) > 0 THEN 'WARN'
@@ -414,15 +427,26 @@ CALL (b, s) {
 WITH b, s, kit_path, kit_item,
      EXISTS { (b)-[:SUPPORTS_BATTERY]->(:Battery) } AND
        NOT EXISTS { MATCH (b)-[:SUPPORTS_BATTERY]->(x:Battery) WHERE x.id IN $product_ids } AS needs_supported_battery,
-     size([i IN $included WHERE i.body_id = b.id AND i.kind = 'charger']) > 0 AS included
+     size([i IN $included WHERE i.body_id = b.id AND i.kind = 'charger']) > 0 AS included,
+     size([i IN $included WHERE i.body_id = b.id AND i.kind = 'battery']) > 0 AS battery_bundled,
+     COLLECT { MATCH (s)<-[:IS_STANDARD]-(x:Battery)
+               WHERE x.id IN $product_ids
+                 AND (NOT EXISTS { (b)-[:SUPPORTS_BATTERY]->(:Battery) } OR EXISTS { (b)-[:SUPPORTS_BATTERY]->(x) })
+               RETURN {name: x.name, usb: coalesce(x.usb_charge, true)} ORDER BY x.id } AS kit_batteries
+WITH b, s, kit_path, kit_item, needs_supported_battery, included,
+     size(kit_batteries) > 0 AND NOT battery_bundled AND all(x IN kit_batteries WHERE x.usb = false) AS usb_blocked,
+     [x IN kit_batteries WHERE x.usb = false | x.name][0] AS blocked_battery
 RETURN b.id AS body_id, b.name AS body_name, s.name AS standard_name,
        kit_item.id AS item_id, kit_item.name AS item_name, included, b.usb_charging AS usb_charging,
+       CASE WHEN usb_blocked THEN blocked_battery END AS usb_blocked_battery,
        CASE WHEN kit_item IS NOT NULL OR included THEN 'OK'
+            WHEN b.usb_charging = true AND usb_blocked THEN 'MISSING'
             WHEN b.usb_charging = true THEN 'WARN'
             WHEN 'charger' IN $unresolved_kinds OR b.usb_charging IS NULL THEN 'UNKNOWN'
             ELSE 'MISSING' END AS status,
        CASE WHEN kit_item IS NOT NULL THEN 'kit_item'
             WHEN included THEN 'included_with_body'
+            WHEN b.usb_charging = true AND usb_blocked THEN 'battery_not_usb_chargeable'
             WHEN b.usb_charging = true AND needs_supported_battery THEN 'usb_with_supported_battery'
             WHEN b.usb_charging = true THEN 'usb_in_camera_only'
             WHEN 'charger' IN $unresolved_kinds THEN 'unresolved_mention'
@@ -448,13 +472,13 @@ OPTIONAL MATCH (b)-[:NEEDS_FOR_4K]->(req:SpeedClass)
 CALL (b, req) {
   OPTIONAL MATCH p = (b)-[:ACCEPTS_CARD]->(f:CardFormat)<-[:IS_FORMAT]-(x:MemoryCard)
   WHERE x.id IN $product_ids
-  WITH p, x,
+  WITH p, x, f,
        CASE WHEN x IS NULL THEN null
-            WHEN req IS NULL OR f.id <> 'sd' THEN 'ok'
+            WHEN req IS NULL OR f.id IN ['xqd', 'cfexpress-a', 'cfexpress-b'] THEN 'ok'
             WHEN EXISTS { (x)-[:RATED]->(:SpeedClass)-[:MEETS*0..3]->(req) } THEN 'ok'
             WHEN EXISTS { (x)-[:RATED]->(:SpeedClass) } THEN 'too_slow_for_4k'
             ELSE 'speed_unknown' END AS speed
-  RETURN p AS kit_path, x AS kit_item, speed
+  RETURN p AS kit_path, x AS kit_item, speed, f.id AS kit_format
   ORDER BY CASE speed WHEN 'ok' THEN 0 WHEN 'speed_unknown' THEN 1 ELSE 2 END, x.id
   LIMIT 1
 }
@@ -462,12 +486,12 @@ CALL (b, req, kit_item) {
   OPTIONAL MATCH sp = (kit_item)-[:RATED]->(:SpeedClass)-[:MEETS*0..3]->(req)<-[:NEEDS_FOR_4K]-(b)
   RETURN sp AS speed_path LIMIT 1
 }
-WITH b, req, kit_path, kit_item, speed, speed_path,
+WITH b, req, kit_path, kit_item, speed, kit_format, speed_path,
      [i IN $included WHERE i.body_id = b.id AND i.kind = 'memory_card'][0] AS bundled
-WITH b, req, kit_path, kit_item, speed, speed_path, bundled,
+WITH b, req, kit_path, kit_item, speed, kit_format, speed_path, bundled,
      CASE WHEN kit_item IS NOT NULL AND speed <> 'ok' THEN [speed] ELSE [] END AS caveats
 RETURN b.id AS body_id, b.name AS body_name, kit_item.id AS item_id, kit_item.name AS item_name,
-       bundled IS NOT NULL AS included, bundled.listing_id AS bundled_listing_id,
+       kit_format, bundled IS NOT NULL AS included, bundled.listing_id AS bundled_listing_id,
        req.name AS required_speed_4k, caveats,
        COLLECT { MATCH (b)-[:ACCEPTS_CARD]->(f:CardFormat) RETURN f.name ORDER BY f.name } AS accepted_formats,
        CASE WHEN kit_item IS NOT NULL AND size(caveats) = 0 THEN 'OK'
@@ -512,11 +536,14 @@ CALL (b, need) {
   MATCH (b)-[:HAS_MOUNT]->(:Mount)<-[:HAS_MOUNT]-(x:Lens)
   WHERE need.requirement = 'lens'
     AND EXISTS { (x)-[:COVERS]->(:SensorFormat)-[:IMAGE_CIRCLE_COVERS]->(:SensorFormat)<-[:HAS_SENSOR]-(b) }
+    AND NOT (x.focus_motor = 'screw_drive' AND coalesce(b.screw_drive_af, false) = false)
+    AND NOT (x.focus_motor = 'af_p' AND coalesce(b.af_p, 'none') <> 'full')
   RETURN x AS option, 'buy_lens' AS action, null AS for_product_id
   UNION
   MATCH (b)-[:HAS_MOUNT]->(:Mount)<-[:FITS_BODY_MOUNT]-(a:Adapter)-[:ACCEPTS_LENS_MOUNT]->(:Mount)<-[:HAS_MOUNT]-(x:Lens)
   WHERE need.requirement = 'lens' AND a.id IN $product_ids
     AND EXISTS { (x)-[:COVERS]->(:SensorFormat)-[:IMAGE_CIRCLE_COVERS]->(:SensorFormat)<-[:HAS_SENSOR]-(b) }
+    AND NOT (a.af_support = 'in_lens_motor_only' AND x.focus_motor = 'screw_drive')
   RETURN DISTINCT x AS option, 'buy_lens' AS action, null AS for_product_id
   UNION
   MATCH (b)-[:HAS_MOUNT]->(:Mount)<-[:FITS_BODY_MOUNT]-(x:Adapter)-[:ACCEPTS_LENS_MOUNT]->(:Mount)<-[:HAS_MOUNT]-(kl:Lens)
@@ -534,7 +561,7 @@ CALL (b, need) {
   UNION
   MATCH (b)-[:ACCEPTS_CARD]->(f:CardFormat)<-[:IS_FORMAT]-(x:MemoryCard)
   WHERE need.requirement = 'memory_card'
-    AND (f.id <> 'sd'
+    AND (f.id IN ['xqd', 'cfexpress-a', 'cfexpress-b']
          OR NOT EXISTS { (b)-[:NEEDS_FOR_4K]->(:SpeedClass) }
          OR EXISTS { (x)-[:RATED]->(:SpeedClass)-[:MEETS*0..3]->(:SpeedClass)<-[:NEEDS_FOR_4K]-(b) })
   RETURN x AS option, 'buy_memory_card' AS action, null AS for_product_id
@@ -557,7 +584,8 @@ WHERE p.kind <> 'body'
 WITH p,
   CASE p.kind
     WHEN 'lens' THEN
-         EXISTS { MATCH (p)-[:HAS_MOUNT]->(:Mount)<-[:HAS_MOUNT]-(b:Body) WHERE b.id IN $body_ids }
+         EXISTS { MATCH (p)-[:HAS_MOUNT]->(:Mount)<-[:HAS_MOUNT]-(b:Body)
+                  WHERE b.id IN $body_ids AND NOT (p.focus_motor = 'af_p' AND coalesce(b.af_p, 'none') = 'none') }
       OR EXISTS { MATCH (p)-[:HAS_MOUNT]->(:Mount)<-[:ACCEPTS_LENS_MOUNT]-(:Adapter)-[:FITS_BODY_MOUNT]->(:Mount)<-[:HAS_MOUNT]-(b:Body)
                   WHERE b.id IN $body_ids }
     WHEN 'adapter' THEN
@@ -574,6 +602,9 @@ WITH p,
   END AS fits_a_kit_body
 WHERE NOT fits_a_kit_body
 RETURN p.id AS product_id, p.name AS name, p.kind AS kind,
+       p.kind = 'lens' AND p.focus_motor = 'af_p' AND EXISTS {
+         MATCH (p)-[:HAS_MOUNT]->(:Mount)<-[:HAS_MOUNT]-(b:Body) WHERE b.id IN $body_ids
+       } AS af_p_unsupported,
        p.kind = 'battery' AND EXISTS {
          MATCH (p)-[:IS_STANDARD]->(:BatteryStandard)<-[:USES_BATTERY]-(b:Body)
          WHERE b.id IN $body_ids
@@ -592,7 +623,8 @@ MATCH (b:Body {id: body_id})
 RETURN c.id AS product_id, c.name AS name, b.id AS body_id, b.name AS body_name,
   CASE c.kind
     WHEN 'lens' THEN CASE
-      WHEN EXISTS { (c)-[:HAS_MOUNT]->(:Mount)<-[:HAS_MOUNT]-(b) } THEN 'fits'
+      WHEN EXISTS { (c)-[:HAS_MOUNT]->(:Mount)<-[:HAS_MOUNT]-(b) }
+           AND NOT (c.focus_motor = 'af_p' AND coalesce(b.af_p, 'none') = 'none') THEN 'fits'
       WHEN EXISTS { MATCH (c)-[:HAS_MOUNT]->(:Mount)<-[:ACCEPTS_LENS_MOUNT]-(a:Adapter)-[:FITS_BODY_MOUNT]->(:Mount)<-[:HAS_MOUNT]-(b)
                     WHERE a.id IN $product_ids } THEN 'fits_with_kit_adapter'
       WHEN EXISTS { (c)-[:HAS_MOUNT]->(:Mount)<-[:ACCEPTS_LENS_MOUNT]-(:Adapter)-[:FITS_BODY_MOUNT]->(:Mount)<-[:HAS_MOUNT]-(b) }
@@ -611,10 +643,12 @@ ORDER BY product_id, body_id
 """
 
 BODY_SUGGESTIONS = """// BODY_SUGGESTIONS   (no body in the kit)
-MATCH (b:Body)-[:HAS_MOUNT]->(bm:Mount)
-WITH b, bm,
-  COLLECT { MATCH (l:Lens)-[:HAS_MOUNT]->(bm) WHERE l.id IN $product_ids RETURN l.id ORDER BY l.id } AS direct_lens_ids,
-  COLLECT { MATCH (l:Lens)-[:HAS_MOUNT]->(:Mount)<-[:ACCEPTS_LENS_MOUNT]-(:Adapter)-[:FITS_BODY_MOUNT]->(bm)
+MATCH (b:Body)
+WITH b,
+  COLLECT { MATCH (b)-[:HAS_MOUNT]->(:Mount)<-[:HAS_MOUNT]-(l:Lens)
+            WHERE l.id IN $product_ids AND NOT (l.focus_motor = 'af_p' AND coalesce(b.af_p, 'none') = 'none')
+            RETURN DISTINCT l.id ORDER BY l.id } AS direct_lens_ids,
+  COLLECT { MATCH (b)-[:HAS_MOUNT]->(:Mount)<-[:FITS_BODY_MOUNT]-(:Adapter)-[:ACCEPTS_LENS_MOUNT]->(:Mount)<-[:HAS_MOUNT]-(l:Lens)
             WHERE l.id IN $product_ids RETURN DISTINCT l.id ORDER BY l.id } AS adaptable_lens_ids
 WITH b, direct_lens_ids, [x IN adaptable_lens_ids WHERE NOT x IN direct_lens_ids] AS adapter_lens_ids
 WITH b, direct_lens_ids, adapter_lens_ids, size(direct_lens_ids) + size(adapter_lens_ids) AS usable_lenses

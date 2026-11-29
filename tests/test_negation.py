@@ -76,7 +76,8 @@ CASES = {
 UNCLEAR = {
     "Sony a7 III. It does have a battery but I lost the charger": ([["sony-a7-iii", ["battery"]]], "charger"),
     "Canon EOS R6 body, batt included, charger not (use usb-c)": ([["canon-eos-r6", ["battery"]]], "charger"),
-    "Fujifilm X-T3 body, comes with everything except the charger": ([["fujifilm-x-t3", []]], "charger"),
+    # "Everything" covers the battery; the charger is the item in doubt.
+    "Fujifilm X-T3 body, comes with everything except the charger": ([["fujifilm-x-t3", ["battery"]]], "charger"),
     "Nikon Z6 body, needs a new battery": ([["nikon-z6", []]], "battery"),
 }
 

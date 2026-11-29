@@ -20,7 +20,51 @@ from kitwise.spelling import alias_pattern, ends_in_generation, number_after
 CLAUSE_SPLIT_RE = re.compile(r"[\n;!?()]|(?<!\d),|,(?!\d{3}(?!\d))|(?<!\d)\.(?!\d)|\s-\s")
 PARAGRAPH_SPLIT_RE = re.compile(r"\n[ \t]*\n")
 NEGATIVE_ANSWER_RE = re.compile(
-    r"\?[ \t]*(?:nope|nah|no)(?=[ \t]*(?:[.,!?;\r\n$]|$))", re.IGNORECASE
+    r"[?:][ \t]*(?:nope|nah|no|none)(?=[ \t]*(?:[.,!?;\r\n$]|$))", re.IGNORECASE
+)
+# A lens or accessory sold on its own with a fault ("for parts", "fungus", "AF not working") is not a working item.
+ITEM_FAULT_RE = re.compile(
+    r"(?<![a-z0-9])(?:for (?:parts|spares)(?: or repair)?|parts only|spares or repair|as[ -]is|"
+    r"(?:does not|doesn t|won t|will not|can t|cannot) (?:power on|turn on|work|focus|autofocus|zoom|charge|hold (?:a )?charge|read|format)|"
+    r"not (?:working|tested)|non[ -]working|untested|broken|faulty|defective|err(?:or)? ?\d{1,3}|"
+    r"fungus|haze|hazy|separation|mou?ld|"
+    r"(?:af|autofocus|focus|aperture|zoom|stabili[sz](?:er|ation)|vr|ois|motor) (?:is )?(?:not working|broken|stuck|fails|failure|issues?|problems?|errors?))"
+    r"(?![a-z0-9])"
+)
+_FAULT_NEGATORS = frozenset({"no", "without", "zero", "never", "not", "nothing", "free"})
+_FAULT_LIST_WORDS = frozenset({
+    "fungus", "haze", "hazy", "separation", "mold", "mould", "scratches", "scratch", "marks", "dust", "dents",
+    "or", "and", "nor", "any", "signs", "of", ",", "/", "issues", "problems",
+})
+# "Sony 85 1.8": a focal length and an aperture name a lens even without "mm" or "f".
+FOCAL_APERTURE_RE = re.compile(r"(?<![a-z0-9.\-])\d{2,3}(?:-\d{2,3})?(?:mm)? f?\d{1,2}\.\d(?![a-z0-9.])")
+# A thread size names a cap, filter or hood, not a lens: "58mm lens cap", "UV filter 58mm".
+LENS_ACCESSORY_AFTER_RE = re.compile(
+    r"^\s+(?:lens\s+)?(?:caps?|filters?|hoods?|(?:step[ -]?(?:up|down)\s+)?rings?|threads?|uv|cpl|nd\d*|polari[sz]ers?)(?![a-z0-9])"
+)
+LENS_ACCESSORY_BEFORE_RE = re.compile(r"(?:^| )(?:uv|cpl|nd\d*|polari[sz]er|filters?|caps?|hoods?)\s+$")
+# A title that marks the post as sold or as a request to buy.
+NOT_FOR_SALE_RE = re.compile(
+    r"^(?:sold|wtb|wanted|iso|in search of|looking for|looking to buy)(?![a-z0-9])(?! (?:separately|as|with|out))"
+    r"|(?:^| )sold$"
+)
+# The lens's parts, not the lens: "lens cap broken" says nothing about the optics.
+LENS_PART_RE = re.compile(r"(?<![a-z0-9])lens (?:caps?|hoods?|cloth|pen|filters?|bag|case|pouch|mount cap|box)(?![a-z0-9])")
+# "64GB SDXC U3", "SD card V30": an SD card whose speed class the listing states.
+SD_WORD_RE = re.compile(r"(?<![a-z0-9])(?:micro ?)?sd(?:hc|xc)?(?: cards?)?(?![a-z0-9])")
+SD_SPEED_RE = re.compile(r"(?<![a-z0-9])(v90|v60|v30|u3|v10|u1|class 10|c10)(?![a-z0-9])")
+SD_SPEED_PRODUCTS = {"v90": "generic-sd-v90", "v60": "generic-sd-v60", "v30": "generic-sd-v30", "u3": "generic-sd-v30",
+                     "v10": "generic-sd-v10", "u1": "generic-sd-v10", "class 10": "generic-sd-v10", "c10": "generic-sd-v10"}
+# "kit lens" names a lens without saying which one.
+UNNAMED_LENS_RE = re.compile(r"(?<![a-z0-9])(?<!no )(?<!without )(?:kit|stock|standard) lens(?:es)?(?![a-z0-9])")
+# "$450" becomes "usd 450" in a clause; an "ask the seller" line should not quote the price.
+PRICE_WORDS_RE = re.compile(r"(?:^| )usd(?: \d[\d.,]*k?)?(?= |$)")
+# "with everything" and "everything included" cover the battery and charger a camera comes with
+# (not a memory card). "Everything works" says nothing about what is included.
+EVERYTHING_RE = re.compile(
+    r"(?<![a-z0-9])(?:(?:with|comes with|come with|includes|including|incl) "
+    r"(?:everything|all (?:the )?(?:original )?accessories)|everything (?:is )?included|everything in the box|"
+    r"all (?:the )?(?:original )?accessories (?:are )?included)(?![a-z0-9])"
 )
 UNSUPPORTED_BODIES = (
     (re.compile(r"\b(?:(?:canon )?(?:eos )?r5[ -]?c)\b"), "Canon EOS R5 C", ("canon-eos-r5",)),
@@ -66,6 +110,8 @@ def normalize(text: str) -> str:
     """Return the catalog form of ``text``."""
     normalized = text.replace("\u03b1", "a").replace("\u0391", "a").lower()
     normalized = re.sub(r"\bf/\s*(?=\d)", "f", normalized)
+    normalized = re.sub(r"(?<![\d.])(\d{2,3}(?:-\d{2,3})?(?:\s?mm)?)\s?/\s?(\d{1,2}(?:\.\d)?)(?![\d/])", r"\1 f\2", normalized)
+    normalized = re.sub(r"(?<![\d.:])1:(?=\d)", "f", normalized)
     normalized = re.sub(r"(\d)\s+mm\b", r"\1mm", normalized)
     normalized = re.sub(r"[^a-z0-9./+\-]+", " ", normalized)
     return re.sub(r"\s+", " ", normalized).strip()
@@ -259,10 +305,17 @@ def _clauses(raw_text: str) -> list[str]:
 
 # A parenthesized mount is part of a lens name. Other parentheses still delimit clauses.
 _MOUNT_QUALIFIER = re.compile(
-    r"\(\s*((?:for )?(?:sony[ -]e|fuji(?:film)?[ -]x|nikon[ -]z|canon[ -]rf)(?:[ -]mount)?)\s*\)",
+    r"\(\s*((?:for )?(?:sony[ -]e|fuji(?:film)?[ -]x|nikon[ -][zf]|canon[ -](?:rf|ef(?:-?[sm])?)|(?<=for )(?:canon|nikon)"
+    r"|ef(?:-?[sm])?[ -]mount|f[ -]mount|ef(?:-?[sm])?|rf(?:-s)?)(?:[ -]mount)?)\s*\)",
     re.IGNORECASE,
 )
 _CLAUSE_PARTS_RE = re.compile("(" + CLAUSE_SPLIT_RE.pattern + ")")
+_NO_MARK_LEAD = re.compile("(^|\n)[ \t]*[\u274c\u2716\u2717\u2718\U0001F6AB\u26d4\u274e]\ufe0f?[ \t]*")
+_NO_MARK = re.compile("[ \t]*[\u274c\u2716\u2717\u2718\U0001F6AB\u26d4\u274e]\ufe0f?")
+_YES_MARK_LEAD = re.compile("(^|\n)[ \t]*[\u2705\u2714\u2611\u2713]\ufe0f?[ \t]*")
+_YES_MARK = re.compile("[ \t]*[\u2705\u2714\u2611\u2713]\ufe0f?")
+# "16gb sd" and "64GB SDXC" name an SD card even without the word "card".
+_SD_SHORTHAND = re.compile(r"(?<![a-z0-9])\d+\s?gb\s?sd(?:hc|xc)?(?![a-z0-9])(?!\s*cards?(?![a-z0-9]))", re.IGNORECASE)
 
 
 def _sentences(paragraph: str) -> list[list[str]]:
@@ -270,6 +323,12 @@ def _sentences(paragraph: str) -> list[list[str]]:
     # Keep a dollar amount from looking like a camera generation after punctuation is stripped.
     paragraph = re.sub(r"\$\s*(?=\d)", "USD ", paragraph)
     paragraph = _MOUNT_QUALIFIER.sub(r" \1;", paragraph)
+    # Checklists: "❌ charger" / "charger ❌" is not included; "✅ battery" / "battery ✅" is.
+    paragraph = _NO_MARK_LEAD.sub(r"\1no ", paragraph)
+    paragraph = _NO_MARK.sub(" not included", paragraph)
+    paragraph = _YES_MARK_LEAD.sub(r"\1", paragraph)
+    paragraph = _YES_MARK.sub(" included", paragraph)
+    paragraph = _SD_SHORTHAND.sub(lambda match: match.group(0) + " card", paragraph)
     sentences: list[list[str]] = [[]]
     for index, part in enumerate(_CLAUSE_PARTS_RE.split(NEGATIVE_ANSWER_RE.sub(" not included.", paragraph))):
         if index % 2:
@@ -501,7 +560,10 @@ def _unknown_lenses(
     tokens: list[tuple[str, int, int]],
 ) -> bool:
     found = False
-    for match in LENS_LIKE_RE.finditer(clause):
+    matches = list(LENS_LIKE_RE.finditer(clause)) + list(FOCAL_APERTURE_RE.finditer(clause))
+    for match in matches:
+        if LENS_ACCESSORY_AFTER_RE.match(clause[match.end():]) or LENS_ACCESSORY_BEFORE_RE.search(clause[:match.start()]):
+            continue  # "58mm lens cap", "UV filter 58mm": a thread size, not a lens
         found = True
         span = (match.start(), match.end())
         if _overlaps(span, spans):
@@ -633,6 +695,11 @@ def _finalize(
             "reason": "generic_without_body",
             "candidates": [],
         })
+    for kind in [kind for kind in includes if kind in excluded]:
+        includes.remove(kind)
+        excluded.remove(kind)
+        said = " / ".join(hit["text"] for hit in generic_hits if hit["kind"] == kind)
+        unresolved.append({"text": said[:80], "kind_hint": kind, "reason": "unclear", "candidates": []})
     final_offers = []
     for position, offer in enumerate(deduped):
         offer_includes = (
@@ -656,13 +723,14 @@ def _finalize(
     final_unresolved = []
     for number, item in enumerate(kept, start=1):
         reason = item["reason"]
+        text = PRICE_WORDS_RE.sub("", item["text"]).strip() or item["text"]
         if reason in ("no_match", "unknown_variant"):
-            suggestions = vocab.suggest(item["text"], item["kind_hint"])
+            suggestions = vocab.suggest(text, item["kind_hint"])
         else:
             suggestions = []
         mention = {
             "id": listing_id + "-U" + str(number),
-            "text": item["text"],
+            "text": text,
             "kind_hint": item["kind_hint"],
             "reason": reason,
             "candidates": sorted(item["candidates"]),
@@ -692,6 +760,7 @@ def parse_listing(listing_id: str, raw_text: str, vocab: Vocabulary) -> dict:
     loose: list[dict] = []
     sale_context = BodySaleContext()
     for clause, context in _clause_contexts(raw_text):
+        clause_start = len(unresolved)
         spans: list[tuple[int, int]] = []
         nongeneric_kinds: set[str] = set()
         unambiguous_kinds: set[str] = set()
@@ -725,13 +794,21 @@ def parse_listing(listing_id: str, raw_text: str, vocab: Vocabulary) -> dict:
             generic_matches, clause, offers, unresolved, nongeneric_kinds, unambiguous_kinds,
             excluded, is_negated,
         )
+        _rated_sd_card(clause, offers, offer_start, unambiguous_kinds, is_negated, vocab)
+        hits_before = len(generic_hits)
         _generic_keywords(clause, spans, unambiguous_kinds, generic_hits, tokens, is_negated, unresolved)
+        if EVERYTHING_RE.search(clause) and any(offer["kind"] == "body" for offer in offers):
+            named = {hit["kind"] for hit in generic_hits[hits_before:]} | set(unambiguous_kinds)
+            for kind in ("battery", "charger"):
+                if kind not in named and not any(item["kind_hint"] == kind for item in unresolved):
+                    generic_hits.append({"kind": kind, "negated": False, "text": "everything"})
         if EXCLUDES_LENS_RE.search(clause):
             _add_unique(excluded, "lens")
         had_lens = _unknown_lenses(clause, spans, unresolved, tokens)
         matched = specific_matches + generic_matches
         names_model = any(row.kind in ("body", "lens", None) for _start, _end, row in matched)
-        if not had_lens and not names_model:
+        asked_body = any(item["kind_hint"] == "body" for item in unresolved[clause_start:])
+        if not had_lens and not names_model and not asked_body:
             branded = (not matched or _loose_model_code(tokens, spans)) and _brand_rule(clause, vocab, unresolved)
             if not branded:
                 loose.extend(_loose_codes(clause, tokens, spans, vocab))
@@ -750,6 +827,44 @@ def parse_listing(listing_id: str, raw_text: str, vocab: Vocabulary) -> dict:
             })
         else:
             _add_unique(excluded, "body")
+    if blocked and not any(offer["kind"] == "body" for offer in usable):
+        generic_hits.clear()  # the battery or charger of a faulty or absent camera raises no "which camera?" question
+    _resolve_ambiguous_from_listing(raw_text, unresolved, usable, vocab)
+    title = normalize(_title(raw_text))
+    if NOT_FOR_SALE_RE.search(title):
+        for offer in list(usable):
+            usable.remove(offer)
+            blocked.add(offer["product_id"])
+        generic_hits.clear()  # no "which camera is the battery for?" on a sold or wanted post
+        unresolved.append({"text": _title(raw_text), "kind_hint": "body" if any(o["kind"] == "body" for o in offers) else None,
+                           "reason": "not_for_sale", "candidates": []})
+    lens_offers = [offer for offer in usable if offer["kind"] == "lens"]
+    if lens_offers and any(offer["kind"] == "body" for offer in offers):
+        evidence = _item_fault(raw_text, lambda clause: LENS_WORD_RE.search(clause) and not LENS_PART_RE.search(clause))
+        for offer in lens_offers if evidence else []:
+            usable.remove(offer)
+            blocked.add(offer["product_id"])
+            unresolved.append({
+                "text": evidence[:80], "kind_hint": "lens", "reason": "item_condition",
+                "candidates": [offer["product_id"]],
+            })
+    if not any(offer["kind"] == "body" for offer in offers):
+        evidence = _item_fault(raw_text)
+        for offer in [offer for offer in usable if offer["kind"] != "body"] if evidence else []:
+            usable.remove(offer)
+            blocked.add(offer["product_id"])
+            unresolved.append({
+                "text": evidence[:80], "kind_hint": offer["kind"], "reason": "item_condition",
+                "candidates": [offer["product_id"]],
+            })
+    if (not any(offer["kind"] == "lens" for offer in usable)
+            and not any(item["kind_hint"] == "lens" for item in unresolved)
+            and "lens" not in excluded):
+        for clause, _context in _clause_contexts(raw_text):
+            match = UNNAMED_LENS_RE.search(clause)
+            if match:
+                unresolved.append({"text": match.group(0), "kind_hint": "lens", "reason": "no_match", "candidates": []})
+                break
     parsed = _finalize(
         listing_id,
         _title(raw_text),
@@ -765,6 +880,66 @@ def parse_listing(listing_id: str, raw_text: str, vocab: Vocabulary) -> dict:
     if blocked:
         parsed["excluded_product_ids"] = sorted(blocked)
     return parsed
+
+
+def _item_fault(raw_text: str, about: Any = None) -> str | None:
+    """Return the clause that reports a fault, ignoring "no fungus, haze or scratches" and "fungus free".
+
+    ``about`` limits the search to clauses it accepts (for example, clauses that mention the lens).
+    """
+    for clause, context in _clause_contexts(raw_text):
+        if about is not None and not about(clause):
+            continue
+        for match in ITEM_FAULT_RE.finditer(clause):
+            if re.match(r"[ -]?free(?![a-z0-9])", clause[match.end():]):
+                continue
+            negated = False
+            for token in reversed(list(context.before) + clause[:match.start()].split()):
+                if token in _FAULT_NEGATORS:
+                    negated = True
+                    break
+                if token not in _FAULT_LIST_WORDS:
+                    break
+            if not negated:
+                return clause
+    return None
+
+
+def _rated_sd_card(
+    clause: str, offers: list[dict], start: int, unambiguous_kinds: set[str], is_negated: NegationCheck, vocab: Vocabulary
+) -> None:
+    """Read "64GB SDXC U3" or "SD card V30" as an SD card of that speed class when no card model is named."""
+    speed = SD_SPEED_RE.search(clause)
+    sd = SD_WORD_RE.search(clause)
+    if not speed or not sd or is_negated(sd.span(), True) in (OUT, UNCLEAR):
+        return
+    product_id = SD_SPEED_PRODUCTS[speed.group(1)]
+    clause_offers = offers[start:]
+    if any(offer["kind"] == "memory_card" and offer["product_id"] != "generic-sd" for offer in clause_offers):
+        return  # a named card ("SanDisk Extreme PRO ... V30") keeps its own rating
+    offers[start:] = [offer for offer in clause_offers if offer["product_id"] != "generic-sd"]
+    offers.append({"product_id": product_id, "kind": "memory_card"})
+    unambiguous_kinds.add("memory_card")
+
+
+def _resolve_ambiguous_from_listing(
+    raw_text: str, unresolved: list[dict], offers: list[dict], vocab: Vocabulary
+) -> None:
+    """Settle a "which mount?" mention when the listing names exactly one of its mounts elsewhere."""
+    text = normalize(raw_text)
+    rows = {row.alias: row for row in vocab.aliases}
+    for item in list(unresolved):
+        row = rows.get(item["text"]) if item["reason"] == "ambiguous" else None
+        if row is None:
+            continue
+        kept = [
+            product_id
+            for product_id, patterns in zip(row.product_ids, row.mount_patterns)
+            if any(pattern.search(text) for pattern in patterns)
+        ]
+        if len(kept) == 1:
+            unresolved.remove(item)
+            offers.append({"product_id": kept[0], "kind": row.kind})
 
 
 _LISTING_SPLIT_RE = re.compile(r"^\s*-{3,}\s*$", re.MULTILINE)

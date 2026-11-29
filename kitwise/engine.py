@@ -113,8 +113,13 @@ def _lens_detail(row: dict, best: dict | None, pairs: list[dict]) -> str:
                 text += " It is an APS-C lens on a full-frame body, so the camera shoots in crop mode."
             elif caveat == "af_limited":
                 text += f" Autofocus through {adapter} can be slow or limited."
-            elif caveat == "manual_focus_only":
+            elif caveat == "manual_focus_only" and adapter:
                 text += f" {lens} has no focus motor, so through {adapter} it is manual focus only."
+            elif caveat == "manual_focus_only":
+                text += f" {lens} has no focus motor and {body} cannot drive it, so it is manual focus only."
+            elif caveat == "af_p_limited":
+                text += (f" {body} supports AF-P lenses only with limits: it needs current firmware, "
+                         "and some lens controls, such as VR on or off, may not work.")
         return text
     if row["status"] == "UNKNOWN":
         return (
@@ -124,6 +129,9 @@ def _lens_detail(row: dict, best: dict | None, pairs: list[dict]) -> str:
     needed = _first_needs_adapter(pairs)
     if needed:
         return f"{needed['lens_name']} needs {needed['needed_adapter_name']} to fit {body}."
+    blocked = next((pair for pair in pairs if pair.get("af_p_blocked")), None)
+    if blocked:
+        return f"{blocked['lens_name']} is an AF-P lens, and {body} cannot focus it, even manually."
     if pairs:
         return f"No lens in this kit fits {body} ({mount}), even with an adapter."
     return f"There is no lens in this kit for {body} ({mount})."
@@ -159,6 +167,8 @@ def _charging_detail(row: dict) -> str:
         return f"{item} charges {standard} batteries."
     if reason == "included_with_body":
         return f"The {body} listing includes a charger."
+    if reason == "battery_not_usb_chargeable":
+        return f"No charger, and {row['usb_blocked_battery']} cannot be charged in {body} over USB."
     if reason == "usb_in_camera_only":
         return f"No charger, but {body} can charge its battery in camera over USB."
     if reason == "usb_with_supported_battery":
@@ -178,6 +188,9 @@ def _memory_detail(row: dict) -> str:
     caveats = list(row.get("caveats") or [])
     if reason == "kit_item" and "too_slow_for_4k" in caveats:
         return f"{item} fits {body}, but it is rated below {req}, the minimum for 4K video."
+    if reason == "kit_item" and "speed_unknown" in caveats and row.get("kit_format") == "cf":
+        return (f"{item} fits {body}, but its speed is unknown; "
+                "4K video on a CompactFlash card needs UDMA 7, 100 MB/s or faster.")
     if reason == "kit_item" and "speed_unknown" in caveats:
         return f"{item} fits {body}, but its speed rating is unknown; 4K video needs {req} or faster."
     if reason == "kit_item":
@@ -261,6 +274,11 @@ def _ask_seller(item: dict, candidate_names: list[str]) -> str:
         return "Ask the seller which version it is: " + " or ".join(candidate_names) + "."
     if reason == "body_condition":
         return "Ask the seller to demonstrate that the camera powers on and can take a photo."
+    if reason == "not_for_sale":
+        return f"Check that this is really for sale: the listing says '{item.get('text')}'."
+    if reason == "item_condition":
+        name = candidate_names[0] if candidate_names else "the item"
+        return f"Ask the seller to confirm that {name} works. The listing says: '{item.get('text')}'."
     if reason == "usb_charging_unknown":
         return f"Ask the seller whether a compatible battery charger comes with the {item['text']}."
     if reason == "unknown_variant":
@@ -480,6 +498,8 @@ def _incompatible_detail(row: dict) -> str:
     target = ""
     if evidence and len(evidence[0].get("nodes") or []) > 1:
         target = evidence[0]["nodes"][1]["name"]
+    if kind == "lens" and row.get("af_p_unsupported"):
+        return f"{name} is an AF-P lens; no body in this kit can focus it, even manually."
     if kind == "lens":
         return f"{name} uses the {target} mount; no body in this kit takes it, even with an adapter."
     if kind == "adapter":

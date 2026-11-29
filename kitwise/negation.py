@@ -37,7 +37,7 @@ LIST_WORDS = frozenset({
     ",", "-", "and", "or", "nor", "a", "an", "the", "any", "its", "their", "of", "original", "oem",
     "genuine", "spare", "extra", "second", "one", "two", "three", "x", "battery", "batteries",
     "batt", "batts", "charger", "chargers", "chrgr", "chgr", "usb", "usb-c", "memory", "card",
-    "cards", "sd", "microsd", "cfexpress", "xqd", "adapter", "adapters", "lens", "lenses", "cap",
+    "cards", "sd", "microsd", "cfexpress", "xqd", "cf", "compactflash", "adapter", "adapters", "lens", "lenses", "cap",
     "caps", "strap", "straps", "box", "manual", "cable", "cables", "cord", "hood", "bag", "case",
     "camera", "body", "kit", "wall", "plug", "power", "type",
 })
@@ -81,7 +81,8 @@ PREFIX_POSITIVE_RE = re.compile(r"(?:^| )(?:with|w/|includes|including|included|
 # but not "Canon EOS R6 body, missing battery door".
 POSTFIX_CUE_RE = re.compile(
     r"^(?:(?:(?:is|are|was|were) )?(?:not (?:included|incl|inc|provided|supplied)|missing|excluded|sold separately)"
-    r"|(?:isn t|aren t|wasn t|weren t) (?:included|provided|supplied))(?: in the box)?(?: ,|$)"
+    r"|(?:isn t|aren t|wasn t|weren t) (?:included|provided|supplied))(?: in the box)?"
+    r"(?: usd \d[\d.,]*k?(?: obo| firm| ono)?)?(?: ,|$)"
 )
 POSTFIX_POSITIVE_RE = re.compile(r"^(?:(?:is|are) )?(?:included|incl|inc|provided|supplied)(?![a-z0-9])")
 # A clause that is only a cue opens (or closes) a list on the following lines.

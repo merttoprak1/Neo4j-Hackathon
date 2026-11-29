@@ -7,8 +7,11 @@ import re
 
 PRICE_RE = re.compile(
     r"\$\s?(?P<k>\d+(?:\.\d+)?)\s?k\b"
-    r"|\$\s?(?P<d>\d{1,3}(?:,\d{3})+|\d+)(?:\.(?P<dc>\d{1,2}))?"
-    r"|(?P<u>\d{1,3}(?:,\d{3})+|\d+)(?:\.(?P<uc>\d{1,2}))?\s?(?:usd|dollars)\b",
+    r"|\$\s?(?P<d>\d{1,3}(?:,\d{3})+|\d{1,3}(?:\.\d{3})+(?!\d)|\d+)(?:\.(?P<dc>\d{1,2}))?"
+    r"|(?P<u>\d{1,3}(?:,\d{3})+|\d{1,3}(?:\.\d{3})+(?!\d)|\d+)(?:\.(?P<uc>\d{1,2}))?\s?(?:usd|dollars)\b"
+    r"|\busd\s?(?P<v>\d{1,3}(?:,\d{3})+|\d{1,3}(?:\.\d{3})+(?!\d)|\d+)(?:\.(?P<vc>\d{1,2}))?"
+    # "450$": a standalone number, not the end of a model code ("LP-E6 $30") or the start of the next price.
+    r"|(?<![a-z0-9.\-])(?P<a>\d{1,3}(?:,\d{3})+|\d{1,3}(?:\.\d{3})+(?!\d)|\d+)(?:\.(?P<ac>\d{1,2}))?\s?\$(?!\s?\d)",
     re.IGNORECASE,
 )
 _FOREIGN = r"(?:cad|aud|nzd|hkd|sgd|mxn|twd|eur|gbp|canadian|australian)"
@@ -38,9 +41,10 @@ def parse_price(raw_text: str) -> float | None:
         if match.group("k") is not None:
             amount = float(match.group("k")) * 1000
         else:
-            whole = match.group("d") or match.group("u")
-            fraction = match.group("dc") or match.group("uc") or "0"
-            amount = float(whole.replace(",", "") + "." + fraction)
+            whole = match.group("d") or match.group("u") or match.group("a") or match.group("v")
+            fraction = match.group("dc") or match.group("uc") or match.group("ac") or match.group("vc") or "0"
+            # "1.100" with three digits after the dot is a thousands separator, as in "$1.100".
+            amount = float(whole.replace(",", "").replace(".", "") + "." + fraction)
         if math.isfinite(amount):
             target = asking if _ASKING.search(before) else unlabeled
             target.add(round(amount, 2))
@@ -53,7 +57,7 @@ def parse_price(raw_text: str) -> float | None:
 _FAULT = (
     r"(?:for (?:parts|spares)(?: or repair)?|parts only|spares or repair|as[ -]is for repair|"
     r"(?:does not|doesn t|won t|will not) (?:power on|turn on|work)|"
-    r"not (?:working|powering on|tested)|non[ -]working|untested|broken|faulty|dead)"
+    r"not (?:working|powering on|tested)|non[ -]working|untested|broken|faulty|dead|err(?:or)? ?\d{1,3})"
 )
 _ABSENT = (
     r"(?:(?:original |empty )?(?:box|packaging) only|no (?:camera(?: body)?|body)(?: included)?|"
@@ -62,9 +66,12 @@ _ABSENT = (
 _REFERENCE_PREFIX = re.compile(
     r"(?:^for|\b(?:fits|compatible with|works with)|"
     r"\b(?:box|packaging|cage|case|cap|strap|plate|grip|cover|protector|charger|battery|"
-    r"adapter|lens|designed|made)(?: only)? for) (?:the |a |an )?$"
+    r"adapter|lens|designed|made)(?: only)? for|\b(?:dummy|replica|fake|display (?:model|unit))(?: of| for)?) (?:the |a |an )?$"
 )
-_REFERENCE_SUFFIX = re.compile(r"^\s+(?:(?:camera |body )?(?:cage|case|cap|strap|grip|plate|cover)|screen protector|(?:original |empty )?(?:box|packaging) only)\b")
+_REFERENCE_SUFFIX = re.compile(
+    r"^\s+(?:(?:camera |body )?(?:cage|case|cap|strap|grip|plate|cover)|screen protector|(?:original |empty )?(?:box|packaging) only|"
+    r"(?:non[ -]?working |non[ -]?functional )?(?:dummy|replica|display (?:model|unit|dummy)|mock[ -]?up)(?: (?:model|unit|camera))?)\b"
+)
 _FAULT_PREFIX = re.compile(r"(?<!not )(?<!never )\b" + _FAULT + r"(?: (?:body|camera))?\s*$")
 _FAULT_SUFFIX = re.compile(r"^\s+(?:(?:body|camera)\s+)?(?:is\s+)?" + _FAULT + r"\b")
 _BODY_NOTICE = re.compile(
@@ -74,11 +81,14 @@ _BODY_NOTICE = re.compile(
 _NO_BODY_NOTICE = re.compile(r"^" + _ABSENT + r"(?=$| (?:usd|in|here|and|or|for sale)\b)")
 
 
+_ERROR_CODE = re.compile(r"(?<![a-z0-9])err(?:or)? ?\d{1,3}(?![a-z0-9])")
+
+
 def body_notice(clause: str) -> str | None:
     """Classify a separate statement about the preceding camera."""
     if _NO_BODY_NOTICE.match(clause):
         return "reference"
-    if _BODY_NOTICE.match(clause):
+    if _BODY_NOTICE.match(clause) or _ERROR_CODE.search(clause):
         return "body_condition"
     return None
 

@@ -15,7 +15,7 @@ from pathlib import Path
 from kitwise.store import Store
 
 ROOT = Path(__file__).resolve().parents[1]
-EXPECTED_ROWS = (6, 2, 10, 4, 2, 3, 176)
+EXPECTED_ROWS = (6, 2, 12, 7, 2, 3, 261)
 
 
 def _load(name: str):

@@ -272,8 +272,8 @@ class ServerTests(unittest.TestCase):
     def test_query_string_is_ignored(self) -> None:
         status, _content_type, body = self._call("GET", "/api/health?ignored=1")
         self.assertEqual(status, 200)
-        self.assertEqual(body["nodes"], 1206)
-        self.assertEqual(body["relationships"], 1859)
+        self.assertEqual(body["nodes"], 1742)
+        self.assertEqual(body["relationships"], 2672)
 
     def test_health_stats_parsers_and_kits(self) -> None:
         status, content_type, body = self._call("GET", "/api/health")
@@ -282,13 +282,13 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(body["ok"], True)
         self.assertEqual(body["store"], "data/kitwise.rl")
         self.assertEqual(body["relate_version"], "1.2.0")
-        self.assertEqual(body["nodes"], 1206)
-        self.assertEqual(body["relationships"], 1859)
+        self.assertEqual(body["nodes"], 1742)
+        self.assertEqual(body["relationships"], 2672)
 
         status, _content_type, stats = self._call("GET", "/api/stats")
         self.assertEqual(status, 200)
-        self.assertEqual(stats["nodes"], 1206)
-        self.assertEqual(stats["relationships"], 1859)
+        self.assertEqual(stats["nodes"], 1742)
+        self.assertEqual(stats["relationships"], 2672)
         self.assertEqual(stats["fingerprint"], self.store.fingerprint())
         self.assertIn("Body", stats["labels"])
 
@@ -588,7 +588,7 @@ class ServerTests(unittest.TestCase):
         self.assertIn("Cache-Control: no-store", text)
         self.assertNotIn("Access-Control", text)
         self.assertTrue(text.startswith("HTTP/1.1 200"))
-        self.assertEqual(json.loads(body.decode("utf-8"))["nodes"], 1206)
+        self.assertEqual(json.loads(body.decode("utf-8"))["nodes"], 1742)
 
     def test_server_stays_single_threaded_and_loopback_only(self) -> None:
         self.assertTrue(issubclass(KitwiseHTTPServer, HTTPServer))

@@ -6,6 +6,9 @@ catalog does not need every spelling:
 - Generations: an alias that ends in a Roman numeral, such as "a7 iii", also matches
   "a7 mark iii", "a7 mk3", "a7 mk 3", "a7 m3", "a7iii" and "a7 lll" (letter l for I).
   A bare digit ("z6 2") is not accepted: it could be a quantity, so it stays unresolved.
+- Apertures: "f1.4" also matches "1.4", as in "EF 50mm 1.4".
+- Focal lengths: "50mm" also matches "50", as in "Nikkor Z 50 1.8 S".
+- Stabilization: "IS" may come before STM or USM ("ef-s 18-135mm stm" matches "EF-S 18-135mm IS STM").
 - Separators: a space in an alias also matches a hyphen ("eos r6" matches "eos-r6"). A hyphen
   next to a letter is optional ("x-t3" matches "xt3" and "x t3"). A space may sit between a
   digit and the letter after it ("f4l" matches "f4 l"), and, in a hyphenated model code, a
@@ -47,7 +50,19 @@ def _token_pattern(token: str) -> str:
 
 
 def _phrase(phrase: str) -> str:
-    return r"[ \-]".join(_token_pattern(token) for token in phrase.split(" "))
+    tokens = phrase.split(" ")
+    parts = []
+    for index, token in enumerate(tokens):
+        if re.match(r"f\d", token):
+            part = "f?" + _token_pattern(token[1:])
+        elif re.fullmatch(r"[\d.\-]+mm", token):
+            part = _token_pattern(token[:-2]) + "(?:mm)?"
+        else:
+            part = _token_pattern(token)
+        if token in ("stm", "usm") and (index == 0 or tokens[index - 1] != "is"):
+            part = r"(?:is[ \-])?" + part
+        parts.append(part)
+    return r"[ \-]".join(parts)
 
 
 def _generation(roman: str) -> str:

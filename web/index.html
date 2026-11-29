@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>KITWISE · Will these camera parts work together?</title>
+  <title>KITWISE · Will these used camera or PC parts work together?</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/static/styles.css">
 </head>
@@ -52,6 +52,13 @@
     <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 4v16M7.5 20h9M5 7h14M5 7l-2.5 6a2.6 2.6 0 0 0 5 0zM19 7l-2.5 6a2.6 2.6 0 0 0 5 0z"/></symbol>
     <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4.5h11.5l-2.2 3.7 2.2 3.8H5"/></symbol>
     <symbol id="i-code" viewBox="0 0 24 24"><path d="M8.5 7L3.5 12l5 5M15.5 7l5 5-5 5"/></symbol>
+    <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="1.5"/><rect x="9.5" y="9.5" width="5" height="5"/><path d="M9.5 3.5v3M14.5 3.5v3M9.5 17.5v3M14.5 17.5v3M3.5 9.5h3M3.5 14.5h3M17.5 9.5h3M17.5 14.5h3"/></symbol>
+    <symbol id="i-ram" viewBox="0 0 24 24"><rect x="2.5" y="7" width="19" height="8.5" rx="1"/><path d="M6 10v2.5M9.5 10v2.5M13 10v2.5M16.5 10v2.5M4.5 15.5V18M19.5 15.5V18"/></symbol>
+    <symbol id="i-gpu" viewBox="0 0 24 24"><rect x="2.5" y="6.5" width="17" height="10" rx="1.5"/><circle cx="8.5" cy="11.5" r="2.6"/><circle cx="14.8" cy="11.5" r="2.6"/><path d="M19.5 9h2M4.5 16.5v2.5h7"/></symbol>
+    <symbol id="i-drive" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="8" rx="1.5"/><path d="M6.5 12h6M17 12h.5"/></symbol>
+    <symbol id="i-fan" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><circle cx="12" cy="12" r="1.6"/><path d="M12 10.4c0-3 1.2-4.6 3.2-4.6 1.4 0 2 1.3 1.4 2.4-.8 1.4-2.6 2-4.6 2.2M13.6 12c3 0 4.6 1.2 4.6 3.2 0 1.4-1.3 2-2.4 1.4-1.4-.8-2-2.6-2.2-4.6M12 13.6c0 3-1.2 4.6-3.2 4.6-1.4 0-2-1.3-1.4-2.4.8-1.4 2.6-2 4.6-2.2M10.4 12c-3 0-4.6-1.2-4.6-3.2 0-1.4 1.3-2 2.4-1.4 1.4.8 2 2.6 2.2 4.6"/></symbol>
+    <symbol id="i-tower" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="1.5"/><path d="M9 6.5h6M9 9.5h6"/><circle cx="12" cy="16" r="2"/></symbol>
+    <symbol id="i-board" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="1.5"/><rect x="7" y="7" width="5" height="5"/><path d="M14.5 7h3M14.5 9.5h3M7 15h10.5M7 17.5h10.5"/></symbol>
   </svg>
 
   <a class="skip-link" href="#main">Skip to content</a>
@@ -63,7 +70,8 @@
       </a>
       <nav class="site-nav" id="site-nav" aria-label="Main">
         <a class="nav-link" href="#/" data-nav="home">Home</a>
-        <a class="nav-link mobile-only" href="#/check" data-nav="check">Check a kit</a>
+        <a class="nav-link mobile-only" href="#/check" data-nav="check">Check a camera kit</a>
+        <a class="nav-link" href="/pc">Check a PC</a>
         <a class="nav-link" href="#/how" data-nav="how">How it works</a>
         <a class="nav-link" href="#/guide" data-nav="guide">Guide</a>
         <a class="nav-link" href="#/about" data-nav="about">About</a>
@@ -74,7 +82,7 @@
           <svg class="icon icon-sun"><use href="#i-sun"></use></svg>
           <svg class="icon icon-moon"><use href="#i-moon"></use></svg>
         </button>
-        <a class="btn btn-primary btn-sm nav-cta" href="#/check" data-nav="check">Check a kit<svg class="icon"><use href="#i-arrow-right"></use></svg></a>
+        <a class="btn btn-primary btn-sm nav-cta" href="#/check" data-nav="check">Check a camera kit<svg class="icon"><use href="#i-arrow-right"></use></svg></a>
         <button type="button" id="menu-toggle" class="icon-btn menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="site-nav">
           <svg class="icon icon-menu"><use href="#i-menu"></use></svg>
           <svg class="icon icon-close"><use href="#i-x"></use></svg>
@@ -87,11 +95,12 @@
         <section class="hero" aria-labelledby="home-title">
           <div class="hero-copy">
             <p class="eyebrow-pill"><svg class="icon"><use href="#i-sparkles"></use></svg>Built on Relate · works offline</p>
-            <h1 id="home-title" tabindex="-1">Know your used camera kit works <span class="hl">before you pay.</span></h1>
-            <p class="lead">Paste the listings you're looking at. KITWISE follows the real connections between bodies, lenses, adapters, batteries and memory cards, then tells you what works, what's missing, the cheapest fix and what to ask the seller.</p>
+            <h1 id="home-title" tabindex="-1">Know your used camera kit or PC build works <span class="hl">before you pay.</span></h1>
+            <p class="lead">Paste the listings you're looking at. KITWISE follows the real connections between the parts, from lens mounts and battery families to CPU sockets, RAM types and case clearances, then tells you what works, what's missing, the cheapest fix and what to ask the seller.</p>
             <div class="hero-ctas">
-              <a class="btn btn-primary btn-lg" href="#/check">Check a kit<svg class="icon"><use href="#i-arrow-right"></use></svg></a>
-              <a class="btn btn-soft btn-lg" href="#/how">How it works</a>
+              <a class="btn btn-primary btn-lg" href="#/check"><svg class="icon"><use href="#i-camera"></use></svg>Check a camera kit</a>
+              <a class="btn btn-soft btn-lg" href="/pc"><svg class="icon"><use href="#i-tower"></use></svg>Check a PC build</a>
+              <a class="btn btn-ghost btn-lg" href="#/how">How it works</a>
             </div>
             <ul class="trust-row">
               <li><svg class="icon"><use href="#i-lock"></use></svg>No account, no tracking</li>
@@ -110,10 +119,22 @@
         </section>
 
         <section class="stats-band" aria-label="The graph in numbers">
-          <div><strong data-health="nodes">1206</strong><span>graph nodes</span></div>
-          <div><strong data-health="relationships">1859</strong><span>relationships</span></div>
-          <div><strong>72</strong><span>mirrorless bodies</span></div>
-          <div><strong>104</strong><span>lenses</span></div>
+          <div><strong>310</strong><span>camera parts</span></div>
+          <div><strong data-health="nodes">1742</strong><span>camera graph nodes</span></div>
+          <div><strong>335</strong><span>PC parts</span></div>
+          <div><strong data-pc-health="nodes">1770</strong><span>PC graph nodes</span></div>
+        </section>
+
+        <section class="section" aria-labelledby="catalogs-title">
+          <div class="section-head">
+            <p class="eyebrow">Two catalogs, one engine</p>
+            <h2 id="catalogs-title">Cameras and PCs, checked the same way</h2>
+            <p>Each catalog is its own Relate file. The reader, the rules for every verdict and the report are the same.</p>
+          </div>
+          <div class="feature-grid pair-grid">
+            <article class="feature"><span class="tile-icon"><svg class="icon"><use href="#i-camera"></use></svg></span><h3>Camera kits</h3><p>107 bodies, 141 lenses, adapters, batteries, chargers and memory cards from Sony, Canon, Nikon, Fujifilm and more. Four checks per body: lens, battery, charging and memory card. From <code>data/kitwise.rl</code>.</p><p><a class="link-arrow" href="#/check">Check a camera kit<svg class="icon"><use href="#i-arrow-right"></use></svg></a></p></article>
+            <article class="feature"><span class="tile-icon"><svg class="icon"><use href="#i-tower"></use></svg></span><h3>PC builds</h3><p>71 processors, 59 motherboards, 91 graphics cards, RAM, coolers, cases, power supplies and drives from 30 brands. Seven checks per motherboard: processor and BIOS, RAM, graphics, storage, cooling, case and power. From <code>data/pc.rl</code>.</p><p><a class="link-arrow" href="/pc">Check a PC build<svg class="icon"><use href="#i-arrow-right"></use></svg></a></p></article>
+          </div>
         </section>
 
         <section class="section" aria-labelledby="why-title">
@@ -122,11 +143,19 @@
             <h2 id="why-title">Used gear rarely arrives as a working kit</h2>
             <p>Build a kit from three sellers and the parts have to agree with each other. These are the misses that cost people money.</p>
           </div>
+          <p class="grid-label"><svg class="icon"><use href="#i-camera"></use></svg>Camera kits</p>
           <div class="problem-grid">
             <article class="problem-card fam-optics"><span class="tile-icon"><svg class="icon"><use href="#i-lens"></use></svg></span><h3>The wrong mount</h3><p>A lens made for another system won't attach, or it needs an adapter that can limit autofocus.</p></article>
             <article class="problem-card fam-power"><span class="tile-icon"><svg class="icon"><use href="#i-battery"></use></svg></span><h3>The wrong battery</h3><p>Batteries look alike but come in families that don't swap between bodies.</p></article>
             <article class="problem-card fam-power"><span class="tile-icon"><svg class="icon"><use href="#i-plug"></use></svg></span><h3>No way to charge</h3><p>Some bodies charge over USB. Others are stuck without the right charger.</p></article>
             <article class="problem-card fam-storage"><span class="tile-icon"><svg class="icon"><use href="#i-card"></use></svg></span><h3>A card that won't do</h3><p>The wrong format won't fit, and a slow SD card can't keep up with 4K video.</p></article>
+          </div>
+          <p class="grid-label"><svg class="icon"><use href="#i-tower"></use></svg>PC builds</p>
+          <div class="problem-grid">
+            <article class="problem-card fam-optics"><span class="tile-icon"><svg class="icon"><use href="#i-cpu"></use></svg></span><h3>The wrong socket or BIOS</h3><p>An AM5 chip won't go in an AM4 board, and a newer chip on an older board may need a BIOS update first.</p></article>
+            <article class="problem-card fam-storage"><span class="tile-icon"><svg class="icon"><use href="#i-ram"></use></svg></span><h3>The wrong RAM</h3><p>DDR5 won't fit a DDR4 board, and laptop RAM won't fit a desktop.</p></article>
+            <article class="problem-card fam-power"><span class="tile-icon"><svg class="icon"><use href="#i-gpu"></use></svg></span><h3>A card too long for the case</h3><p>A 358 mm RTX 4090 doesn't fit a case built for 330 mm cards, and neither does a tall cooler.</p></article>
+            <article class="problem-card fam-power"><span class="tile-icon"><svg class="icon"><use href="#i-plug"></use></svg></span><h3>A power supply too weak</h3><p>A 650 W supply can't run a card that asks for 850 W, and an ATX supply won't fit an SFX case.</p></article>
           </div>
         </section>
 
@@ -138,7 +167,7 @@
           </div>
           <ol class="steps">
             <li class="step"><span class="step-num">1</span><h3>Paste the listings</h3><p>Copy each listing as it is: title, description, price. Shorthand like “w/ 2 batts + chrgr” is fine.</p></li>
-            <li class="step"><span class="step-num">2</span><h3>The graph checks every connection</h3><p>Each part is matched to the catalog. Then Relate follows mounts, adapters, sensor coverage, battery families, card formats and speed classes.</p></li>
+            <li class="step"><span class="step-num">2</span><h3>The graph checks every connection</h3><p>Each part is matched to the catalog. Then Relate follows mounts, adapters, battery families and card speeds for a camera, or sockets, chipsets, RAM types, board sizes, clearances and power for a PC.</p></li>
             <li class="step"><span class="step-num">3</span><h3>Get a clear answer</h3><p>A verdict, the cheapest way to finish the kit, questions for the seller, and the exact path behind each answer.</p></li>
           </ol>
           <p class="section-link"><a class="link-arrow" href="#/guide">How to use it, step by step<svg class="icon"><use href="#i-arrow-right"></use></svg></a></p>
@@ -170,18 +199,18 @@
             <article class="verdict-card st-READY"><span class="vc-icon"><svg class="icon"><use href="#i-check-circle"></use></svg></span><p class="vc-label">Ready</p><p>The kit has the parts for basic shooting. See the report for limits and incompatible extras.</p></article>
             <article class="verdict-card st-NEEDS_PARTS"><span class="vc-icon"><svg class="icon"><use href="#i-wrench"></use></svg></span><p class="vc-label">Needs parts</p><p>A camera body is known and something is missing. You get the cheapest fix and the new total.</p></article>
             <article class="verdict-card st-UNKNOWN"><span class="vc-icon"><svg class="icon"><use href="#i-help"></use></svg></span><p class="vc-label">Unknown</p><p>Something can't be confirmed from the listing. You get the exact question to ask.</p></article>
-            <article class="verdict-card st-NO_BODY"><span class="vc-icon"><svg class="icon"><use href="#i-camera"></use></svg></span><p class="vc-label">No body</p><p>There's no camera body yet. You see which bodies would use your lenses.</p></article>
+            <article class="verdict-card st-NO_BODY"><span class="vc-icon"><svg class="icon"><use href="#i-camera"></use></svg></span><p class="vc-label">No body</p><p>There's no camera body or motherboard yet. You see which ones would use your parts.</p></article>
           </div>
         </section>
 
         <section class="cta-band" aria-labelledby="cta-title">
           <div>
             <h2 id="cta-title">See it work in ten seconds</h2>
-            <p>Eight real-world demo kits are ready to open. No setup, no sign-in.</p>
+            <p>Eight camera kits and six PC builds are ready to open. No setup, no sign-in.</p>
           </div>
           <div class="cta-actions">
-            <a class="btn btn-invert btn-lg" href="#/check">Browse demo kits<svg class="icon"><use href="#i-arrow-right"></use></svg></a>
-            <a class="btn btn-ghost-invert btn-lg" href="#paste">Paste your own listings</a>
+            <a class="btn btn-invert btn-lg" href="#/check">Camera demo kits<svg class="icon"><use href="#i-arrow-right"></use></svg></a>
+            <a class="btn btn-ghost-invert btn-lg" href="/pc">PC demo builds</a>
           </div>
         </section>
       </div>
@@ -189,8 +218,8 @@
       <div class="view" data-view="check" hidden>
         <div class="page-head">
           <div>
-            <h1 tabindex="-1">Check a kit</h1>
-            <p class="tagline">Will these used camera parts work together? Answers from a graph, not a guess.</p>
+            <h1 tabindex="-1">Check a camera kit</h1>
+            <p class="tagline">Will these used camera parts work together? Answers from a graph, not a guess. <a href="/pc">Checking a PC build instead?</a></p>
           </div>
           <p id="store-badge" class="store-pill" title="The local Relate store every answer comes from">
             <span class="live-dot" aria-hidden="true"></span><span id="store-badge-text">Opening the local graph…</span>
@@ -408,8 +437,8 @@ relate / kitwise-demo</pre>
         <div class="page-body">
           <ol class="pipeline">
             <li class="pipe-step"><span class="pipe-icon"><svg class="icon"><use href="#i-clipboard"></use></svg></span><div><p class="pipe-kicker">Step 1 · Read</p><h2>Read the listing</h2><p>An offline rules parser picks out model names, shorthand such as “A7III”, “batts” or “chrgr”, the price, and phrases like “body only” or “no charger”. With a Gemini key, Gemini reads the listing too, including odd wording and other languages. The two readings are merged: the AI can add what the rules missed but never remove what they found, and a disagreement becomes a question for the seller. Either way, it only lists what the text says.</p></div></li>
-            <li class="pipe-step"><span class="pipe-icon"><svg class="icon"><use href="#i-link"></use></svg></span><div><p class="pipe-kicker">Step 2 · Match</p><h2>Match each mention to one product</h2><p>Every mention is compared with 914 names that sellers actually use for catalog products. If it matches exactly one product, it is in. If it matches none, or more than one, it stays UNKNOWN, with the closest products as suggestions.</p></div></li>
-            <li class="pipe-step"><span class="pipe-icon"><svg class="icon"><use href="#i-graph"></use></svg></span><div><p class="pipe-kicker">Step 3 · Check</p><h2>Follow the connections</h2><p>For every camera body, Cypher queries walk the Relate graph to answer four questions. Does a lens fit, directly or through an adapter, and does it cover the sensor? Is there a battery from the right family? Is there a way to charge it? Is there a memory card of the right format, fast enough for 4K?</p></div></li>
+            <li class="pipe-step"><span class="pipe-icon"><svg class="icon"><use href="#i-link"></use></svg></span><div><p class="pipe-kicker">Step 2 · Match</p><h2>Match each mention to one product</h2><p>Every mention is compared with the names sellers actually use for catalog products: 1,356 for cameras and 1,261 for PC parts. If it matches exactly one product, it is in. If it matches none, or more than one, it stays UNKNOWN, with the closest products as suggestions.</p></div></li>
+            <li class="pipe-step"><span class="pipe-icon"><svg class="icon"><use href="#i-graph"></use></svg></span><div><p class="pipe-kicker">Step 3 · Check</p><h2>Follow the connections</h2><p>For every camera body, Cypher queries walk the Relate graph to answer four questions. Does a lens fit, directly or through an adapter, and does it cover the sensor? Is there a battery from the right family? Is there a way to charge it? Is there a memory card of the right format, fast enough for 4K? For a PC, the same queries ask seven questions per motherboard: processor and BIOS, RAM, graphics, storage, cooling, case clearances and power.</p></div></li>
             <li class="pipe-step"><span class="pipe-icon"><svg class="icon"><use href="#i-scale"></use></svg></span><div><p class="pipe-kicker">Step 4 · Decide</p><h2>Turn the checks into one verdict</h2><p>Fixed rules, applied in a fixed order, combine the checks. Once a body is known, a missing part outranks an unknown one. Warnings, such as charging only over USB, don't block READY.</p></div></li>
             <li class="pipe-step"><span class="pipe-icon"><svg class="icon"><use href="#i-route"></use></svg></span><div><p class="pipe-kicker">Step 5 · Explain</p><h2>Show the answer and the proof</h2><p>The report lists the cheapest fix for each missing part, the items that won't work, the questions to ask the seller, and the graph path behind every check.</p></div></li>
           </ol>
@@ -418,7 +447,7 @@ relate / kitwise-demo</pre>
             <span class="callout-icon"><svg class="icon"><use href="#i-shield"></use></svg></span>
             <div>
               <h2>The graph decides, never the AI</h2>
-              <p>An AI reading mode, if you turn one on, may only turn listing text into candidate mentions. Every verdict, missing part, price and UNKNOWN comes from Cypher queries over <code>data/kitwise.rl</code>. If the AI fails, KITWISE falls back to the offline parser.</p>
+              <p>An AI reading mode, if you turn one on, may only turn listing text into candidate mentions. Every verdict, missing part, price and UNKNOWN comes from Cypher queries over <code>data/kitwise.rl</code> (cameras) or <code>data/pc.rl</code> (PC parts). If the AI fails, KITWISE falls back to the offline parser.</p>
             </div>
           </aside>
 
@@ -426,14 +455,14 @@ relate / kitwise-demo</pre>
             <h2 id="graph-title">Inside the graph</h2>
             <p>Compatibility is a set of relationships, so KITWISE stores it as one. A lens fits a body when a path connects them.</p>
             <ul class="chip-row" aria-label="Graph size">
-              <li class="stat-chip"><strong data-health="nodes">1206</strong> nodes</li>
-              <li class="stat-chip"><strong data-health="relationships">1859</strong> relationships</li>
-              <li class="stat-chip"><strong>72</strong> bodies</li>
-              <li class="stat-chip"><strong>104</strong> lenses</li>
-              <li class="stat-chip"><strong>8</strong> adapters</li>
-              <li class="stat-chip"><strong>11</strong> batteries</li>
-              <li class="stat-chip"><strong>11</strong> chargers</li>
-              <li class="stat-chip"><strong>13</strong> memory cards</li>
+              <li class="stat-chip"><strong data-health="nodes">1742</strong> nodes</li>
+              <li class="stat-chip"><strong data-health="relationships">2672</strong> relationships</li>
+              <li class="stat-chip"><strong>107</strong> bodies</li>
+              <li class="stat-chip"><strong>141</strong> lenses</li>
+              <li class="stat-chip"><strong>9</strong> adapters</li>
+              <li class="stat-chip"><strong>19</strong> batteries</li>
+              <li class="stat-chip"><strong>15</strong> chargers</li>
+              <li class="stat-chip"><strong>19</strong> memory cards</li>
             </ul>
             <div class="table-wrap">
               <table class="rel-table">
@@ -481,7 +510,7 @@ relate / kitwise-demo</pre>
         <header class="page-hero">
           <p class="eyebrow">Guide</p>
           <h1 tabindex="-1">How to use KITWISE</h1>
-          <p class="lead">Check a kit in about a minute: paste the listings, read the verdict, and ask the seller about anything KITWISE can't confirm. This page also lists what it can't read yet.</p>
+          <p class="lead">Check a kit in about a minute: paste the listings, read the verdict, and ask the seller about anything KITWISE can't confirm. This page also lists what it can't read yet. <a href="/pc">PC builds</a> work the same way.</p>
         </header>
         <div class="page-body">
           <section class="page-section" aria-labelledby="guide-steps-title">
@@ -566,19 +595,19 @@ relate / kitwise-demo</pre>
       <div class="view" data-view="about" hidden>
         <header class="page-hero">
           <p class="eyebrow">About</p>
-          <h1 tabindex="-1">Honest answers for second-hand camera gear</h1>
+          <h1 tabindex="-1">Honest answers for second-hand camera gear and PC parts</h1>
           <p class="lead">KITWISE exists to answer one question before you spend money: will these parts work together?</p>
         </header>
         <div class="page-body">
           <div class="info-grid">
-            <article class="info-card"><span class="tile-icon"><svg class="icon"><use href="#i-flag"></use></svg></span><h2>Our purpose</h2><p>Buying used is a great way to afford good gear. But a kit put together from several sellers often has a gap: a lens for the wrong mount, a battery from another family, no charger, a card that's too slow. KITWISE catches those gaps before you pay, and tells you how to close them for the least money.</p></article>
+            <article class="info-card"><span class="tile-icon"><svg class="icon"><use href="#i-flag"></use></svg></span><h2>Our purpose</h2><p>Buying used is a great way to afford good gear. But a kit put together from several sellers often has a gap: a lens for the wrong mount, a battery from another family, no charger, a card that's too slow; or a processor for another socket, DDR5 for a DDR4 board, a graphics card too long for the case. KITWISE catches those gaps before you pay, and tells you how to close them for the least money.</p></article>
             <article class="info-card"><span class="tile-icon"><svg class="icon"><use href="#i-graph"></use></svg></span><h2>Why a graph</h2><p>Compatibility is made of connections: bodies to mounts, adapters between mounts, batteries to families. A graph stores those connections directly, so every answer is a path you can follow, not a score you have to trust.</p></article>
             <article class="info-card"><span class="tile-icon"><svg class="icon"><use href="#i-shield"></use></svg></span><h2>Our principles</h2><ul class="check-list"><li>The graph decides. AI only reads.</li><li>Never guess: unclear means UNKNOWN.</li><li>Show the proof for every answer.</li><li>Private and offline by default.</li></ul></article>
           </div>
 
           <section class="page-section" aria-labelledby="hackathon-title">
             <h2 id="hackathon-title">Built for the Relate by Neo4j Hackathon</h2>
-            <p>KITWISE is an entry for the Relate by Neo4j Hackathon, whose theme is “Context, connected”. The whole knowledge base is a single Relate file, <code>data/kitwise.rl</code>, which the app opens read-only. The same file can be queried from the Relate command line, by an AI agent over MCP, or drawn in Neo4j Browser.</p>
+            <p>KITWISE is an entry for the Relate by Neo4j Hackathon, whose theme is “Context, connected”. Each catalog is a single Relate file the app opens read-only: <code>data/kitwise.rl</code> for cameras and <code>data/pc.rl</code> for PC parts. The same files can be queried from the Relate command line, by an AI agent over MCP, or drawn in Neo4j Browser.</p>
           </section>
 
           <section class="page-section" aria-labelledby="stack-title">
@@ -593,7 +622,8 @@ relate / kitwise-demo</pre>
 
           <section class="page-section" aria-labelledby="coverage-title">
             <h2 id="coverage-title">What's covered</h2>
-            <p>A curated catalog of 72 mirrorless camera bodies on the Sony E, Canon RF, Nikon Z and Fujifilm X systems, covering the current generations from 2018 up to the Sony a7R VI of May 2026, plus 104 lenses, 8 adapters, 11 batteries, 11 chargers and 13 memory cards that go with them. Bodies come from Canon, Nikon, Sony and Fujifilm; lenses also from Sigma, Tamron, Samyang and Viltrox; adapters from Canon, Nikon, Metabones, Fringer and Sigma; memory cards from SanDisk, Lexar, Kingston, ProGrade Digital and Sony. DSLRs, Canon EF-M and Fujifilm GFX bodies, Panasonic and OM System cameras, cinema-only bodies, flashes, grips and filters aren't covered, and anything outside the catalog is reported as UNKNOWN.</p>
+            <p>A curated catalog of 107 camera bodies: 72 mirrorless bodies on the Sony E, Canon RF, Nikon Z and Fujifilm X systems (the current generations from 2018 up to the Sony a7R VI of May 2026), 5 Canon EOS M bodies, and 30 popular Canon and Nikon DSLRs. It adds 141 lenses, 9 adapters, 19 batteries, 15 chargers and 19 memory cards (including CompactFlash) that go with them. Bodies come from Canon, Nikon, Sony and Fujifilm; lenses also from Sigma, Tamron, Samyang and Viltrox; adapters from Canon, Nikon, Metabones, Fringer and Sigma; memory cards from SanDisk, Lexar, Kingston, ProGrade Digital and Sony. Older DSLRs (such as the original 5D and 7D, the D800 and D7100), Fujifilm GFX bodies, Panasonic and OM System cameras, cinema-only bodies, flashes, grips and filters aren't covered, and anything outside the catalog is reported as UNKNOWN.</p>
+            <p>The PC catalog has 335 parts from 30 brands. There are 71 processors, from Ryzen 2000 to 9000 on AM4 and AM5, and Intel 10th to 14th gen and Core Ultra on LGA1200, LGA1700 and LGA1851. There are 59 motherboards and 91 graphics cards, from the GTX 10 series to the RTX 50 series, Radeon RX 6000 to 9000, and Intel Arc. The rest are 19 RAM kits, 26 coolers, 18 cases, 31 power supplies and 20 drives. Laptops, older sockets and parts outside the catalog are reported as UNKNOWN.</p>
           </section>
 
           <section class="page-section" aria-labelledby="faq-title">
@@ -645,6 +675,7 @@ relate / kitwise-demo</pre>
               <h2><svg class="icon"><use href="#i-book"></use></svg>Catalog limits</h2>
               <ul>
                 <li>Only products in the catalog are known. Everything else is reported as UNKNOWN.</li>
+                <li>PC parts: BIOS support is set per chipset, so a board made after a processor launched may still be asked about. A graphics card named only by its chip ("RTX 3080") has no known length.</li>
                 <li>The offline reader reads English listings and common wording. The <a href="#/guide">Guide</a> lists what it can't read yet.</li>
                 <li>The 4K card speed is the minimum for each body's standard 4K recording. Higher-bitrate modes can need faster cards.</li>
                 <li>Batteries are grouped by family. Some bodies charge in camera only with the newest member of a family.</li>
@@ -684,13 +715,14 @@ relate / kitwise-demo</pre>
             <span class="brand-mark" aria-hidden="true"><svg class="icon"><use href="#i-logo"></use></svg></span>
             <span class="brand-word">KITWISE</span>
           </a>
-          <p>Check used camera kits before you buy. Answers from a graph, not a guess.</p>
+          <p>Check used camera kits and PC builds before you buy. Answers from a graph, not a guess.</p>
           <p class="store-pill footer-store"><span class="live-dot" aria-hidden="true"></span><span data-store-text>Opening the local graph…</span></p>
         </div>
         <nav aria-label="Product">
           <p class="footer-title">Product</p>
           <ul>
-            <li><a href="#/check">Check a kit</a></li>
+            <li><a href="#/check">Check a camera kit</a></li>
+            <li><a href="/pc">Check a PC build</a></li>
             <li><a href="#paste">Paste listings</a></li>
             <li><a href="#/how">How it works</a></li>
             <li><a href="#/guide">Guide</a></li>
@@ -706,7 +738,7 @@ relate / kitwise-demo</pre>
         </nav>
       </div>
       <div class="footer-bottom">
-        <p><svg class="icon"><use href="#i-database"></use></svg><span>Every answer comes from <code>data/kitwise.rl</code> through Relate, offline. Prices are illustrative estimates. Camera facts are curated for this demo; verify before buying.</span></p>
+        <p><svg class="icon"><use href="#i-database"></use></svg><span>Every answer comes from <code>data/kitwise.rl</code> (cameras) or <code>data/pc.rl</code> (PC parts) through Relate, offline. Prices are illustrative estimates. Facts are curated for this demo; verify before buying.</span></p>
         <p>An entry for the Relate by Neo4j Hackathon.</p>
       </div>
     </footer>
