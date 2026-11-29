@@ -1,0 +1,52 @@
+{
+  "listings": [
+    {"id": "PC01", "source": "demo", "raw_text": "Ryzen 5 5600X + MSI MAG B550 Tomahawk combo\nBIOS updated to latest, tested working. $200"},
+    {"id": "PC02", "source": "demo", "raw_text": "Corsair Vengeance LPX 16GB (2x8GB) DDR4 3200MHz - $30"},
+    {"id": "PC03", "source": "demo", "raw_text": "NVIDIA GeForce RTX 3070 Founders Edition, never mined, no artifacts. $280"},
+    {"id": "PC04", "source": "demo", "raw_text": "Samsung 970 EVO Plus 1TB NVMe, 92% health. $45"},
+    {"id": "PC05", "source": "demo", "raw_text": "Thermalright Peerless Assassin 120 SE, AM4/AM5 brackets included. $25"},
+    {"id": "PC06", "source": "demo", "raw_text": "Corsair 4000D Airflow case with Corsair RM750x PSU, all cables. $120"},
+
+    {"id": "PC11", "source": "demo", "raw_text": "AMD Ryzen 7 7800X3D, boxed, never overclocked. $320"},
+    {"id": "PC12", "source": "demo", "raw_text": "MSI MAG B550 Tomahawk motherboard, I/O shield included. $90"},
+    {"id": "PC13", "source": "demo", "raw_text": "G.Skill Trident Z5 RGB 32GB (2x16GB) DDR5-6000 CL30. $85"},
+    {"id": "PC14", "source": "demo", "raw_text": "RTX 4070 Super FE, like new. $480"},
+
+    {"id": "PC21", "source": "demo", "raw_text": "ITX build parts: ASUS ROG Strix Z790-I Gaming WIFI + Intel Core i7-13700K. $380"},
+    {"id": "PC22", "source": "demo", "raw_text": "ASUS ROG Strix RTX 4090 OC, original box. $1,600"},
+    {"id": "PC23", "source": "demo", "raw_text": "Cooler Master NR200P case + Arctic Liquid Freezer III 360. $140"},
+    {"id": "PC24", "source": "demo", "raw_text": "Corsair RM850x 850W PSU, fully modular. $85"},
+    {"id": "PC25", "source": "demo", "raw_text": "G.Skill Flare X5 32GB (2x16GB) DDR5 6000 + WD Black SN850X 1TB. $140"},
+
+    {"id": "PC31", "source": "demo", "raw_text": "MSI PRO Z690-A WIFI DDR4 + Intel i5-14600K, pulled from a working PC. $260"},
+    {"id": "PC32", "source": "demo", "raw_text": "Kingston Fury Beast 16GB DDR4 3200 (2x8GB). $28"},
+    {"id": "PC33", "source": "demo", "raw_text": "MSI RTX 3080 Gaming X Trio 10GB, used for gaming only. $380"},
+    {"id": "PC34", "source": "demo", "raw_text": "Corsair 4000D Airflow, white, minor scratches. $55"},
+    {"id": "PC35", "source": "demo", "raw_text": "Noctua NH-D15 with both fans, original box. Seasonic Focus GX-850. $130"},
+    {"id": "PC36", "source": "demo", "raw_text": "Crucial P3 Plus 1TB NVMe SSD $40"},
+
+    {"id": "PC51", "source": "demo", "raw_text": "MSI PRO B760M-A WIFI motherboard + Intel Core i5-13400F, tested. $190"},
+    {"id": "PC52", "source": "demo", "raw_text": "Corsair Vengeance LPX 32GB (2x16GB) DDR4 3200 $55"},
+    {"id": "PC53", "source": "demo", "raw_text": "MSI GeForce RTX 4060 Ventus 2X Black 8G OC $240"},
+    {"id": "PC54", "source": "demo", "raw_text": "Lian Li Lancool 216 case, Thermalright Phantom Spirit 120 SE cooler, Corsair CX650M PSU. $130"},
+    {"id": "PC55", "source": "demo", "raw_text": "WD Black SN770 1TB NVMe $45"},
+
+    {"id": "PC41", "source": "demo", "raw_text": "Ryzen 5 7600 with the stock Wraith Stealth cooler. $140"},
+    {"id": "PC42", "source": "demo", "raw_text": "Kingston Fury Beast 32GB DDR5 5600 (2x16GB) $70"},
+    {"id": "PC43", "source": "demo", "raw_text": "Cooler Master MasterBox Q300L micro ATX case $30"}
+  ],
+  "kits": [
+    {"id": "pc-a", "name": "AM4 gaming build", "listing_ids": ["PC01", "PC02", "PC03", "PC04", "PC05", "PC06"],
+     "blurb": "Six used listings for a Ryzen 5000 gaming PC. Do they make a working build?"},
+    {"id": "pc-b", "name": "AM5 chip on an AM4 board", "listing_ids": ["PC11", "PC12", "PC13", "PC14"],
+     "blurb": "A 7800X3D, DDR5 and a B550 board: the processor and the RAM do not fit the board."},
+    {"id": "pc-c", "name": "Small case, big parts", "listing_ids": ["PC21", "PC22", "PC23", "PC24", "PC25"],
+     "blurb": "A Mini-ITX build with an RTX 4090 and a 360 mm cooler in an NR200P."},
+    {"id": "pc-d", "name": "Ask the seller", "listing_ids": ["PC31", "PC32", "PC33", "PC34", "PC35", "PC36"],
+     "blurb": "A BIOS version, a cooler mounting kit and a card length that the listings do not state."},
+    {"id": "pc-e", "name": "Which version of the board?", "listing_ids": ["PC51", "PC52", "PC53", "PC54", "PC55"],
+     "blurb": "The PRO B760M-A WIFI comes in DDR4 and DDR5 versions. Only one works with this RAM."},
+    {"id": "pc-f", "name": "No motherboard yet", "listing_ids": ["PC41", "PC42", "PC43"],
+     "blurb": "A Ryzen 7000 processor, DDR5 and a Micro-ATX case. Which board fits them all?"}
+  ]
+}

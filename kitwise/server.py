@@ -20,6 +20,8 @@ from kitwise.engine import confirm_kit, evaluate, kit_from_parsed, kit_from_stor
 from kitwise.llm_providers import GEMINI_BUDGET_SECONDS
 from kitwise.parser_llm import available_providers, parse_listing_llm
 from kitwise.parser_rules import Vocabulary, parse_listing, split_listings
+from kitwise.pc.engine import evaluate_pc
+from kitwise.pc.parser import parse_pc_listing, pc_vocabulary
 from kitwise.queries import LIST_KITS
 
 # Copied exactly from CODEX_SPEC.md §10.
@@ -38,11 +40,15 @@ _MAX_LISTING_CHARS = 5000
 _MAX_TOTAL_CHARS = 20000
 _PARSERS = {"rules", "gemini"}
 _KIT_PATH = re.compile(r"^/api/kits/([a-z0-9-]{1,40})/evaluate$")
+_PC_KIT_PATH = re.compile(r"^/api/pc/kits/([a-z0-9-]{1,40})/evaluate$")
 _WEB = Path(__file__).resolve().parents[1] / "web"
 _PAGES = {
     "/": (_WEB / "index.html", _HTML),
     "/index.html": (_WEB / "index.html", _HTML),
     "/static/app.js": (_WEB / "app.js", _JS),
+    "/pc": (_WEB / "pc.html", _HTML),
+    "/pc.html": (_WEB / "pc.html", _HTML),
+    "/static/pc.js": (_WEB / "pc.js", _JS),
     "/static/graph.js": (_WEB / "graph.js", _JS),
     "/static/styles.css": (_WEB / "styles.css", _CSS),
 }
@@ -99,8 +105,12 @@ def handle(
     path: str,
     body: bytes | None = None,
     read_gemini: GeminiReader = _read_gemini_batch,
+    pc_store: Any = None,
 ) -> tuple[int, str, bytes]:
-    """Route one request. Return ``(status, content_type, body)``."""
+    """Route one request. Return ``(status, content_type, body)``.
+
+    ``/api/pc/...`` routes use ``pc_store`` (``data/pc.rl``); every other route uses ``store``.
+    """
     if body is None:
         payload = b""
     elif isinstance(body, (bytes, bytearray)):
@@ -108,13 +118,16 @@ def handle(
     else:
         return _error(400, "bad_json", "Request body is not JSON.")
     try:
+        route = path.split("?", 1)[0]
+        if route.startswith("/api/pc/"):
+            return _dispatch_pc(pc_store, str(method).upper(), route, payload)
         return _dispatch(store, str(method).upper(), path, payload, read_gemini)
     except Exception as exc:
         detail = " ".join(str(exc).split())
         return _error(500, "internal", type(exc).__name__ + ": " + detail)
 
 
-def serve(store: Any, host: str = "127.0.0.1", port: int = 8765) -> None:
+def serve(store: Any, host: str = "127.0.0.1", port: int = 8765, pc_store: Any = None) -> None:
     """Listen on ``127.0.0.1`` until interrupted.
 
     ``store`` must already be open on this thread. A host other than
@@ -122,7 +135,7 @@ def serve(store: Any, host: str = "127.0.0.1", port: int = 8765) -> None:
     """
     if host != "127.0.0.1":
         raise ValueError("host must be 127.0.0.1")
-    handler_cls = type("BoundHandler", (Handler,), {"store": store})
+    handler_cls = type("BoundHandler", (Handler,), {"store": store, "pc_store": pc_store})
     httpd = KitwiseHTTPServer((host, port), handler_cls)
     try:
         print("http://%s:%s" % (host, httpd.server_address[1]), flush=True)
@@ -137,6 +150,7 @@ class Handler(BaseHTTPRequestHandler):
     """Dispatch every method through ``handle``. ``serve`` sets ``store``."""
 
     store: Any = None
+    pc_store: Any = None
     protocol_version = "HTTP/1.1"
     timeout = 5
 
@@ -189,7 +203,7 @@ class Handler(BaseHTTPRequestHandler):
     def _respond(self) -> None:
         status, content_type, payload = handle(
             self.store, self.command, self.path, self._body(),
-            getattr(self.server, "read_gemini", _read_gemini_batch),
+            getattr(self.server, "read_gemini", _read_gemini_batch), self.pc_store,
         )
         self.close_connection = True
         self.send_response(status)
@@ -242,6 +256,59 @@ def _dispatch(store: Any, method: str, path: str, body: bytes, read_gemini: Gemi
         if method != "POST":
             return _method_not_allowed()
         return _evaluate_pasted(store, body, read_gemini)
+    return _not_found()
+
+
+def _dispatch_pc(pc_store: Any, method: str, route: str, body: bytes) -> tuple[int, str, bytes]:
+    """The PC parts API: the same routes as the camera API under ``/api/pc/``, on ``data/pc.rl``."""
+    if pc_store is None:
+        return _error(503, "pc_store_missing", "The PC parts store is not open. Run: python scripts/build_pc_graph.py")
+    if route in ("/api/pc/health", "/api/pc/stats", "/api/pc/kits"):
+        if method != "GET":
+            return _method_not_allowed()
+        if route == "/api/pc/health":
+            stats = pc_store.stats()
+            return _ok({"ok": True, "store": "data/pc.rl", "relate_version": str(pc_store.relate_version()),
+                        "nodes": stats["nodes"], "relationships": stats["relationships"]})
+        if route == "/api/pc/stats":
+            return _stats(pc_store)
+        return _ok(pc_store.run(LIST_KITS))
+    kit_match = _PC_KIT_PATH.match(route)
+    if kit_match:
+        if method not in ("GET", "POST"):
+            return _method_not_allowed()
+        try:
+            kit = kit_from_store(pc_store, kit_match.group(1))
+        except KeyError:
+            return _error(404, "unknown_kit", "Unknown kit: " + kit_match.group(1) + ".")
+        choices: dict[str, tuple[str, str]] = {}
+        if method == "POST":
+            data, error = _json_body(body)
+            if error:
+                return error
+            try:
+                choices = _confirmation_choices(data)
+            except ValueError as exc:
+                return _error(400, "bad_confirmations", str(exc))
+        report, error = _confirmed_report(pc_store, kit, choices, evaluate_pc)
+        return error or _ok(report)
+    if route == "/api/pc/evaluate":
+        if method != "POST":
+            return _method_not_allowed()
+        data, error = _json_body(body)
+        if error:
+            return error
+        texts, error = _checked_texts(data)
+        if error:
+            return error
+        try:
+            choices = _confirmation_choices(data)
+        except ValueError as exc:
+            return _error(400, "bad_confirmations", str(exc))
+        vocab = pc_vocabulary(pc_store)
+        parsed = [parse_pc_listing("P" + str(i), text, vocab) for i, text in enumerate(texts, start=1)]
+        report, error = _confirmed_report(pc_store, kit_from_parsed(parsed), choices, evaluate_pc)
+        return error or _ok({"parsed": parsed, "report": report})
     return _not_found()
 
 
@@ -317,20 +384,20 @@ def _confirmation_choices(data: dict) -> dict[str, tuple[str, str]]:
 
 
 def _confirmed_report(
-    store: Any, kit: dict, choices: dict[str, tuple[str, str]]
+    store: Any, kit: dict, choices: dict[str, tuple[str, str]], evaluator: Callable[[Any, dict], dict] = evaluate
 ) -> tuple[dict, tuple[int, str, bytes] | None]:
     try:
         selected = confirm_kit(kit, choices)
     except ValueError as exc:
         return {}, _error(409, "confirmation_conflict", str(exc))
-    return evaluate(store, selected), None
+    return evaluator(store, selected), None
 
 
 def _evaluate_pasted(store: Any, body: bytes, read_gemini: GeminiReader) -> tuple[int, str, bytes]:
     data, error = _json_body(body)
     if error:
         return error
-    texts, error = _listing_texts(data)
+    texts, error = _checked_texts(data)
     if error is not None:
         return error
     parser_name = data.get("parser", "rules")
@@ -340,15 +407,6 @@ def _evaluate_pasted(store: Any, body: bytes, read_gemini: GeminiReader) -> tupl
         choices = _confirmation_choices(data)
     except ValueError as exc:
         return _error(400, "bad_confirmations", str(exc))
-    if len(texts) > _MAX_LISTINGS:
-        return _error(413, "too_many_listings", "At most 20 listings.")
-    if any(len(text) > _MAX_LISTING_CHARS for text in texts):
-        return _error(413, "too_large", "A listing is longer than 5,000 characters.")
-    if sum(len(text) for text in texts) > _MAX_TOTAL_CHARS:
-        return _error(413, "too_large", "Total listing text is longer than 20,000 characters.")
-    for index, text in enumerate(texts, start=1):
-        if text.strip() and LINK_ONLY_RE.match(text):
-            return _error(400, "link_only", _LINK_ONLY_MESSAGE + " Listing %s." % index)
     vocab = Vocabulary.from_store(store)
     if parser_name == "gemini":
         parsed = read_gemini(texts, vocab)
@@ -356,6 +414,23 @@ def _evaluate_pasted(store: Any, body: bytes, read_gemini: GeminiReader) -> tupl
         parsed = [parse_listing("P" + str(i), text, vocab) for i, text in enumerate(texts, start=1)]
     report, error = _confirmed_report(store, kit_from_parsed(parsed), choices)
     return error or _ok({"parsed": parsed, "report": report})
+
+
+def _checked_texts(data: dict) -> tuple[list[str], tuple[int, str, bytes] | None]:
+    """Return the listing texts after the size and link-only checks every evaluate route shares."""
+    texts, error = _listing_texts(data)
+    if error is not None:
+        return [], error
+    if len(texts) > _MAX_LISTINGS:
+        return [], _error(413, "too_many_listings", "At most 20 listings.")
+    if any(len(text) > _MAX_LISTING_CHARS for text in texts):
+        return [], _error(413, "too_large", "A listing is longer than 5,000 characters.")
+    if sum(len(text) for text in texts) > _MAX_TOTAL_CHARS:
+        return [], _error(413, "too_large", "Total listing text is longer than 20,000 characters.")
+    for index, text in enumerate(texts, start=1):
+        if text.strip() and LINK_ONLY_RE.match(text):
+            return [], _error(400, "link_only", _LINK_ONLY_MESSAGE + " Listing %s." % index)
+    return texts, None
 
 
 def _listing_texts(data: dict) -> tuple[list[str], tuple[int, str, bytes] | None]:

@@ -51,7 +51,7 @@
   var BUSY_DELAY_MS = 150;
   var SVG_NS = document.querySelector(".icon-sprite").namespaceURI;
   var VIEW_TITLES = {
-    home: "KITWISE · Check used camera kits before you buy",
+    home: "KITWISE · Check used camera kits and PC builds before you buy",
     check: "Check a kit · KITWISE",
     how: "How it works · KITWISE",
     about: "About · KITWISE",
@@ -2052,6 +2052,15 @@
       $("store-badge-text").textContent = "Local graph unavailable";
       showError(error);
     });
+    /* The PC parts graph lives in its own store; its node count fills the home page band. */
+    getJSON("/api/pc/health").then(function (health) {
+      document.querySelectorAll("[data-pc-health]").forEach(function (node) {
+        var value = health[node.getAttribute("data-pc-health")];
+        if (value != null) {
+          node.textContent = String(value);
+        }
+      });
+    }).catch(function () { /* the PC store is optional */ });
     getJSON("/api/parsers").then(renderParsers).catch(showError);
     getJSON("/api/kits").then(function (kits) {
       var known = start.kit && kits.some(function (kit) { return kit.kit_id === start.kit; });

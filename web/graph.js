@@ -2,7 +2,7 @@
 (function () {
   "use strict";
 
-  var COLUMNS = [
+  var COLUMNS = window.KitwiseGraphColumns || [
     ["Lens", "Battery", "Charger", "MemoryCard"],
     ["Adapter"],
     ["Mount", "SensorFormat", "BatteryStandard", "CardFormat", "SpeedClass"],
@@ -12,7 +12,10 @@
   var ROLE_WORDS = { kit: "in kit", fix: "to buy", reference: "reference" };
   var TYPE_WORDS = { Body: "Camera body", Lens: "Lens", Adapter: "Adapter", Mount: "Mount",
     SensorFormat: "Sensor format", Battery: "Battery", Charger: "Charger", BatteryStandard: "Battery type",
-    MemoryCard: "Memory card", CardFormat: "Card format", SpeedClass: "Speed class" };
+    MemoryCard: "Memory card", CardFormat: "Card format", SpeedClass: "Speed class", Motherboard: "Motherboard",
+    Cpu: "Processor", Memory: "RAM", Gpu: "Graphics card", GpuChip: "GPU chip", Psu: "Power supply", Case: "Case",
+    Cooler: "CPU cooler", Storage: "Drive", Socket: "Socket", Chipset: "Chipset", CpuGeneration: "CPU generation",
+    MemoryType: "RAM type", FormFactor: "Board size", PsuFormFactor: "PSU size", StorageInterface: "Drive port" };
   var BOX_W = 220, BOX_H = 40, NAME_MAX = 30, NAME_ROOM = BOX_W - 26;
   var LABEL_TRIES = [0.5, 0.4, 0.6, 0.3, 0.7];
 

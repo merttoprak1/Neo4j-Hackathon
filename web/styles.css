@@ -754,6 +754,11 @@ kbd {
 .label-Lens, .label-Adapter, .label-Mount, .label-SensorFormat, .fam-optics { --swatch: var(--fam-optics); }
 .label-Battery, .label-Charger, .label-BatteryStandard, .fam-power { --swatch: var(--fam-power); }
 .label-MemoryCard, .label-CardFormat, .label-SpeedClass, .fam-storage { --swatch: var(--fam-storage); }
+/* PC parts graph (web/pc.html): the board and case, the processor side, graphics and power, RAM and drives. */
+.label-Motherboard, .label-Case, .label-FormFactor { --swatch: var(--fam-camera); }
+.label-Cpu, .label-Socket, .label-Chipset, .label-CpuGeneration, .label-Cooler { --swatch: var(--fam-optics); }
+.label-Gpu, .label-GpuChip, .label-Psu, .label-PsuFormFactor { --swatch: var(--fam-power); }
+.label-Memory, .label-MemoryType, .label-Storage, .label-StorageInterface { --swatch: var(--fam-storage); }
 
 /* ---------------------------------------------------------------- graph */
 .graph-card { padding: 22px; }
@@ -1081,6 +1086,9 @@ a.btn { text-decoration: none; }
 .problem-grid, .feature-grid, .verdict-grid { display: grid; gap: 14px; }
 .problem-grid, .verdict-grid { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
 .feature-grid { grid-template-columns: repeat(auto-fill, minmax(max(260px, calc(33.333% - 10px)), 1fr)); }
+.feature-grid.pair-grid { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.grid-label { display: flex; align-items: center; gap: 8px; margin: 22px 0 10px; color: var(--muted); font-size: 13px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; }
+.grid-label .icon { width: 16px; height: 16px; }
 .problem-card, .feature, .verdict-card, .info-card {
   display: grid; align-content: start; gap: 10px;
   padding: 22px;

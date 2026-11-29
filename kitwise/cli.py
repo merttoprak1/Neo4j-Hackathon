@@ -280,7 +280,17 @@ def _evaluate_command(store: Store, args: argparse.Namespace) -> int:
 
 
 def _serve_command(store: Store, args: argparse.Namespace) -> int:
-    serve(store, host=args.host, port=args.port)
+    from kitwise.pc.store import open_pc_store
+
+    try:
+        pc_store = open_pc_store()  # opened on this thread, like the camera store
+    except FileNotFoundError:
+        pc_store = None
+    try:
+        serve(store, host=args.host, port=args.port, pc_store=pc_store)
+    finally:
+        if pc_store is not None:
+            pc_store.close()
     return 0
 
 
@@ -312,7 +322,12 @@ def _run(store: Store, args: argparse.Namespace) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     """Run a kitwise command. Return a process exit code."""
-    args = _parser().parse_args(argv)
+    arguments = list(sys.argv[1:] if argv is None else argv)
+    if arguments[:1] == ["pc"]:
+        from kitwise.pc.cli import main as pc_main  # the PC commands use their own store, data/pc.rl
+
+        return pc_main(arguments[1:])
+    args = _parser().parse_args(arguments)
     if args.command == "serve" and args.host != "127.0.0.1":
         print("error: --host must be 127.0.0.1", file=sys.stderr)
         return 2

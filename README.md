@@ -1,5 +1,5 @@
 # KITWISE
-Paste used-camera listings. KITWISE tells you, from a graph and not a guess, whether the parts form a working kit, what's missing, the cheapest fix, and what to ask the seller.
+Paste listings for used camera gear or PC parts. KITWISE answers from a graph, not a guess: whether the parts form a working kit, what's missing, the cheapest fix, and what to ask the seller. Cameras and PCs are two catalogs checked by one engine, each in its own Relate file.
 
 ## Use case
 
@@ -7,11 +7,13 @@ A hobbyist is building one camera kit from several used listings (eBay, Facebook
 
 KITWISE answers from typed relationships. It checks, for each body, a lens (including a multi-hop adapter path and sensor coverage), a battery, charging, and a memory card (including whether an SD card meets that body's standard 4K speed). When a mention does not resolve to exactly one catalog product, that mention stays unresolved and the report says what to ask the seller. Once a body is known, a missing part makes the kit NEEDS PARTS even if another mention is still unresolved.
 
+The same hobbyist building a PC from used parts (r/hardwareswap, eBay, a local classified) hits the same kind of miss. A Ryzen 7000 chip doesn't fit an AM4 board. DDR5 doesn't fit a DDR4 board. A Ryzen 5000 chip on an early B550 board needs a BIOS update. A 358 mm RTX 4090 doesn't fit a 330 mm case. A 650 W supply is too weak for a card that asks for 850 W. Here the listings are "3060ti + 5600x + b550m ds3h + 16gb ddr4 bundle 380$" or "[H] RTX 3080 FE [W] PayPal". For each motherboard, KITWISE checks the processor (socket, and chipset support with or without a BIOS update), RAM, graphics, storage, cooling (including Intel mounting kits), the case (board size, card length, cooler height, radiator, supply size) and power.
+
 ## How it uses Relate
 
-- Mode: single file (`data/kitwise.rl`)
-- Why this mode: one file a judge can clone and open with `relate --read-only`; the same artifact for the app, the CLI, and MCP; the app opens it read-only.
-- What the graph models: product labels Body, Lens, Adapter, Battery, Charger, and MemoryCard, plus Mount, SensorFormat, BatteryStandard, CardFormat, SpeedClass, Alias, Listing, and Kit. Fit is a path: a body and a lens share a mount, or an adapter sits between them (`FITS_BODY_MOUNT` / `ACCEPTS_LENS_MOUNT`) and the lens image circle covers the sensor. Battery family, charger, card format, and 4K speed class are relationships too. UNKNOWN is a first-class answer, not a guess.
+- Mode: single file per catalog (`data/kitwise.rl` for cameras, `data/pc.rl` for PC parts)
+- Why this mode: each catalog is one file a judge can clone and open with `relate --read-only`. The same artifact serves the app, the CLI and MCP, and the app opens both files read-only. Camera and PC parts share no nodes, so each catalog stays a separate file.
+- What the graph models: for cameras, the product labels Body, Lens, Adapter, Battery, Charger and MemoryCard, plus Mount, SensorFormat, BatteryStandard, CardFormat, SpeedClass, Alias, Listing and Kit. Fit is a path. A body and a lens share a mount, or an adapter sits between them (`FITS_BODY_MOUNT` / `ACCEPTS_LENS_MOUNT`) and the lens image circle covers the sensor. Battery family, charger, card format and 4K speed class are relationships too. For PC parts, the labels are Cpu, Motherboard, Memory, Gpu, Psu, Case, Cooler and Storage, plus Socket, Chipset, CpuGeneration, MemoryType, FormFactor, PsuFormFactor, StorageInterface and GpuChip. A processor fits when it shares the board's socket and the board's chipset `SUPPORTS_GENERATION` of it, with or without a BIOS update. Clearances (card length, cooler height, radiator size) are properties checked in Cypher. In both catalogs, UNKNOWN is a first-class answer, not a guess.
 
 ## Setup and run
 
@@ -39,10 +41,11 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 export DO_NOT_TRACK=1
 python -m kitwise evaluate --kit kit-b
+python -m kitwise pc evaluate --kit pc-c
 python -m kitwise serve
 ```
 
-The web UI and API listen on http://127.0.0.1:8765. The store is already committed, so a first verdict does not need a rebuild. Stop `python -m kitwise serve` before rebuilding. Only `python scripts/build_graph.py --force` writes `data/kitwise.rl`.
+The web UI and API listen on http://127.0.0.1:8765: the camera check is at `/` and the PC check at `/pc`, with one menu across both. Both stores are already committed, so a first verdict does not need a rebuild. Stop `python -m kitwise serve` before rebuilding. Only `python scripts/build_graph.py --force` writes `data/kitwise.rl`, and only `python scripts/build_pc_graph.py --force` writes `data/pc.rl`.
 
 `DO_NOT_TRACK=1` matters once the relate CLI is on `PATH`. Without it, the CLI sends anonymous usage data.
 
@@ -50,9 +53,11 @@ The relate CLI is optional. `python -m kitwise` and the tests do not need it. Ne
 
 ## Where the data lives
 
-`data/kitwise.rl`: the committed single-file Relate store (1,206 nodes, 1,859 relationships), built by `python scripts/build_graph.py --force` from `data/seed/catalog.json` and `data/seed/listings.json`.
+`data/kitwise.rl`: the committed single-file Relate store (1,742 nodes, 2,672 relationships), built by `python scripts/build_graph.py --force` from `data/seed/catalog.json` and `data/seed/listings.json`.
 
 The file is the catalog (310 products), 1356 aliases, 14 demo listings, and 8 demo kits. Prices in the catalog are illustrative. Rebuilding changes the file bytes even when the content is the same. Compare `python -m kitwise stats` fingerprints, not a hash of the file. Do not commit a scratch store, `neo4j.env` or `kitwise.env`.
+
+`data/pc.rl`: the PC parts store (1,770 nodes, 2,697 relationships), built by `python scripts/build_pc_graph.py --force` from `data/seed/pc_catalog.json` and `data/seed/pc_listings.json`. It holds 335 PC parts, 1,261 aliases, 29 demo listings and 6 demo builds. `scripts/pc_catalog_source.py` writes the catalog JSON and lists where its numbers come from. See [PC parts](#pc-parts).
 
 ## Demo
 
@@ -76,7 +81,11 @@ A kit that is already complete:
 python -m kitwise evaluate --file examples/listings.txt
 ```
 
-That file evaluates to `READY`. In the browser, the site opens on its home page. Choose Check a kit to see kit-b, which is NEEDS PARTS, or choose Paste listings, then Try an example, to see this file's READY verdict and its graph path.
+That file evaluates to `READY`.
+
+**PC parts demo.** Open `http://127.0.0.1:8765/pc#kit=pc-e`. The listing names the MSI PRO B760M-A WIFI, which comes in a DDR4 and a DDR5 version. The report shows that the DDR5 version won't take the listed DDR4 RAM and the DDR4 version fits. Select the DDR4 version and the build is `READY`. The six PC demo builds are listed under [PC parts](#pc-parts).
+
+In the browser, the site opens on its home page. Choose Check a camera kit to see kit-b, which is NEEDS PARTS, or choose Paste listings, then Try an example, to see this file's READY verdict and its graph path.
 
 ## See the graph
 
@@ -151,6 +160,8 @@ export DO_NOT_TRACK=1
 python -m kitwise stats
 python -m kitwise kits
 python -m kitwise query "MATCH (b:Body) RETURN b.name AS body ORDER BY body"
+python -m kitwise pc stats
+python -m kitwise pc query "MATCH (c:Chipset)-[s:SUPPORTS_GENERATION]->(g:CpuGeneration) WHERE s.bios_update RETURN c.name AS chipset, g.name AS needs_bios_for ORDER BY chipset"
 ```
 
 The same read, if `relate` v1.2.0 is installed:
@@ -167,7 +178,7 @@ An agent can open the same file over MCP. The configuration, the two tools (`rea
 
 ## How KITWISE decides
 
-The graph decides. The listing readers (the offline rules parser, plus Gemini when you add a key) only extract mentions from listing text. Every compatibility verdict, missing part, cheapest fix, cost, and UNKNOWN comes from the Cypher in `kitwise/queries.py`. Python builds the parameters, applies the precedence below, and fills fixed sentences. A mention that does not resolve to exactly one catalog product stays UNKNOWN, with an ask-the-seller line.
+The graph decides. The listing readers (the offline rules parser, plus Gemini when you add a key) only extract mentions from listing text. Every compatibility verdict, missing part, cheapest fix, cost, and UNKNOWN comes from the Cypher in `kitwise/queries.py` (cameras) or `kitwise/pc/queries.py` (PC parts). Python builds the parameters, applies the precedence below, and fills fixed sentences. A mention that does not resolve to exactly one catalog product stays UNKNOWN, with an ask-the-seller line.
 
 Checked in this order:
 
@@ -182,6 +193,8 @@ Checked in this order:
 `MISSING` wins over `UNKNOWN` once a body is known. `READY` means the kit has enough compatible parts for basic shooting. The report shows limits such as a slow 4K card or incompatible extra items. A card with an unknown format stays `UNKNOWN` if the kit has no confirmed compatible card.
 
 The cheapest fix uses catalog estimates and accounts for compatible parts already in the kit, including adapters.
+
+A PC build uses the same table, with a motherboard in place of the body. Its fixes build on each other in a fixed order: processor, RAM, graphics, storage, cooling, case, then power. So a case fix holds the suggested graphics card, and a power fix fits the suggested case.
 
 ## Reading listings with Gemini (optional)
 
@@ -231,6 +244,51 @@ In that run, the merge sent one extra question to the seller when the two reader
 
 **Free quota.** Google limits free requests per model per day. In the run above, `gemini-2.5-flash` refused after roughly two dozen requests, and KITWISE moved on to the next Flash model by itself. When every model is out of quota, KITWISE reads with the rules alone and the listing says so. A demo or a day of normal use fits easily in the free tier.
 
+## PC parts
+
+KITWISE also checks used PC parts: processor, motherboard, RAM, graphics card, drive, CPU cooler, case and power supply. It is the same model with a second graph. The rules parser reads the listings and resolves each mention against the graph's aliases. Every verdict, missing part, cheapest fix and question comes from the Cypher in `kitwise/pc/queries.py`, run against `data/pc.rl`.
+
+```bash
+export DO_NOT_TRACK=1
+python -m kitwise pc evaluate --kit pc-c
+python -m kitwise pc evaluate --listing "Ryzen 7 7800X3D + MSI MAG B550 Tomahawk, \$400"
+python -m kitwise serve            # then open http://127.0.0.1:8765/pc
+```
+
+For each motherboard, the graph checks seven requirements:
+
+| Check | What the graph follows |
+| --- | --- |
+| Processor | Processor and board share a socket. The board's chipset supports the processor's generation, or needs a BIOS update for it. |
+| RAM | The RAM type matches the board (DDR4 or DDR5, desktop or laptop). There are no more sticks than slots. |
+| Graphics | A graphics card, or a processor with built-in graphics. |
+| Storage | A drive with a port the board has. |
+| Cooling | The cooler mounts on the socket. Older boxes need a separate Intel mounting kit. |
+| Case | The board size, card length, cooler height, radiator size and power supply size fit the case. |
+| Power | The supply gives at least the graphics card's recommended system power. |
+
+Fixes build on each other. A case fix takes the graphics card fix, and a power fix uses the size the new case takes.
+
+What KITWISE asks the seller instead of guessing:
+- The BIOS version, when a chipset launched before the processor did (a Ryzen 5000 on B550, a Core 14th gen on Z790). "BIOS updated" in the listing settles it, and so does a board that shipped ready, such as MSI's B450 MAX boards for Ryzen 3000. A chipset that never runs a generation is a "won't work", not a question: no Ryzen 2000 on B550 or A520, and no Intel 11th gen on B460 or H410.
+- Whether the Intel mounting kit is in the cooler's box.
+- The card model or length, when a listing names only the chip. "RTX 3080" covers partner cards up to 10 cm apart in length.
+- Which version it is, when one name covers two products. Examples: the MSI PRO B760M-A WIFI in DDR4 and DDR5, and the NZXT H5 Flow 2022 and 2024. The report shows what each version would do, and you can select the one the seller confirms.
+- Variants, models and RAM the catalog does not know: "RTX 3080 Ti", "RX 7900 GRE", "16GB RAM" with no DDR type, "Lian Li O11 Dynamic EVO".
+
+The parser also reads "[H] … [W] …" swap posts (the wanted half is not for sale). It reads "GPU: none" and "❌ RAM" as left out, "stock cooler" as the cooler that processor ships with, and "bent pins", "artifacting" or "doesn't post" as a fault to confirm.
+
+| Demo build | Verdict |
+| --- | --- |
+| `pc-a` AM4 gaming build | `READY` |
+| `pc-b` AM5 chip on an AM4 board | `NEEDS_PARTS`: the 7800X3D and the DDR5 do not fit the B550 board |
+| `pc-c` Small case, big parts | `NEEDS_PARTS`: a 358 mm RTX 4090, a 360 mm radiator and an ATX supply do not fit an NR200P |
+| `pc-d` Ask the seller | `UNKNOWN`: BIOS version, cooler mounting kit, card length |
+| `pc-e` Which version of the board? | `UNKNOWN`, then `READY` when the seller confirms the DDR4 version |
+| `pc-f` No motherboard yet | `NO_BODY`, with the cheapest boards that fit every listed part |
+
+In the browser, `/pc#kit=pc-e` opens a build directly.
+
 ## Tests
 
 From the repo root, with the virtual environment activated:
@@ -239,11 +297,18 @@ From the repo root, with the virtual environment activated:
 export DO_NOT_TRACK=1
 python -m unittest discover -s tests -v
 python scripts/check_readme.py
+python scripts/pc_catalog_source.py --check
 bash scripts/smoke_fresh_clone.sh
 python scripts/compare_readers.py
 ```
 
 `scripts/check_readme.py` prints `README OK` when this file has the required opening and a See the graph section. `scripts/smoke_fresh_clone.sh` clones this checkout into a temp directory, installs `requirements.txt` in a new virtual environment, runs the tests, builds a temporary store, and checks that its content fingerprint equals `python -m kitwise stats` on the committed `data/kitwise.rl`. It deletes the temp directory when it finishes.
+
+The PC parts side has 111 tests. Three groups check the whole catalog, not examples:
+
+- **Recognition** (`tests/test_pc_recognition.py`): each of the 1,261 aliases of the 335 parts is read alone, in capitals inside a sentence, after its brand, with hyphens, and in a "GPU: ..." line. Then 400 seeded random listings of 2 to 6 parts must find every part and add none.
+- **Oracle** (`tests/test_pc_oracle.py`): each rule is written a second time in plain Python from the catalog JSON. About 14,000 part pairs are checked against the Cypher, and the two must agree. The pairs are every processor on every board, every RAM kit, cooler, drive and case on every board, and every card, cooler and supply in every case. The cheapest fix for every bare board is checked too.
+- **Recommendations** (`tests/test_pc_recommendations.py`): every board plus its fixes must be `READY`, and every board suggested for a processor must take it. Of 300 random compatible builds, every one must be `READY`, and so must 200 more written as priced listings. Across 300 random builds, the "won't work" list must match the oracle, and buying the fixes must leave nothing missing.
 
 The [public listing sample](tests/fixtures/public_listing_titles.json) contains 24 used-gear titles across Sony E, Canon RF, Nikon Z, and Fujifilm X. The rules parser matches all 16 catalog models and leaves all 8 out-of-catalog models unresolved. The sample tests product names and variants. It does not measure accessory extraction or overall marketplace coverage.
 
@@ -259,6 +324,7 @@ The [public listing sample](tests/fixtures/public_listing_titles.json) contains 
 - The rules parser accepts common model spellings such as "R6 mk2" and "x-t 3". A bare number after a model name ("Z6 2") or an unmatched model code ("G9 II") stays UNKNOWN. The EOS R5 C stays UNKNOWN in both reading modes. Gemini can help with other languages and unusual wording. Each listing's Includes and Excluded lines show what KITWISE read.
 - The Sigma 30mm f/1.4 is sold in Sony E and Fujifilm X mounts, and the Tamron 28-75mm G2 in Sony E and Nikon Z. A mount hint in the same phrase picks one. A hint in another clause leaves the name ambiguous, and the answer is UNKNOWN.
 - The catalog is curated: 107 bodies (72 mirrorless Sony E, Canon RF, Nikon Z and Fujifilm X bodies covering the current generations from 2018 to the Sony a7R VI of May 2026, 5 Canon EOS M bodies, and 30 popular Canon EF/EF-S and Nikon F DSLRs) and 141 lenses, plus the adapters, batteries, chargers, and cards that go with them. Older DSLRs (the original 5D and 7D, the D800 and D7100), most Nikon E-type lenses, Fujifilm GFX, cinema-only bodies such as the Nikon ZR, flashes, grips, and filters are not covered. Anything outside the catalog is UNKNOWN, with an ask-the-seller line and the closest catalog products.
+- The PC catalog is curated: 335 parts from 30 brands. That is 71 processors (Ryzen 2000 to 9000 on AM4 and AM5; Intel 10th to 14th gen and Core Ultra on LGA1200, LGA1700 and LGA1851) and 59 motherboards. It has 91 graphics cards: one per chip whose card model is not stated (GTX 10 to RTX 50, RX 6000 to 9000, Arc), plus Founders Edition, AMD reference and popular partner cards. The rest are 19 RAM kits, 20 drives, 26 coolers, 18 cases and 31 power supplies. BIOS support is set per chipset, so a board made after a processor launched can still be asked about. Some ATX cases take an SFX supply with a bracket. The catalog does not model that, so it never suggests it. Older sockets (LGA1200, AM3), laptops, and case or GPU sag accessories are not covered. The parser reads one item per named part: "2x Vengeance LPX 16GB" counts as one kit, and a second, unnamed drive in a clause that already names one ("870 EVO SSD and a 2TB hard drive") is not listed.
 - No marketplace scraping, accounts, or logins. The app never writes the store.
 
 ## License

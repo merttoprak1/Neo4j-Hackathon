@@ -20,6 +20,7 @@ KITWISE checks whether used camera parts bought from marketplace listings will w
 ## RelateDB rules and commands
 
 - **Database path:** `./data/kitwise.rl` is a single-file Relate store committed to git. Only `python scripts/build_graph.py --force` writes it.
+- **PC parts store:** `./data/pc.rl` is the second committed store. Only `python scripts/build_pc_graph.py --force` writes it. Its Cypher lives in `kitwise/pc/queries.py`, and the same rule applies: the graph decides.
 - **Version checks:**
   - `relate --version`
   - `python -c "import relate; print(relate.__version__)"` should print `1.2.0`.
@@ -96,6 +97,9 @@ python -m kitwise evaluate --kit kit-b           # human-readable report
 python -m kitwise evaluate --file examples/listings.txt --json
 python -m kitwise query "MATCH (b:Body) RETURN b.name AS body ORDER BY body"
 python -m kitwise serve                          # http://127.0.0.1:8765 (includes the graph view)
+python scripts/build_pc_graph.py --force         # rebuild data/pc.rl, the PC parts store (stop the server first)
+python scripts/pc_catalog_source.py --check      # data/seed/pc_catalog.json matches its source
+python -m kitwise pc evaluate --kit pc-c         # PC parts: same commands under "pc" (stats, kits, query, parse)
 python3 start.py                                 # one command for humans: .venv + install + serve + open browser (py start.py on Windows)
 bash scripts/serve_bolt.sh                       # Neo4j Browser → bolt://localhost:7687, relate / kitwise-demo
 python scripts/check_bolt.py --port 7687         # Bolt handshake check (with serve_bolt.sh running)

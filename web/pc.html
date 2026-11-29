@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Check a PC build · KITWISE</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body data-domain="pc">
+  <!-- Icon set: drawn for KITWISE, inline so the page works offline. -->
+  <svg class="icon-sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-logo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3l3.2 5.6M21 12h-6.4M16.5 19.8L13.3 14.2M7.5 19.8l3.2-5.6M3 12h6.4M7.5 4.2l3.2 5.6"/></symbol>
+    <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.4l2.7 2.7L16.2 9.5"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5l9.2 16H2.8z"/><path d="M12 10v4.2M12 17.2v.1"/></symbol>
+    <symbol id="i-x-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.2 9.2l5.6 5.6M14.8 9.2l-5.6 5.6"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.7M12 17.2v.1"/></symbol>
+    <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.2 5.2L4 17v3h3l5.5-5.5a4 4 0 0 0 5.2-5.2l-2.6 2.6-2.4-.6-.6-2.4z"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3.2l1.6-2.5h6.4L16.8 8H20a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.2" r="3.6"/></symbol>
+    <symbol id="i-lens" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><path d="M12 3.5v3M12 17.5v3"/></symbol>
+    <symbol id="i-battery" viewBox="0 0 24 24"><rect x="3" y="7.5" width="16" height="9" rx="2"/><path d="M21 10.5v3M6.5 10.5v3M9.5 10.5v3"/></symbol>
+    <symbol id="i-plug" viewBox="0 0 24 24"><path d="M13 2.8L5.5 13.2h5.8l-1 8 7.7-10.6h-5.8z"/></symbol>
+    <symbol id="i-card" viewBox="0 0 24 24"><path d="M7 3h7.5L18 6.5V20a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M9.5 6.5v2.5M12 6.5v2.5M14.5 6.5v2.5"/></symbol>
+    <symbol id="i-cart" viewBox="0 0 24 24"><path d="M3 4h2.2l2.3 10.6a1 1 0 0 0 1 .8h8.4a1 1 0 0 0 1-.8L19.6 8H6.4"/><circle cx="9.5" cy="19" r="1.3"/><circle cx="16.5" cy="19" r="1.3"/></symbol>
+    <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.4"/><circle cx="18" cy="18" r="2.4"/><path d="M8.4 6H15a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h6.6"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.6l4.4 4.4L19 7.4"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M15.2 4.8l4 4L8.5 19.5H4.5v-4z"/><path d="M12.8 7.2l4 4"/></symbol>
+    <symbol id="i-clipboard" viewBox="0 0 24 24"><rect x="5" y="4.5" width="14" height="16.5" rx="2"/><path d="M9 4.5V3.8A1 1 0 0 1 10 2.8h4a1 1 0 0 1 1 1v.7"/><path d="M8.5 11h7M8.5 14.5h7M8.5 18h4"/></symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M11 3.5l1.6 4.4 4.4 1.6-4.4 1.6L11 15.5l-1.6-4.4L5 9.5l4.4-1.6zM18 14l.8 2.2 2.2.8-2.2.8L18 20l-.8-2.2-2.2-.8 2.2-.8z"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.9 12.2a1 1 0 0 0 1 .8h7.2a1 1 0 0 0 1-.8L17.5 7"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 11a7.5 7.5 0 0 0-13.6-3.6L4 9.5M4.5 13a7.5 7.5 0 0 0 13.6 3.6L20 14.5"/><path d="M4 4.5v5h5M20 19.5v-5h-5"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M7 9.5l5 5 5-5"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.1"/></symbol>
+    <symbol id="i-message" viewBox="0 0 24 24"><path d="M4.5 5.5h15a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H10l-4.5 3.5v-3.5h-1a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1z"/><path d="M8 10h8M8 13h5"/></symbol>
+    <symbol id="i-graph" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="2.5"/><circle cx="18.5" cy="5.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/><path d="M7.8 11l8.4-4.4M7.8 13l8.4 4.4"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M14.5 4.5h5v5M19.5 4.5L13.5 10.5M9.5 19.5h-5v-5M4.5 19.5l6-6"/></symbol>
+    <symbol id="i-collapse" viewBox="0 0 24 24"><path d="M19.5 9.5h-5v-5M14.5 9.5l6-6M4.5 14.5h5v5M9.5 14.5l-6 6"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M7 9.5l3 2.5-3 2.5M12.5 15h4.5"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7.5" ry="2.8"/><path d="M4.5 6v12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8V6M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.3-7.5 9.5-4.3-1.2-7.5-4.9-7.5-9.5V6z"/><path d="M8.8 12.2l2.2 2.2 4.2-4.4"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5zM20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5z"/></symbol>
+    <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 4v16M7.5 20h9M5 7h14M5 7l-2.5 6a2.6 2.6 0 0 0 5 0zM19 7l-2.5 6a2.6 2.6 0 0 0 5 0z"/></symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4.5h11.5l-2.2 3.7 2.2 3.8H5"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="M8.5 7L3.5 12l5 5M15.5 7l5 5-5 5"/></symbol>
+    <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="1.5"/><rect x="9.5" y="9.5" width="5" height="5"/><path d="M9.5 3.5v3M14.5 3.5v3M9.5 17.5v3M14.5 17.5v3M3.5 9.5h3M3.5 14.5h3M17.5 9.5h3M17.5 14.5h3"/></symbol>
+    <symbol id="i-ram" viewBox="0 0 24 24"><rect x="2.5" y="7" width="19" height="8.5" rx="1"/><path d="M6 10v2.5M9.5 10v2.5M13 10v2.5M16.5 10v2.5M4.5 15.5V18M19.5 15.5V18"/></symbol>
+    <symbol id="i-gpu" viewBox="0 0 24 24"><rect x="2.5" y="6.5" width="17" height="10" rx="1.5"/><circle cx="8.5" cy="11.5" r="2.6"/><circle cx="14.8" cy="11.5" r="2.6"/><path d="M19.5 9h2M4.5 16.5v2.5h7"/></symbol>
+    <symbol id="i-drive" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="8" rx="1.5"/><path d="M6.5 12h6M17 12h.5"/></symbol>
+    <symbol id="i-fan" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><circle cx="12" cy="12" r="1.6"/><path d="M12 10.4c0-3 1.2-4.6 3.2-4.6 1.4 0 2 1.3 1.4 2.4-.8 1.4-2.6 2-4.6 2.2M13.6 12c3 0 4.6 1.2 4.6 3.2 0 1.4-1.3 2-2.4 1.4-1.4-.8-2-2.6-2.2-4.6M12 13.6c0 3-1.2 4.6-3.2 4.6-1.4 0-2-1.3-1.4-2.4.8-1.4 2.6-2 4.6-2.2M10.4 12c-3 0-4.6-1.2-4.6-3.2 0-1.4 1.3-2 2.4-1.4 1.4.8 2 2.6 2.2 4.6"/></symbol>
+    <symbol id="i-tower" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="1.5"/><path d="M9 6.5h6M9 9.5h6"/><circle cx="12" cy="16" r="2"/></symbol>
+    <symbol id="i-board" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="1.5"/><rect x="7" y="7" width="5" height="5"/><path d="M14.5 7h3M14.5 9.5h3M7 15h10.5M7 17.5h10.5"/></symbol>
+  </svg>
+
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="app">
+    <header class="topbar" id="topbar">
+      <a class="brand" href="/#/" aria-label="KITWISE home">
+        <span class="brand-mark" aria-hidden="true"><svg class="icon"><use href="#i-logo"></use></svg></span>
+        <span class="brand-word">KITWISE</span>
+      </a>
+      <nav class="site-nav" id="site-nav" aria-label="Main">
+        <a class="nav-link" href="/#/">Home</a>
+        <a class="nav-link mobile-only" href="/#/check">Check a camera kit</a>
+        <a class="nav-link is-active" href="/pc" aria-current="page">Check a PC</a>
+        <a class="nav-link" href="/#/how">How it works</a>
+        <a class="nav-link" href="/#/guide">Guide</a>
+        <a class="nav-link" href="/#/about">About</a>
+        <a class="nav-link" href="/#/legal">Disclaimer</a>
+      </nav>
+      <div class="topbar-tools">
+        <button type="button" id="theme-toggle" class="icon-btn" aria-label="Switch color theme">
+          <svg class="icon icon-sun"><use href="#i-sun"></use></svg>
+          <svg class="icon icon-moon"><use href="#i-moon"></use></svg>
+        </button>
+        <a class="btn btn-primary btn-sm nav-cta" href="/#/check">Check a camera kit<svg class="icon"><use href="#i-arrow-right"></use></svg></a>
+        <button type="button" id="menu-toggle" class="icon-btn menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="site-nav">
+          <svg class="icon icon-menu"><use href="#i-menu"></use></svg>
+          <svg class="icon icon-close"><use href="#i-x"></use></svg>
+        </button>
+      </div>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <div class="view" data-view="check">
+        <div class="page-head">
+          <div>
+            <h1 tabindex="-1">Check used PC parts</h1>
+            <p class="tagline">Will this processor, motherboard, RAM, graphics card, cooler, case and power supply work together? Answers from a graph, not a guess. <a href="/#/check">Checking a camera kit instead?</a></p>
+          </div>
+          <p id="store-badge" class="store-pill" title="The local Relate store every answer comes from">
+            <span class="live-dot" aria-hidden="true"></span><span id="store-badge-text">Opening the local graph…</span>
+          </p>
+        </div>
+        <div class="layout">
+          <aside class="sidebar" aria-label="Listings">
+            <div class="segmented" role="tablist" aria-label="Listing source">
+              <span class="segmented-thumb" aria-hidden="true"></span>
+              <button type="button" role="tab" id="tab-kits" aria-selected="true" aria-controls="panel-kits" tabindex="0">
+                <svg class="icon"><use href="#i-sparkles"></use></svg>Demo builds
+              </button>
+              <button type="button" role="tab" id="tab-paste" aria-selected="false" aria-controls="panel-paste" tabindex="-1">
+                <svg class="icon"><use href="#i-clipboard"></use></svg>Paste listings
+              </button>
+            </div>
+            <div id="panel-kits" class="tabpanel" role="tabpanel" aria-labelledby="tab-kits">
+              <p class="panel-intro">Six used-parts shopping situations. Pick one to see the verdict.</p>
+              <div id="kit-list" class="kit-list"></div>
+            </div>
+            <div id="panel-paste" class="tabpanel" role="tabpanel" aria-labelledby="tab-paste" hidden>
+              <div class="paste-zone" id="paste-zone">
+                <label for="listings-input" class="paste-label">
+                  <svg class="icon"><use href="#i-clipboard"></use></svg>
+                  <span><strong>Title, description, price:</strong> copy everything. Put a line of three dashes (---) between listings.</span>
+                </label>
+                <textarea id="listings-input" rows="9" placeholder="Ryzen 5 5600X + MSI MAG B550 Tomahawk, BIOS updated, $200&#10;---&#10;Corsair Vengeance LPX 16GB DDR4 3200 $30"></textarea>
+                <div class="paste-foot">
+                  <button type="button" id="load-example" class="btn btn-ghost btn-sm"><svg class="icon"><use href="#i-sparkles"></use></svg>Try an example</button>
+                  <button type="button" id="check-pasted" class="btn btn-primary btn-sm"><svg class="icon"><use href="#i-refresh"></use></svg>Check build</button>
+                </div>
+              </div>
+              <p class="auto-note"><svg class="icon"><use href="#i-shield"></use></svg>The rules reader runs offline. It never guesses: anything unclear becomes a question for the seller.</p>
+            </div>
+          </aside>
+
+          <section class="results" id="results" aria-label="Results">
+            <div id="empty-state" class="state-card empty-state">
+              <div class="empty-art" aria-hidden="true">
+                <span class="n n1"></span><span class="n n2"></span><span class="n n3"></span><span class="n n4"></span>
+                <svg class="icon"><use href="#i-graph"></use></svg>
+              </div>
+              <h2>Check a PC build before you buy</h2>
+              <p>Pick a demo build or paste listings. KITWISE follows the real connections — sockets, chipsets and BIOS support, RAM types, board sizes, card lengths, cooler heights and power — and tells you what works, what's missing and what to ask the seller.</p>
+            </div>
+            <div id="error-alert" class="state-card error-state" role="alert" hidden>
+              <span class="error-icon" aria-hidden="true"><svg class="icon"><use href="#i-alert"></use></svg></span>
+              <div><h2>Something went wrong</h2><p id="error-text">The request failed.</p></div>
+            </div>
+            <div id="report" class="report" hidden>
+              <article id="verdict" class="card verdict"></article>
+              <div id="bodies" class="bodies"></div>
+              <section id="graph-view" class="card graph-card" aria-labelledby="graph-heading">
+                <div class="card-head">
+                  <div>
+                    <h2 id="graph-heading"><svg class="icon"><use href="#i-graph"></use></svg>How the graph decided</h2>
+                    <p id="graph-count" class="card-sub"></p>
+                  </div>
+                  <div class="card-tools">
+                    <button type="button" id="show-whole-kit" class="btn btn-ghost btn-sm" disabled><svg class="icon"><use href="#i-refresh"></use></svg>Show whole build</button>
+                  </div>
+                </div>
+                <p id="graph-hint" class="graph-hint"><svg class="icon"><use href="#i-route"></use></svg><span>Tip: press <strong>Show graph path</strong> on any check to light up the path behind it.</span></p>
+                <div class="graph-scroll">
+                  <svg id="graph-svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Build graph" width="100%"></svg>
+                </div>
+                <ul class="legend" aria-label="Legend">
+                  <li><span class="swatch fam-camera" aria-hidden="true"></span>Motherboard &amp; case</li>
+                  <li><span class="swatch fam-optics" aria-hidden="true"></span>Processor, socket &amp; cooler</li>
+                  <li><span class="swatch fam-power" aria-hidden="true"></span>Graphics &amp; power</li>
+                  <li><span class="swatch fam-storage" aria-hidden="true"></span>RAM &amp; storage</li>
+                  <li class="legend-sep" aria-hidden="true"></li>
+                  <li><span class="role-sample" aria-hidden="true"></span>In your build</li>
+                  <li><span class="role-sample fix" aria-hidden="true"></span>To buy</li>
+                  <li><span class="role-sample reference" aria-hidden="true"></span>Spec</li>
+                </ul>
+              </section>
+              <div class="action-grid">
+                <section id="fixes" class="card action-card" hidden></section>
+                <section id="wont-work" class="card action-card" hidden></section>
+                <section id="ask-seller" class="card action-card" hidden></section>
+                <section id="suggestions" class="card action-card" hidden></section>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="/#/" aria-label="KITWISE home">
+            <span class="brand-mark" aria-hidden="true"><svg class="icon"><use href="#i-logo"></use></svg></span>
+            <span class="brand-word">KITWISE</span>
+          </a>
+          <p>Check used camera kits and PC builds before you buy. Answers from a graph, not a guess.</p>
+          <p class="store-pill footer-store"><span class="live-dot" aria-hidden="true"></span><span data-store-text>Opening the PC parts graph…</span></p>
+        </div>
+        <nav aria-label="Product">
+          <p class="footer-title">Product</p>
+          <ul>
+            <li><a href="/#/check">Check a camera kit</a></li>
+            <li><a href="/pc">Check a PC build</a></li>
+            <li><a href="/#paste">Paste listings</a></li>
+            <li><a href="/#/how">How it works</a></li>
+            <li><a href="/#/guide">Guide</a></li>
+          </ul>
+        </nav>
+        <nav aria-label="Project">
+          <p class="footer-title">Project</p>
+          <ul>
+            <li><a href="/#/about">About</a></li>
+            <li><a href="/#/legal">Disclaimer &amp; privacy</a></li>
+            <li><span>Apache License 2.0</span></li>
+          </ul>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <p><svg class="icon"><use href="#i-database"></use></svg><span>Every answer comes from <code>data/kitwise.rl</code> (cameras) or <code>data/pc.rl</code> (PC parts) through Relate, offline. Prices are illustrative estimates. Facts are curated for this demo; verify before buying.</span></p>
+        <p>An entry for the Relate by Neo4j Hackathon.</p>
+      </div>
+    </footer>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- pc.js first: it sets the PC graph columns that graph.js reads when it loads. -->
+  <script src="/static/pc.js"></script>
+  <script src="/static/graph.js"></script>
+</body>
+</html>
