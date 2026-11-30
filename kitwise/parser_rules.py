@@ -88,6 +88,7 @@ EVERYTHING_RE = re.compile(
     r"all (?:the )?(?:original )?accessories (?:are )?included)(?![a-z0-9])"
 )
 UNSUPPORTED_BODIES = (
+    (re.compile(r"\bricoh gr iiix\b"), "Ricoh GR IIIx", ()),
     (re.compile(r"\b(?:(?:canon )?(?:eos )?r5[ -]?c)\b"), "Canon EOS R5 C", ("canon-eos-r5",)),
     (re.compile(r"\b(?:nikon )?z ?5 ?ii ?c\b"), "Nikon Z5 IIC", ("nikon-z5", "nikon-z5-ii")),
 )
@@ -97,7 +98,7 @@ GENERATION_SUFFIX_RE = re.compile(
 APERTURE_END_RE = re.compile(r"\bf\d+(?:\.\d+)?(?:-\d+(?:\.\d+)?)?$")
 APERTURE_CONTINUATION_RE = re.compile(r"^(?:\.\d+|-\d+(?:\.\d+)?)")
 LENS_LIKE_RE = re.compile(
-    r"(?<![a-z0-9.])\d{1,3}(?:-\d{1,3})?mm(?![a-z0-9])|(?<![a-z0-9.])\d{2,3}-\d{2,3}(?![a-z0-9])"
+    r"(?<![a-z0-9.])\d{1,3}(?:-\d{1,3})?mm(?![a-z0-9])|(?<![a-z0-9.])\d{2,3}-\d{2,3}l?(?![a-z0-9])"
 )
 GENERIC_KEYWORD_RES = (
     ("battery", re.compile(r"(?<![a-z0-9])(?:bat{1,2}[ae]?r{1,2}(?:y|ies|ys)|batts?)(?![a-z0-9])")),
@@ -157,6 +158,8 @@ def _join_focal_range(match: re.Match[str]) -> str:
 def normalize(text: str) -> str:
     """Return the catalog form of ``text``."""
     normalized = text.replace("\u03b1", "a").replace("\u0391", "a").lower()
+    normalized = re.sub(r"\bnikon zed\s+(\d+)\b", r"nikon z\1", normalized)
+    normalized = re.sub(r"\bmark two\b", "mark ii", normalized)
     normalized = re.sub(r"\bf/\s*(?=\d)", "f", normalized)
     normalized = re.sub(r"(?<![\d.])(\d{2,3}(?:-\d{2,3})?(?:\s?mm)?)\s?/\s?(\d{1,2}(?:\.\d)?)(?![\d/])", r"\1 f\2", normalized)
     normalized = re.sub(r"(?<![\d.:])1:(?=\d)", "f", normalized)

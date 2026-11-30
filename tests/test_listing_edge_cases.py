@@ -22,6 +22,30 @@ class ListingEdgeCaseTests(unittest.TestCase):
     def _parse(self, text: str) -> dict:
         return parse_listing("P1", text, self.vocab)
 
+    def test_spoken_nikon_model(self) -> None:
+        parsed = self._parse("Nikon Zed 6 mark two with charger")
+        self.assertEqual([offer["product_id"] for offer in parsed["offers"]], ["nikon-z6-ii"])
+        self.assertEqual(parsed["unresolved"], [])
+
+    def test_l_series_zoom_without_aperture(self) -> None:
+        text = "Canon R5 with RF 24-105L"
+        parsed = self._parse(text)
+        self.assertEqual([offer["product_id"] for offer in parsed["offers"]], ["canon-eos-r5"])
+        self.assertEqual([(item["text"], item["kind_hint"]) for item in parsed["unresolved"]],
+                         [("rf 24-105l", "lens")])
+        report = _evaluate_text(self.store, self.vocab, text)
+        self.assertEqual(_requirement(report, "lens")["status"], "UNKNOWN")
+
+    def test_uncatalogued_ricoh_body(self) -> None:
+        text = "Ricoh GR IIIx with spare battery"
+        parsed = self._parse(text)
+        self.assertEqual(parsed["offers"], [])
+        self.assertTrue(any(item["text"].lower() == "ricoh gr iiix" and item["kind_hint"] == "body"
+                            for item in parsed["unresolved"]))
+        report = _evaluate_text(self.store, self.vocab, text)
+        self.assertEqual(report["verdict"], "UNKNOWN")
+        self.assertTrue(any("ricoh gr iiix" in item["ask_seller"].lower() for item in report["unknowns"]))
+
     def test_card_shorthand_uses_only_the_stated_format(self) -> None:
         for phrase, product in (("32 gigs SD", "generic-sd"), ("CFE B 256GB", "generic-cfexpress-b"),
                                 ("CFE A 80GB", "generic-cfexpress-a")):
