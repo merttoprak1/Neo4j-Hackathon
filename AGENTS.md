@@ -106,6 +106,7 @@ python scripts/check_bolt.py --port 7687         # Bolt handshake check (with se
 python -m unittest discover -s tests -v
 python scripts/compare_readers.py               # score the rules parser on 80 held-out listings (add --llm gemini with a key)
 python scripts/check_readme.py
+python scripts/spec_contents.py                  # rebuild CODEX_SPEC.md's contents line ranges (--check to verify)
 ```
 
 ## Definition of done
