@@ -3,7 +3,9 @@
 Run ``python scripts/pc_catalog_source.py`` after editing a fact here, then rebuild the store with
 ``python scripts/build_pc_graph.py --force``. ``--check`` fails when the JSON and this file differ.
 
-Facts are curated for the demo and prices are illustrative used prices. Sources for the numbers:
+Facts are curated for the demo. Prices are researched used-price ranges from scripts/pc_prices.py
+(sources in docs/price-sources.md); the price argument the helpers below still take is the old
+illustrative figure and is replaced by that table when the catalog is written. Sources for the facts:
 
 - Case clearances: maker spec pages (Corsair 4000D Airflow; NZXT H5 Flow 2022 and 2024 spec articles;
   Cooler Master MasterBox NR200P and Q300L; Fractal Design North; Lian Li Lancool 216). Where a maker gives
@@ -23,6 +25,11 @@ from __future__ import annotations
 import json
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from pc_prices import price_for  # noqa: E402
+from price_rules import apply  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 CATALOG_PATH = REPO_ROOT / "data" / "seed" / "pc_catalog.json"
@@ -806,6 +813,10 @@ for gpu_row in gpus:
             for extra in (form + " fe", form + " founders edition"):
                 if extra not in gpu_row["aliases"]:
                     gpu_row["aliases"].append(extra)
+
+for _group, _rows in (("cpus", cpus), ("motherboards", boards), ("memory", memory), ("gpus", gpus), ("psus", psus),
+                      ("cases", cases), ("coolers", coolers), ("storage", storage)):
+    _rows[:] = [apply(_row, price_for(_row, _group)) for _row in _rows]
 
 catalog = {
     "brands": [{"id": i, "name": n, "keywords": k} for i, n, k in brands],

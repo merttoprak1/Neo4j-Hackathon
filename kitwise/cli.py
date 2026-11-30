@@ -5,7 +5,7 @@ import json
 import sys
 from pathlib import Path
 
-from kitwise.engine import evaluate, kit_from_parsed, kit_from_store
+from kitwise.engine import _money_range, evaluate, kit_from_parsed, kit_from_store
 from kitwise.parser_llm import parse_listing_llm
 from kitwise.parser_rules import Vocabulary, parse_listing, split_listings
 from kitwise.queries import LIST_KITS
@@ -45,6 +45,11 @@ def _dump(payload: object) -> None:
 def _money(amount: float) -> str:
     """Render a dollar amount as ``$1,234`` with no decimals."""
     return "$" + format(int(round(float(amount))), ",")
+
+
+def _range(item: dict, prefix: str = "used_price") -> str:
+    """Render ``<prefix>_low_usd`` to ``<prefix>_high_usd`` as ``$1,150–1,650``."""
+    return _money_range(float(item.get(prefix + "_low_usd") or 0.0), float(item.get(prefix + "_high_usd") or 0.0))
 
 
 def _read_text(path: str) -> str | None:
@@ -146,15 +151,14 @@ def _unknown_lines(item: dict) -> list[str]:
 def _suggestion_line(suggestion: dict) -> str:
     count = int(suggestion.get("usable_lenses") or 0)
     noun = "lens" if count == 1 else "lenses"
-    price = _money(float(suggestion.get("used_price_usd") or 0.0))
-    return f"  * {suggestion.get('body_name')} (~{price}): {count} usable {noun}"
+    return f"  * {suggestion.get('body_name')} (~{_range(suggestion)}): {count} usable {noun}"
 
 
 def _cost_line(cost: dict) -> str:
     line = (
         f"Cost: listed {_money(float(cost.get('listed_total_usd') or 0.0))}"
-        f" | to complete +{_money(float(cost.get('fixes_total_usd') or 0.0))}"
-        f" | estimated {_money(float(cost.get('estimated_total_usd') or 0.0))}"
+        f" | to complete +{_range(cost, 'fixes')}"
+        f" | estimated {_range(cost, 'estimated')}"
         f" | avoidable {_money(float(cost.get('avoidable_spend_usd') or 0.0))}"
     )
     if not cost.get("complete"):

@@ -348,11 +348,11 @@ class EngineTests(unittest.TestCase):
         kit_b = self.reports["kit-b"]
         self.assertEqual(
             kit_b["fixes"][0]["label"],
-            "Buy Canon Mount Adapter EF-EOS R (~$90) so Canon EF 50mm f/1.8 STM fits Canon EOS R6",
+            "Buy Canon Mount Adapter EF-EOS R (~$75–105) so Canon EF 50mm f/1.8 STM fits Canon EOS R6",
         )
         self.assertEqual(
             kit_b["fixes"][1]["label"],
-            "Buy SanDisk Extreme SDXC 64GB (V30) (~$12) for Canon EOS R6",
+            "Buy SanDisk Extreme SDXC 64GB (V30) (~$8–18) for Canon EOS R6",
         )
         self.assertEqual(
             kit_b["incompatible_items"][0]["detail"],
@@ -362,7 +362,7 @@ class EngineTests(unittest.TestCase):
             self.assertEqual(self.reports[kit_id]["unknowns"][0]["ask_seller"], expected)
         self.assertEqual(
             self.reports["kit-h"]["headline"],
-            "Not ready: 1 part missing, about $12 more to complete.",
+            "Not ready: 1 part missing, about $8–18 more to complete.",
         )
 
     def test_kit_b_lens_evidence(self) -> None:
@@ -440,7 +440,7 @@ class EngineTests(unittest.TestCase):
                 {"adapter": "Canon Mount Adapter EF-EOS R", "price_usd": 90.0, "hops": 4},
                 {
                     "adapter": "Canon Control Ring Mount Adapter EF-EOS R",
-                    "price_usd": 180.0,
+                    "price_usd": 155.0,
                     "hops": 4,
                 },
             ],
@@ -484,8 +484,9 @@ class EngineTests(unittest.TestCase):
             "\n---\nSanDisk Extreme PRO SDXC 128GB V30 $30"
         )
         for adapter, lens, price in (
-            ("", "canon-rf-50-f18", 150.0),
-            ("\n---\nCanon Mount Adapter EF-EOS R $90", "canon-ef-50-f18-stm", 90.0),
+            ("", "canon-rf-24-50", 110.0),
+            # with the adapter the EF 50mm ($110) ties the RF 24-50mm; the product id breaks the tie
+            ("\n---\nCanon Mount Adapter EF-EOS R $90", "canon-ef-50-f18-stm", 110.0),
         ):
             with self.subTest(adapter=adapter):
                 report = _evaluate_text(self.store, self.vocab, base + adapter)

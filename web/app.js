@@ -142,6 +142,12 @@
     return sign + "$" + digits.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   }
 
+  function moneyRange(low, high) {
+    var a = Math.round(Number(low) || 0);
+    var b = Math.round(Number(high) || 0);
+    return a === b ? money(a) : money(a) + "\u2013" + money(b).slice(1);
+  }
+
   function plural(count, one, many) {
     return count + " " + (count === 1 ? one : many);
   }
@@ -478,7 +484,7 @@
     chip.appendChild(document.createTextNode(VERDICT_WORDS[info.verdict] || info.verdict));
     meta.appendChild(chip);
     meta.appendChild(el("span", null, "·"));
-    meta.appendChild(el("span", null, money(info.total) + (info.complete ? "" : "+")));
+    meta.appendChild(el("span", null, moneyRange(info.total, info.totalHigh) + (info.complete ? "" : "+")));
   }
 
   function rememberKit(id, report) {
@@ -486,7 +492,8 @@
     var cost = report.cost || {};
     state.kitInfo[id] = {
       verdict: report.verdict,
-      total: cost.estimated_total_usd,
+      total: cost.estimated_low_usd,
+      totalHigh: cost.estimated_high_usd,
       complete: !!cost.complete
     };
     if (card) {
@@ -1212,7 +1219,7 @@
     }, []);
   }
 
-  function statTile(label, value, note, extra) {
+  function statTile(label, value, note, extra, high) {
     var tile = el("div", "stat" + (extra ? " " + extra : ""));
     var number = el("p", "stat-value");
     tile.appendChild(el("p", "stat-label", label));
@@ -1220,7 +1227,11 @@
     if (note) {
       tile.appendChild(el("p", "stat-note", note));
     }
-    countUp(number, value);
+    if (high != null && Math.round(Number(high) || 0) !== Math.round(Number(value) || 0)) {
+      number.textContent = moneyRange(value, high);
+    } else {
+      countUp(number, value);
+    }
     return tile;
   }
 
@@ -1274,10 +1285,10 @@
     host.appendChild(main);
     stats.appendChild(statTile("Listed", cost.listed_total_usd,
       plural(listings, "listing", "listings") + (unpriced ? " · " + unpriced + " unpriced" : "")));
-    stats.appendChild(statTile("To complete", cost.fixes_total_usd,
-      fixes ? plural(fixes, "part", "parts") + " to buy" : "Nothing to buy"));
-    stats.appendChild(statTile("Estimated", cost.estimated_total_usd,
-      cost.complete ? "Kit total" : "Not final", "is-total"));
+    stats.appendChild(statTile("To complete", cost.fixes_low_usd,
+      fixes ? plural(fixes, "part", "parts") + " to buy" : "Nothing to buy", null, cost.fixes_high_usd));
+    stats.appendChild(statTile("Estimated", cost.estimated_low_usd,
+      cost.complete ? "Kit total" : "Not final", "is-total", cost.estimated_high_usd));
     if (Number(cost.avoidable_spend_usd) > 0) {
       stats.appendChild(statTile("Avoidable", cost.avoidable_spend_usd, "Spent on parts that won't work", "is-avoid"));
     }
@@ -1325,7 +1336,7 @@
     text.appendChild(document.createTextNode(fix.label));
     callout.appendChild(text);
     if (fix.used_price_usd != null) {
-      callout.appendChild(el("span", "price", money(fix.used_price_usd)));
+      callout.appendChild(el("span", "price", moneyRange(fix.used_price_low_usd, fix.used_price_high_usd)));
     }
     return callout;
   }
@@ -1402,19 +1413,19 @@
     }
     lines = ["KITWISE shopping list"].concat(fixes.map(function (fix) {
       return "- " + fix.label;
-    })).concat(["To complete: about " + money(cost.fixes_total_usd)]);
+    })).concat(["To complete: about " + moneyRange(cost.fixes_low_usd, cost.fixes_high_usd)]);
     cardHead(host, "cart", "Cheapest fixes", "The cheapest way to complete this kit",
       button("btn btn-soft btn-sm", "copy", "Copy list", { "data-copy-text": lines.join("\n") }));
     fixes.forEach(function (fix) {
       var item = actionRow(KIND_ICONS[fix.kind] || "cart", "", fix.name, null, fix.label);
       if (fix.used_price_usd != null) {
-        item.row.appendChild(el("span", "price", money(fix.used_price_usd)));
+        item.row.appendChild(el("span", "price", moneyRange(fix.used_price_low_usd, fix.used_price_high_usd)));
       }
       list.appendChild(item.row);
     });
     host.appendChild(list);
     total.appendChild(el("span", null, "To complete the kit"));
-    total.appendChild(el("span", "price", money(cost.fixes_total_usd)));
+    total.appendChild(el("span", "price", moneyRange(cost.fixes_low_usd, cost.fixes_high_usd)));
     host.appendChild(total);
   }
 
@@ -1642,7 +1653,7 @@
       }
       built = actionRow("camera", "", item.body_name || "Body",
         count + " usable " + (count === 1 ? "lens" : "lenses") + (parts.length ? " · " + parts.join(", ") : ""), null);
-      built.row.appendChild(el("span", "price", "~" + money(item.used_price_usd)));
+      built.row.appendChild(el("span", "price", "~" + moneyRange(item.used_price_low_usd, item.used_price_high_usd)));
       list.appendChild(built.row);
     });
     host.appendChild(list);
@@ -1869,11 +1880,12 @@
     verdict.appendChild(badge);
     verdict.appendChild(words);
     host.appendChild(verdict);
-    [["Listed", cost.listed_total_usd], ["To complete", cost.fixes_total_usd], ["Estimated", cost.estimated_total_usd]]
+    [["Listed", cost.listed_total_usd, cost.listed_total_usd], ["To complete", cost.fixes_low_usd, cost.fixes_high_usd],
+      ["Estimated", cost.estimated_low_usd, cost.estimated_high_usd]]
       .forEach(function (pair, index) {
         var tile = el("div", "pv-stat" + (index === 2 ? " is-total" : ""));
         tile.appendChild(el("span", null, pair[0]));
-        tile.appendChild(el("strong", null, money(pair[1])));
+        tile.appendChild(el("strong", null, moneyRange(pair[1], pair[2])));
         stats.appendChild(tile);
       });
     host.appendChild(stats);

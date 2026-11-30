@@ -631,7 +631,7 @@ relate / kitwise-demo</pre>
             <div class="faq">
               <details><summary>Can I paste a link to a listing?<svg class="icon chev"><use href="#i-chevron"></use></svg></summary><p>No. KITWISE works offline and never visits marketplaces. Copy the listing's text (title, description and price) and paste that instead.</p></details>
               <details><summary>What if it doesn't recognize something?<svg class="icon chev"><use href="#i-chevron"></use></svg></summary><p>Usually it says so: the item stays UNKNOWN, KITWISE suggests the closest catalog products, and it gives you the question to ask the seller. Unusual wording can still slip through, so check <strong>What KITWISE read</strong> in the report. The <a href="#/guide">Guide</a> lists the known limits.</p></details>
-              <details><summary>Are the prices real?<svg class="icon chev"><use href="#i-chevron"></use></svg></summary><p>No. Prices are illustrative estimates for this demo, not live market data. Always check the actual price with the seller.</p></details>
+              <details><summary>Are the prices real?<svg class="icon chev"><use href="#i-chevron"></use></svg></summary><p>They are researched ranges, not live prices. Each part shows a used-price range from US listings gathered on 29 November 2026: eBay asking and sold prices for PC parts, and Used Camera Hub market prices for camera bodies and lenses. Parts with no market data, such as camera batteries, cards and PC cases, show an estimated range. Always check the actual price with the seller.</p></details>
               <details><summary>Does it use AI?<svg class="icon chev"><use href="#i-chevron"></use></svg></summary><p>Yes, if you add a key. Without one, KITWISE reads listings with an offline rules parser. With a free Gemini key, it reads them with Gemini too and merges the two readings. The AI only lists what a listing mentions. The graph makes every decision. See the <a href="#/guide">Guide</a>.</p></details>
               <details><summary>Is my data stored or shared?<svg class="icon chev"><use href="#i-chevron"></use></svg></summary><p>KITWISE does not save your listings. In Rules mode, the text stays on your computer. With a configured key, the page selects Gemini and sends listing text to Google. You can select Rules before pasting. See <a href="#/legal">Disclaimer &amp; privacy</a> for details.</p></details>
               <details><summary>Can I trust the verdict for a purchase?<svg class="icon chev"><use href="#i-chevron"></use></svg></summary><p>Treat it as a well-informed second opinion. The catalog is curated for this demo and can be incomplete, so confirm with the seller or the manufacturer before you buy.</p></details>
@@ -655,7 +655,7 @@ relate / kitwise-demo</pre>
           <nav class="toc" aria-label="On this page">
             <p class="toc-title">On this page</p>
             <button type="button" data-scroll="legal-advice">Not purchase advice</button>
-            <button type="button" data-scroll="legal-prices">Prices are estimates</button>
+            <button type="button" data-scroll="legal-prices">Prices are ranges</button>
             <button type="button" data-scroll="legal-catalog">Catalog limits</button>
             <button type="button" data-scroll="legal-affiliation">No affiliation</button>
             <button type="button" data-scroll="legal-privacy">Your privacy</button>
@@ -668,8 +668,8 @@ relate / kitwise-demo</pre>
               <p>KITWISE's answers come from a curated catalog and fixed rules. They can be wrong or incomplete, and they don't account for a product's condition, firmware, region or the seller's honesty. Always confirm compatibility with the seller or the manufacturer before you buy.</p>
             </section>
             <section id="legal-prices" class="legal-section">
-              <h2><svg class="icon"><use href="#i-cart"></use></svg>Prices are estimates</h2>
-              <p>Every price is an illustrative estimate for this demo. KITWISE doesn't check live marketplace prices, availability, shipping or fees. Totals marked “not final” include unknowns or unpriced listings.</p>
+              <h2><svg class="icon"><use href="#i-cart"></use></svg>Prices are ranges</h2>
+              <p>Every price is a used-price range researched on 29 November 2026 from US listings; parts with no market data carry an estimated range. KITWISE doesn't check live marketplace prices, availability, shipping or fees. Totals marked “not final” include unknowns or unpriced listings.</p>
             </section>
             <section id="legal-catalog" class="legal-section">
               <h2><svg class="icon"><use href="#i-book"></use></svg>Catalog limits</h2>
@@ -738,7 +738,7 @@ relate / kitwise-demo</pre>
         </nav>
       </div>
       <div class="footer-bottom">
-        <p><svg class="icon"><use href="#i-database"></use></svg><span>Every answer comes from <code>data/kitwise.rl</code> (cameras) or <code>data/pc.rl</code> (PC parts) through Relate, offline. Prices are illustrative estimates. Facts are curated for this demo; verify before buying.</span></p>
+        <p><svg class="icon"><use href="#i-database"></use></svg><span>Every answer comes from <code>data/kitwise.rl</code> (cameras) or <code>data/pc.rl</code> (PC parts) through Relate, offline. Prices are used-price ranges researched in November 2026, not live quotes. Facts are curated for this demo; verify before buying.</span></p>
         <p>An entry for the Relate by Neo4j Hackathon.</p>
       </div>
     </footer>

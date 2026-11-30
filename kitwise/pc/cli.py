@@ -11,8 +11,8 @@ from kitwise.cli import (
     _blocks_from_listings,
     _cost_line,
     _dump,
-    _money,
     _params,
+    _range,
     _requirement_lines,
     _unknown_lines,
 )
@@ -51,7 +51,7 @@ def render_pc_report(report: dict) -> str:
     for item in report.get("body_suggestions") or []:
         note = ", may need a BIOS update" if item.get("bios_update") else ""
         suggestions.append(
-            f"  * {item.get('body_name')} (~{_money(float(item.get('used_price_usd') or 0))}): "
+            f"  * {item.get('body_name')} (~{_range(item)}): "
             f"fits all {item.get('fitting_parts')} listed parts{note}"
         )
     if suggestions:

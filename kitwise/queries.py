@@ -63,6 +63,8 @@ MATCH (br:Brand {id: r.brand}), (m:Mount {id: r.mount}), (s:SensorFormat {id: r.
 CREATE (p:Product:Body {id: r.id, kind: 'body', name: r.name, used_price_usd: toFloat(r.used_price_usd),
                         generic: false, usb_charging: r.usb_charging, mount_id: r.mount,
                         screw_drive_af: r.screw_drive_af, af_p: r.af_p})
+SET p.used_price_low_usd = toFloat(r.used_price_low_usd), p.used_price_high_usd = toFloat(r.used_price_high_usd),
+    p.price_basis = r.price_basis
 CREATE (p)-[:MADE_BY]->(br)
 CREATE (p)-[:HAS_MOUNT]->(m)
 CREATE (p)-[:HAS_SENSOR]->(s)
@@ -92,6 +94,8 @@ UNWIND $rows AS r
 MATCH (br:Brand {id: r.brand}), (m:Mount {id: r.mount}), (s:SensorFormat {id: r.covers})
 CREATE (p:Product:Lens {id: r.id, kind: 'lens', name: r.name, used_price_usd: toFloat(r.used_price_usd),
                         generic: false, focus_motor: r.focus_motor})
+SET p.used_price_low_usd = toFloat(r.used_price_low_usd), p.used_price_high_usd = toFloat(r.used_price_high_usd),
+    p.price_basis = r.price_basis
 CREATE (p)-[:MADE_BY]->(br)
 CREATE (p)-[:HAS_MOUNT]->(m)
 CREATE (p)-[:COVERS]->(s)
@@ -102,6 +106,8 @@ UNWIND $rows AS r
 MATCH (br:Brand {id: r.brand}), (bm:Mount {id: r.body_mount})
 CREATE (p:Product:Adapter {id: r.id, kind: 'adapter', name: r.name, used_price_usd: toFloat(r.used_price_usd),
                            generic: false, af_support: r.af_support})
+SET p.used_price_low_usd = toFloat(r.used_price_low_usd), p.used_price_high_usd = toFloat(r.used_price_high_usd),
+    p.price_basis = r.price_basis
 CREATE (p)-[:MADE_BY]->(br)
 CREATE (p)-[:FITS_BODY_MOUNT]->(bm)
 WITH p, r
@@ -115,6 +121,8 @@ UNWIND $rows AS r
 MATCH (br:Brand {id: r.brand}), (bs:BatteryStandard {id: r.standard})
 CREATE (p:Product:Battery {id: r.id, kind: 'battery', name: r.name, used_price_usd: toFloat(r.used_price_usd),
                            generic: false, usb_charge: r.usb_charge})
+SET p.used_price_low_usd = toFloat(r.used_price_low_usd), p.used_price_high_usd = toFloat(r.used_price_high_usd),
+    p.price_basis = r.price_basis
 CREATE (p)-[:MADE_BY]->(br)
 CREATE (p)-[:IS_STANDARD]->(bs)
 """
@@ -130,6 +138,8 @@ UNWIND $rows AS r
 MATCH (br:Brand {id: r.brand}), (bs:BatteryStandard {id: r.charges})
 CREATE (p:Product:Charger {id: r.id, kind: 'charger', name: r.name, used_price_usd: toFloat(r.used_price_usd),
                            generic: false})
+SET p.used_price_low_usd = toFloat(r.used_price_low_usd), p.used_price_high_usd = toFloat(r.used_price_high_usd),
+    p.price_basis = r.price_basis
 CREATE (p)-[:MADE_BY]->(br)
 CREATE (p)-[:CHARGES]->(bs)
 """
@@ -139,6 +149,8 @@ UNWIND $rows AS r
 MATCH (br:Brand {id: r.brand}), (cf:CardFormat {id: r.format})
 CREATE (p:Product:MemoryCard {id: r.id, kind: 'memory_card', name: r.name, used_price_usd: toFloat(r.used_price_usd),
                               generic: r.generic})
+SET p.used_price_low_usd = toFloat(r.used_price_low_usd), p.used_price_high_usd = toFloat(r.used_price_high_usd),
+    p.price_basis = r.price_basis
 CREATE (p)-[:MADE_BY]->(br)
 CREATE (p)-[:IS_FORMAT]->(cf)
 """
@@ -571,8 +583,9 @@ ORDER BY option.used_price_usd ASC,
          CASE WHEN EXISTS { (b)-[:SUPPORTS_BATTERY {level: 'limited'}]->(option) } THEN 1 ELSE 0 END,
          option.id ASC
 WITH need, collect({product_id: option.id, name: option.name, kind: option.kind,
-                    used_price_usd: option.used_price_usd, action: action,
-                    for_product_id: for_product_id})[0] AS fix
+                    used_price_usd: option.used_price_usd, used_price_low_usd: option.used_price_low_usd,
+                    used_price_high_usd: option.used_price_high_usd, price_basis: option.price_basis,
+                    action: action, for_product_id: for_product_id})[0] AS fix
 RETURN need.body_id AS body_id, need.requirement AS requirement, fix
 ORDER BY body_id, requirement
 """
@@ -654,6 +667,7 @@ WITH b, direct_lens_ids, [x IN adaptable_lens_ids WHERE NOT x IN direct_lens_ids
 WITH b, direct_lens_ids, adapter_lens_ids, size(direct_lens_ids) + size(adapter_lens_ids) AS usable_lenses
 WHERE usable_lenses > 0
 RETURN b.id AS body_id, b.name AS body_name, b.used_price_usd AS used_price_usd,
+       b.used_price_low_usd AS used_price_low_usd, b.used_price_high_usd AS used_price_high_usd,
        direct_lens_ids, adapter_lens_ids, usable_lenses
 ORDER BY usable_lenses DESC, size(direct_lens_ids) DESC, used_price_usd ASC, body_id ASC
 LIMIT 3
@@ -663,9 +677,10 @@ KIT_COST = """// KIT_COST   ($listings: list<{listing_id, price_usd, product_ids
 CALL () {
   UNWIND $fix_product_ids AS fix_id
   MATCH (p:Product {id: fix_id})
-  RETURN sum(p.used_price_usd) AS fixes_total_usd
+  RETURN sum(p.used_price_usd) AS fixes_total_usd, sum(p.used_price_low_usd) AS fixes_low_usd,
+         sum(p.used_price_high_usd) AS fixes_high_usd
 }
-WITH fixes_total_usd,
+WITH fixes_total_usd, fixes_low_usd, fixes_high_usd,
   reduce(t = 0.0, l IN [x IN $listings WHERE x.price_usd IS NOT NULL] | t + l.price_usd) AS listed_total_usd,
   size([x IN $listings WHERE x.price_usd IS NULL]) AS unpriced_listings,
   reduce(t = 0.0, l IN [x IN $listings WHERE x.price_usd IS NOT NULL AND size(x.product_ids) > 0
@@ -673,7 +688,10 @@ WITH fixes_total_usd,
                         AND all(pid IN x.product_ids WHERE pid IN $incompatible_ids)] | t + l.price_usd)
     AS avoidable_spend_usd
 RETURN listed_total_usd, unpriced_listings, toFloat(fixes_total_usd) AS fixes_total_usd,
-       listed_total_usd + toFloat(fixes_total_usd) AS estimated_total_usd, avoidable_spend_usd
+       toFloat(fixes_low_usd) AS fixes_low_usd, toFloat(fixes_high_usd) AS fixes_high_usd,
+       listed_total_usd + toFloat(fixes_total_usd) AS estimated_total_usd,
+       listed_total_usd + toFloat(fixes_low_usd) AS estimated_low_usd,
+       listed_total_usd + toFloat(fixes_high_usd) AS estimated_high_usd, avoidable_spend_usd
 """
 
 KIT_SUBGRAPH = """// KIT_SUBGRAPH   ($items: list<{id, role}>, role 'kit' or 'fix'; node keys are '<Label>:<id>')

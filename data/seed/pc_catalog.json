@@ -1155,7 +1155,10 @@
       "integrated_graphics": false,
       "stock_cooler_id": "amd-wraith-stealth",
       "tdp_w": 65,
-      "used_price_usd": 55,
+      "used_price_usd": 65,
+      "used_price_low_usd": 60,
+      "used_price_high_usd": 70,
+      "price_basis": "market",
       "aliases": [
         "ryzen 5 3600",
         "ryzen 3600",
@@ -1172,7 +1175,10 @@
       "integrated_graphics": false,
       "stock_cooler_id": "amd-wraith-prism",
       "tdp_w": 65,
-      "used_price_usd": 85,
+      "used_price_usd": 90,
+      "used_price_low_usd": 80,
+      "used_price_high_usd": 95,
+      "price_basis": "market",
       "aliases": [
         "ryzen 7 3700x",
         "ryzen 3700x",
@@ -1190,7 +1196,10 @@
       "integrated_graphics": false,
       "stock_cooler_id": "amd-wraith-stealth",
       "tdp_w": 65,
-      "used_price_usd": 85,
+      "used_price_usd": 100,
+      "used_price_low_usd": 85,
+      "used_price_high_usd": 115,
+      "price_basis": "estimate",
       "aliases": [
         "ryzen 5 5600",
         "ryzen 5600",
@@ -1207,7 +1216,10 @@
       "integrated_graphics": false,
       "stock_cooler_id": "amd-wraith-stealth",
       "tdp_w": 65,
-      "used_price_usd": 95,
+      "used_price_usd": 120,
+      "used_price_low_usd": 115,
+      "used_price_high_usd": 140,
+      "price_basis": "market",
       "aliases": [
         "ryzen 5 5600x",
         "ryzen 5600x",
@@ -1225,7 +1237,10 @@
       "integrated_graphics": false,
       "stock_cooler_id": null,
       "tdp_w": 65,
-      "used_price_usd": 120,
+      "used_price_usd": 155,
+      "used_price_low_usd": 150,
+      "used_price_high_usd": 160,
+      "price_basis": "market",
       "aliases": [
         "ryzen 7 5700x",
         "ryzen 5700x",
@@ -1243,7 +1258,10 @@
       "integrated_graphics": false,
       "stock_cooler_id": null,
       "tdp_w": 105,
-      "used_price_usd": 140,
+      "used_price_usd": 160,
+      "used_price_low_usd": 150,
+      "used_price_high_usd": 180,
+      "price_basis": "market",
       "aliases": [
         "ryzen 7 5800x",
         "ryzen 5800x",
@@ -1261,7 +1279,10 @@
       "integrated_graphics": false,
       "stock_cooler_id": null,
       "tdp_w": 105,
-      "used_price_usd": 260,
+      "used_price_usd": 300,
+      "used_price_low_usd": 280,
+      "used_price_high_usd": 320,
+      "price_basis": "market",
       "aliases": [
         "ryzen 7 5800x3d",
         "ryzen 5800x3d",
@@ -1279,7 +1300,10 @@
       "integrated_graphics": false,
       "stock_cooler_id": null,
       "tdp_w": 105,
-      "used_price_usd": 210,
+      "used_price_usd": 230,
+      "used_price_low_usd": 220,
+      "used_price_high_usd": 250,
+      "price_basis": "market",
       "aliases": [
         "ryzen 9 5900x",
         "ryzen 5900x",
@@ -1298,6 +1322,9 @@
       "stock_cooler_id": null,
       "tdp_w": 105,
       "used_price_usd": 300,
+      "used_price_low_usd": 240,
+      "used_price_high_usd": 320,
+      "price_basis": "market",
       "aliases": [
         "ryzen 9 5950x",
         "ryzen 5950x",
@@ -1315,7 +1342,10 @@
       "integrated_graphics": true,
       "stock_cooler_id": "amd-wraith-stealth",
       "tdp_w": 65,
-      "used_price_usd": 150,
+      "used_price_usd": 120,
+      "used_price_low_usd": 110,
+      "used_price_high_usd": 125,
+      "price_basis": "market",
       "aliases": [
         "ryzen 5 7600",
         "ryzen 7600",
@@ -1332,7 +1362,10 @@
       "integrated_graphics": true,
       "stock_cooler_id": null,
       "tdp_w": 105,
-      "used_price_usd": 160,
+      "used_price_usd": 130,
+      "used_price_low_usd": 125,
+      "used_price_high_usd": 135,
+      "price_basis": "market",
       "aliases": [
         "ryzen 5 7600x",
         "ryzen 7600x",
@@ -1350,7 +1383,10 @@
       "integrated_graphics": true,
       "stock_cooler_id": null,
       "tdp_w": 105,
-      "used_price_usd": 220,
+      "used_price_usd": 160,
+      "used_price_low_usd": 155,
+      "used_price_high_usd": 180,
+      "price_basis": "market",
       "aliases": [
         "ryzen 7 7700x",
         "ryzen 7700x",
@@ -1368,7 +1404,10 @@
       "integrated_graphics": true,
       "stock_cooler_id": null,
       "tdp_w": 120,
-      "used_price_usd": 340,
+      "used_price_usd": 280,
+      "used_price_low_usd": 270,
+      "used_price_high_usd": 280,
+      "price_basis": "market",
       "aliases": [
         "ryzen 7 7800x3d",
         "ryzen 7800x3d",
@@ -1386,7 +1425,10 @@
       "integrated_graphics": true,
       "stock_cooler_id": null,
       "tdp_w": 170,
-      "used_price_usd": 420,
+      "used_price_usd": 310,
+      "used_price_low_usd": 300,
+      "used_price_high_usd": 320,
+      "price_basis": "market",
       "aliases": [
         "ryzen 9 7950x",
         "ryzen 7950x",
@@ -1404,7 +1446,10 @@
       "integrated_graphics": true,
       "stock_cooler_id": null,
       "tdp_w": 65,
-      "used_price_usd": 200,
+      "used_price_usd": 145,
+      "used_price_low_usd": 130,
+      "used_price_high_usd": 170,
+      "price_basis": "market",
       "aliases": [
         "ryzen 5 9600x",
         "ryzen 9600x",
@@ -1422,7 +1467,10 @@
       "integrated_graphics": true,
       "stock_cooler_id": null,
       "tdp_w": 65,
-      "used_price_usd": 270,
+      "used_price_usd": 195,
+      "used_price_low_usd": 195,
+      "used_price_high_usd": 210,
+      "price_basis": "market",
       "aliases": [
         "ryzen 7 9700x",
         "ryzen 9700x",
@@ -1440,7 +1488,10 @@
       "integrated_graphics": true,
       "stock_cooler_id": null,
       "tdp_w": 120,
-      "used_price_usd": 450,
+      "used_price_usd": 360,
+      "used_price_low_usd": 340,
+      "used_price_high_usd": 400,
+      "price_basis": "market",
       "aliases": [
         "ryzen 7 9800x3d",
         "ryzen 9800x3d",
@@ -1458,7 +1509,10 @@
       "integrated_graphics": true,
       "stock_cooler_id": null,
       "tdp_w": 170,
-      "used_price_usd": 520,
+      "used_price_usd": 400,
+      "used_price_low_usd": 370,
+      "used_price_high_usd": 450,
+      "price_basis": "market",
       "aliases": [
         "ryzen 9 9950x",
         "ryzen 9950x",
@@ -1476,7 +1530,10 @@
       "integrated_graphics": false,
       "stock_cooler_id": "intel-laminar-rm1",
       "tdp_w": 58,
-      "used_price_usd": 60,
+      "used_price_usd": 70,
+      "used_price_low_usd": 55,
+      "used_price_high_usd": 85,
+      "price_basis": "estimate",
       "aliases": [
         "core i3 12100f",
         "i3 12100f",
@@ -1493,7 +1550,10 @@
       "integrated_graphics": true,
       "stock_cooler_id": "intel-laminar-rm1",
       "tdp_w": 65,
-      "used_price_usd": 100,
+      "used_price_usd": 125,
+      "used_price_low_usd": 120,
+      "used_price_high_usd": 135,
+      "price_basis": "market",
       "aliases": [
         "core i5 12400",
         "i5 12400",
@@ -1509,7 +1569,10 @@
       "integrated_graphics": false,
       "stock_cooler_id": "intel-laminar-rm1",
       "tdp_w": 65,
-      "used_price_usd": 85,
+      "used_price_usd": 120,
+      "used_price_low_usd": 100,
+      "used_price_high_usd": 140,
+      "price_basis": "market",
       "aliases": [
         "core i5 12400f",
         "i5 12400f",
@@ -1526,7 +1589,10 @@
       "integrated_graphics": true,
       "stock_cooler_id": null,
       "tdp_w": 125,
-      "used_price_usd": 140,
+      "used_price_usd": 145,
+      "used_price_low_usd": 125,
+      "used_price_high_usd": 150,
+      "price_basis": "market",
       "aliases": [
         "core i5 12600k",
         "i5 12600k",
@@ -1544,6 +1610,9 @@
       "stock_cooler_id": null,
       "tdp_w": 125,
       "used_price_usd": 190,
+      "used_price_low_usd": 180,
+      "used_price_high_usd": 200,
+      "price_basis": "market",
       "aliases": [
         "core i7 12700k",
         "i7 12700k",
@@ -1560,7 +1629,10 @@
       "integrated_graphics": false,
       "stock_cooler_id": "intel-laminar-rm1",
       "tdp_w": 65,
-      "used_price_usd": 120,
+      "used_price_usd": 130,
+      "used_price_low_usd": 120,
+      "used_price_high_usd": 130,
+      "price_basis": "market",
       "aliases": [
         "core i5 13400f",
         "i5 13400f",
@@ -1577,7 +1649,10 @@
       "integrated_graphics": true,
       "stock_cooler_id": null,
       "tdp_w": 125,
-      "used_price_usd": 200,
+      "used_price_usd": 170,
+      "used_price_low_usd": 135,
+      "used_price_high_usd": 200,
+      "price_basis": "market",
       "aliases": [
         "core i5 13600k",
         "i5 13600k",
@@ -1594,7 +1669,10 @@
       "integrated_graphics": true,
       "stock_cooler_id": null,
       "tdp_w": 125,
-      "used_price_usd": 260,
+      "used_price_usd": 240,
+      "used_price_low_usd": 230,
+      "used_price_high_usd": 250,
+      "price_basis": "market",
       "aliases": [
         "core i7 13700k",
         "i7 13700k",
@@ -1611,7 +1689,10 @@
       "integrated_graphics": true,
       "stock_cooler_id": null,
       "tdp_w": 125,
-      "used_price_usd": 340,
+      "used_price_usd": 290,
+      "used_price_low_usd": 260,
+      "used_price_high_usd": 330,
+      "price_basis": "market",
       "aliases": [
         "core i9 13900k",
         "i9 13900k",
@@ -1628,7 +1709,10 @@
       "integrated_graphics": false,
       "stock_cooler_id": "intel-laminar-rm1",
       "tdp_w": 65,
-      "used_price_usd": 140,
+      "used_price_usd": 130,
+      "used_price_low_usd": 130,
+      "used_price_high_usd": 135,
+      "price_basis": "market",
       "aliases": [
         "core i5 14400f",
         "i5 14400f",
@@ -1645,7 +1729,10 @@
       "integrated_graphics": true,
       "stock_cooler_id": null,
       "tdp_w": 125,
-      "used_price_usd": 230,
+      "used_price_usd": 220,
+      "used_price_low_usd": 200,
+      "used_price_high_usd": 260,
+      "price_basis": "market",
       "aliases": [
         "core i5 14600k",
         "i5 14600k",
@@ -1662,7 +1749,10 @@
       "integrated_graphics": true,
       "stock_cooler_id": null,
       "tdp_w": 125,
-      "used_price_usd": 300,
+      "used_price_usd": 320,
+      "used_price_low_usd": 270,
+      "used_price_high_usd": 370,
+      "price_basis": "market",
       "aliases": [
         "core i7 14700k",
         "i7 14700k",
@@ -1679,7 +1769,10 @@
       "integrated_graphics": true,
       "stock_cooler_id": null,
       "tdp_w": 125,
-      "used_price_usd": 400,
+      "used_price_usd": 350,
+      "used_price_low_usd": 340,
+      "used_price_high_usd": 400,
+      "price_basis": "market",
       "aliases": [
         "core i9 14900k",
         "i9 14900k",
@@ -1696,7 +1789,10 @@
       "integrated_graphics": true,
       "stock_cooler_id": null,
       "tdp_w": 125,
-      "used_price_usd": 220,
+      "used_price_usd": 180,
+      "used_price_low_usd": 160,
+      "used_price_high_usd": 230,
+      "price_basis": "market",
       "aliases": [
         "core ultra 5 245k",
         "ultra 5 245k",
@@ -1714,7 +1810,10 @@
       "integrated_graphics": true,
       "stock_cooler_id": null,
       "tdp_w": 125,
-      "used_price_usd": 300,
+      "used_price_usd": 260,
+      "used_price_low_usd": 250,
+      "used_price_high_usd": 260,
+      "price_basis": "market",
       "aliases": [
         "core ultra 7 265k",
         "ultra 7 265k",
@@ -1732,7 +1831,10 @@
       "integrated_graphics": true,
       "stock_cooler_id": null,
       "tdp_w": 125,
-      "used_price_usd": 470,
+      "used_price_usd": 400,
+      "used_price_low_usd": 340,
+      "used_price_high_usd": 470,
+      "price_basis": "market",
       "aliases": [
         "core ultra 9 285k",
         "ultra 9 285k",
@@ -1750,7 +1852,10 @@
       "integrated_graphics": false,
       "stock_cooler_id": "amd-wraith-stealth",
       "tdp_w": 65,
-      "used_price_usd": 45,
+      "used_price_usd": 40,
+      "used_price_low_usd": 35,
+      "used_price_high_usd": 42,
+      "price_basis": "market",
       "aliases": [
         "ryzen 5 2600",
         "ryzen 2600",
@@ -1767,7 +1872,10 @@
       "integrated_graphics": false,
       "stock_cooler_id": "amd-wraith-prism",
       "tdp_w": 105,
-      "used_price_usd": 70,
+      "used_price_usd": 55,
+      "used_price_low_usd": 50,
+      "used_price_high_usd": 60,
+      "price_basis": "market",
       "aliases": [
         "ryzen 7 2700x",
         "ryzen 2700x",
@@ -1785,7 +1893,10 @@
       "integrated_graphics": false,
       "stock_cooler_id": "amd-wraith-spire",
       "tdp_w": 95,
-      "used_price_usd": 65,
+      "used_price_usd": 70,
+      "used_price_low_usd": 60,
+      "used_price_high_usd": 80,
+      "price_basis": "estimate",
       "aliases": [
         "ryzen 5 3600x",
         "ryzen 3600x",
@@ -1803,7 +1914,10 @@
       "integrated_graphics": false,
       "stock_cooler_id": "amd-wraith-prism",
       "tdp_w": 105,
-      "used_price_usd": 150,
+      "used_price_usd": 145,
+      "used_price_low_usd": 135,
+      "used_price_high_usd": 180,
+      "price_basis": "market",
       "aliases": [
         "ryzen 9 3900x",
         "ryzen 3900x",
@@ -1821,7 +1935,10 @@
       "integrated_graphics": false,
       "stock_cooler_id": "amd-wraith-stealth",
       "tdp_w": 65,
-      "used_price_usd": 70,
+      "used_price_usd": 80,
+      "used_price_low_usd": 75,
+      "used_price_high_usd": 85,
+      "price_basis": "market",
       "aliases": [
         "ryzen 5 5500",
         "ryzen 5500",
@@ -1838,7 +1955,10 @@
       "integrated_graphics": true,
       "stock_cooler_id": "amd-wraith-stealth",
       "tdp_w": 65,
-      "used_price_usd": 95,
+      "used_price_usd": 120,
+      "used_price_low_usd": 105,
+      "used_price_high_usd": 135,
+      "price_basis": "market",
       "aliases": [
         "ryzen 5 5600g",
         "ryzen 5600g",
@@ -1856,7 +1976,10 @@
       "integrated_graphics": true,
       "stock_cooler_id": "amd-wraith-stealth",
       "tdp_w": 65,
-      "used_price_usd": 125,
+      "used_price_usd": 150,
+      "used_price_low_usd": 140,
+      "used_price_high_usd": 160,
+      "price_basis": "market",
       "aliases": [
         "ryzen 7 5700g",
         "ryzen 5700g",
@@ -1874,7 +1997,10 @@
       "integrated_graphics": true,
       "stock_cooler_id": "amd-wraith-prism",
       "tdp_w": 65,
-      "used_price_usd": 200,
+      "used_price_usd": 160,
+      "used_price_low_usd": 160,
+      "used_price_high_usd": 170,
+      "price_basis": "market",
       "aliases": [
         "ryzen 7 7700",
         "ryzen 7700",
@@ -1891,7 +2017,10 @@
       "integrated_graphics": true,
       "stock_cooler_id": "amd-wraith-prism",
       "tdp_w": 65,
-      "used_price_usd": 260,
+      "used_price_usd": 170,
+      "used_price_low_usd": 150,
+      "used_price_high_usd": 200,
+      "price_basis": "estimate",
       "aliases": [
         "ryzen 9 7900",
         "ryzen 7900",
@@ -1908,7 +2037,10 @@
       "integrated_graphics": true,
       "stock_cooler_id": null,
       "tdp_w": 170,
-      "used_price_usd": 280,
+      "used_price_usd": 180,
+      "used_price_low_usd": 180,
+      "used_price_high_usd": 210,
+      "price_basis": "market",
       "aliases": [
         "ryzen 9 7900x",
         "ryzen 7900x",
@@ -1926,7 +2058,10 @@
       "integrated_graphics": true,
       "stock_cooler_id": null,
       "tdp_w": 120,
-      "used_price_usd": 480,
+      "used_price_usd": 350,
+      "used_price_low_usd": 290,
+      "used_price_high_usd": 360,
+      "price_basis": "market",
       "aliases": [
         "ryzen 9 7950x3d",
         "ryzen 7950x3d",
@@ -1944,7 +2079,10 @@
       "integrated_graphics": true,
       "stock_cooler_id": null,
       "tdp_w": 120,
-      "used_price_usd": 360,
+      "used_price_usd": 280,
+      "used_price_low_usd": 250,
+      "used_price_high_usd": 320,
+      "price_basis": "market",
       "aliases": [
         "ryzen 9 9900x",
         "ryzen 9900x",
@@ -1962,7 +2100,10 @@
       "integrated_graphics": true,
       "stock_cooler_id": "amd-wraith-stealth",
       "tdp_w": 65,
-      "used_price_usd": 170,
+      "used_price_usd": 120,
+      "used_price_low_usd": 100,
+      "used_price_high_usd": 140,
+      "price_basis": "market",
       "aliases": [
         "ryzen 5 8600g",
         "ryzen 8600g",
@@ -1980,7 +2121,10 @@
       "integrated_graphics": true,
       "stock_cooler_id": "amd-wraith-spire",
       "tdp_w": 65,
-      "used_price_usd": 240,
+      "used_price_usd": 180,
+      "used_price_low_usd": 150,
+      "used_price_high_usd": 210,
+      "price_basis": "market",
       "aliases": [
         "ryzen 7 8700g",
         "ryzen 8700g",
@@ -1998,7 +2142,10 @@
       "integrated_graphics": false,
       "stock_cooler_id": null,
       "tdp_w": 125,
-      "used_price_usd": 125,
+      "used_price_usd": 150,
+      "used_price_low_usd": 130,
+      "used_price_high_usd": 175,
+      "price_basis": "market",
       "aliases": [
         "core i5 12600kf",
         "i5 12600kf",
@@ -2015,7 +2162,10 @@
       "integrated_graphics": false,
       "stock_cooler_id": "intel-laminar-rm1",
       "tdp_w": 65,
-      "used_price_usd": 160,
+      "used_price_usd": 180,
+      "used_price_low_usd": 175,
+      "used_price_high_usd": 180,
+      "price_basis": "market",
       "aliases": [
         "core i7 12700f",
         "i7 12700f",
@@ -2032,7 +2182,10 @@
       "integrated_graphics": true,
       "stock_cooler_id": null,
       "tdp_w": 125,
-      "used_price_usd": 260,
+      "used_price_usd": 240,
+      "used_price_low_usd": 220,
+      "used_price_high_usd": 250,
+      "price_basis": "market",
       "aliases": [
         "core i9 12900k",
         "i9 12900k",
@@ -2049,7 +2202,10 @@
       "integrated_graphics": false,
       "stock_cooler_id": "intel-laminar-rm1",
       "tdp_w": 58,
-      "used_price_usd": 75,
+      "used_price_usd": 80,
+      "used_price_low_usd": 65,
+      "used_price_high_usd": 95,
+      "price_basis": "estimate",
       "aliases": [
         "core i3 13100f",
         "i3 13100f",
@@ -2067,6 +2223,9 @@
       "stock_cooler_id": "intel-laminar-rm1",
       "tdp_w": 65,
       "used_price_usd": 140,
+      "used_price_low_usd": 120,
+      "used_price_high_usd": 160,
+      "price_basis": "estimate",
       "aliases": [
         "core i5 13400",
         "i5 13400",
@@ -2082,7 +2241,10 @@
       "integrated_graphics": false,
       "stock_cooler_id": null,
       "tdp_w": 125,
-      "used_price_usd": 185,
+      "used_price_usd": 180,
+      "used_price_low_usd": 150,
+      "used_price_high_usd": 210,
+      "price_basis": "market",
       "aliases": [
         "core i5 13600kf",
         "i5 13600kf",
@@ -2099,7 +2261,10 @@
       "integrated_graphics": false,
       "stock_cooler_id": null,
       "tdp_w": 125,
-      "used_price_usd": 245,
+      "used_price_usd": 230,
+      "used_price_low_usd": 210,
+      "used_price_high_usd": 230,
+      "price_basis": "market",
       "aliases": [
         "core i7 13700kf",
         "i7 13700kf",
@@ -2116,7 +2281,10 @@
       "integrated_graphics": true,
       "stock_cooler_id": "intel-laminar-rm1",
       "tdp_w": 65,
-      "used_price_usd": 160,
+      "used_price_usd": 145,
+      "used_price_low_usd": 125,
+      "used_price_high_usd": 165,
+      "price_basis": "estimate",
       "aliases": [
         "core i5 14400",
         "i5 14400",
@@ -2133,6 +2301,9 @@
       "stock_cooler_id": null,
       "tdp_w": 125,
       "used_price_usd": 210,
+      "used_price_low_usd": 180,
+      "used_price_high_usd": 240,
+      "price_basis": "estimate",
       "aliases": [
         "core i5 14600kf",
         "i5 14600kf",
@@ -2149,7 +2320,10 @@
       "integrated_graphics": false,
       "stock_cooler_id": null,
       "tdp_w": 125,
-      "used_price_usd": 285,
+      "used_price_usd": 300,
+      "used_price_low_usd": 290,
+      "used_price_high_usd": 370,
+      "price_basis": "market",
       "aliases": [
         "core i7 14700kf",
         "i7 14700kf",
@@ -2166,7 +2340,10 @@
       "integrated_graphics": false,
       "stock_cooler_id": null,
       "tdp_w": 125,
-      "used_price_usd": 380,
+      "used_price_usd": 300,
+      "used_price_low_usd": 300,
+      "used_price_high_usd": 320,
+      "price_basis": "market",
       "aliases": [
         "core i9 14900kf",
         "i9 14900kf",
@@ -2184,6 +2361,9 @@
       "stock_cooler_id": "intel-stock-lga1200",
       "tdp_w": 65,
       "used_price_usd": 50,
+      "used_price_low_usd": 40,
+      "used_price_high_usd": 60,
+      "price_basis": "estimate",
       "aliases": [
         "core i3 10100f",
         "i3 10100f",
@@ -2200,7 +2380,10 @@
       "integrated_graphics": true,
       "stock_cooler_id": "intel-stock-lga1200",
       "tdp_w": 65,
-      "used_price_usd": 75,
+      "used_price_usd": 85,
+      "used_price_low_usd": 80,
+      "used_price_high_usd": 90,
+      "price_basis": "market",
       "aliases": [
         "core i5 10400",
         "i5 10400",
@@ -2216,7 +2399,10 @@
       "integrated_graphics": false,
       "stock_cooler_id": "intel-stock-lga1200",
       "tdp_w": 65,
-      "used_price_usd": 60,
+      "used_price_usd": 70,
+      "used_price_low_usd": 55,
+      "used_price_high_usd": 85,
+      "price_basis": "estimate",
       "aliases": [
         "core i5 10400f",
         "i5 10400f",
@@ -2233,7 +2419,10 @@
       "integrated_graphics": true,
       "stock_cooler_id": null,
       "tdp_w": 125,
-      "used_price_usd": 90,
+      "used_price_usd": 95,
+      "used_price_low_usd": 80,
+      "used_price_high_usd": 110,
+      "price_basis": "estimate",
       "aliases": [
         "core i5 10600k",
         "i5 10600k",
@@ -2251,6 +2440,9 @@
       "stock_cooler_id": "intel-stock-lga1200",
       "tdp_w": 65,
       "used_price_usd": 120,
+      "used_price_low_usd": 100,
+      "used_price_high_usd": 140,
+      "price_basis": "estimate",
       "aliases": [
         "core i7 10700",
         "i7 10700",
@@ -2267,6 +2459,9 @@
       "stock_cooler_id": null,
       "tdp_w": 125,
       "used_price_usd": 140,
+      "used_price_low_usd": 125,
+      "used_price_high_usd": 160,
+      "price_basis": "market",
       "aliases": [
         "core i7 10700k",
         "i7 10700k",
@@ -2283,7 +2478,10 @@
       "integrated_graphics": true,
       "stock_cooler_id": null,
       "tdp_w": 125,
-      "used_price_usd": 210,
+      "used_price_usd": 250,
+      "used_price_low_usd": 220,
+      "used_price_high_usd": 290,
+      "price_basis": "market",
       "aliases": [
         "core i9 10900k",
         "i9 10900k",
@@ -2300,7 +2498,10 @@
       "integrated_graphics": true,
       "stock_cooler_id": "intel-stock-lga1200",
       "tdp_w": 65,
-      "used_price_usd": 90,
+      "used_price_usd": 95,
+      "used_price_low_usd": 80,
+      "used_price_high_usd": 110,
+      "price_basis": "estimate",
       "aliases": [
         "core i5 11400",
         "i5 11400",
@@ -2316,7 +2517,10 @@
       "integrated_graphics": false,
       "stock_cooler_id": "intel-stock-lga1200",
       "tdp_w": 65,
-      "used_price_usd": 75,
+      "used_price_usd": 95,
+      "used_price_low_usd": 85,
+      "used_price_high_usd": 100,
+      "price_basis": "market",
       "aliases": [
         "core i5 11400f",
         "i5 11400f",
@@ -2333,7 +2537,10 @@
       "integrated_graphics": true,
       "stock_cooler_id": null,
       "tdp_w": 125,
-      "used_price_usd": 110,
+      "used_price_usd": 115,
+      "used_price_low_usd": 95,
+      "used_price_high_usd": 135,
+      "price_basis": "estimate",
       "aliases": [
         "core i5 11600k",
         "i5 11600k",
@@ -2350,7 +2557,10 @@
       "integrated_graphics": true,
       "stock_cooler_id": null,
       "tdp_w": 125,
-      "used_price_usd": 150,
+      "used_price_usd": 170,
+      "used_price_low_usd": 160,
+      "used_price_high_usd": 180,
+      "price_basis": "market",
       "aliases": [
         "core i7 11700k",
         "i7 11700k",
@@ -2367,7 +2577,10 @@
       "integrated_graphics": true,
       "stock_cooler_id": null,
       "tdp_w": 125,
-      "used_price_usd": 190,
+      "used_price_usd": 200,
+      "used_price_low_usd": 170,
+      "used_price_high_usd": 230,
+      "price_basis": "estimate",
       "aliases": [
         "core i9 11900k",
         "i9 11900k",
@@ -2393,7 +2606,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 70,
+      "used_price_usd": 80,
+      "used_price_low_usd": 70,
+      "used_price_high_usd": 90,
+      "price_basis": "market",
       "aliases": [
         "b450 tomahawk max"
       ]
@@ -2412,7 +2628,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 100,
+      "used_price_usd": 120,
+      "used_price_low_usd": 105,
+      "used_price_high_usd": 130,
+      "price_basis": "market",
       "aliases": [
         "mag b550 tomahawk",
         "b550 tomahawk"
@@ -2432,7 +2651,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 95,
+      "used_price_usd": 120,
+      "used_price_low_usd": 105,
+      "used_price_high_usd": 130,
+      "price_basis": "market",
       "aliases": [
         "tuf gaming b550-plus",
         "tuf b550-plus",
@@ -2454,7 +2676,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 90,
+      "used_price_usd": 120,
+      "used_price_low_usd": 105,
+      "used_price_high_usd": 130,
+      "price_basis": "market",
       "aliases": [
         "b550 aorus elite v2"
       ]
@@ -2473,7 +2698,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 75,
+      "used_price_usd": 110,
+      "used_price_low_usd": 95,
+      "used_price_high_usd": 125,
+      "price_basis": "market",
       "aliases": [
         "b550m pro-vdh wifi",
         "b550m pro-vdh",
@@ -2494,7 +2722,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 70,
+      "used_price_usd": 110,
+      "used_price_low_usd": 95,
+      "used_price_high_usd": 125,
+      "price_basis": "market",
       "aliases": [
         "b550m pro4",
         "b550m pro 4"
@@ -2514,7 +2745,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 140,
+      "used_price_usd": 125,
+      "used_price_low_usd": 110,
+      "used_price_high_usd": 140,
+      "price_basis": "market",
       "aliases": [
         "rog strix b550-i gaming",
         "strix b550-i",
@@ -2535,7 +2769,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 95,
+      "used_price_usd": 195,
+      "used_price_low_usd": 150,
+      "used_price_high_usd": 240,
+      "price_basis": "market",
       "aliases": [
         "mpg x570 gaming plus",
         "x570 gaming plus"
@@ -2555,7 +2792,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 110,
+      "used_price_usd": 220,
+      "used_price_low_usd": 175,
+      "used_price_high_usd": 270,
+      "price_basis": "market",
       "aliases": [
         "tuf gaming x570-plus",
         "tuf x570-plus",
@@ -2577,7 +2817,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 120,
+      "used_price_usd": 150,
+      "used_price_low_usd": 135,
+      "used_price_high_usd": 165,
+      "price_basis": "market",
       "aliases": [
         "pro b650-p wifi",
         "b650-p wifi",
@@ -2599,7 +2842,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 140,
+      "used_price_usd": 160,
+      "used_price_low_usd": 145,
+      "used_price_high_usd": 175,
+      "price_basis": "market",
       "aliases": [
         "b650 aorus elite ax"
       ]
@@ -2618,7 +2864,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 135,
+      "used_price_usd": 160,
+      "used_price_low_usd": 145,
+      "used_price_high_usd": 175,
+      "price_basis": "market",
       "aliases": [
         "tuf gaming b650-plus",
         "tuf b650-plus",
@@ -2640,7 +2889,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 105,
+      "used_price_usd": 150,
+      "used_price_low_usd": 135,
+      "used_price_high_usd": 165,
+      "price_basis": "market",
       "aliases": [
         "b650m pro rs"
       ]
@@ -2659,7 +2911,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 220,
+      "used_price_usd": 300,
+      "used_price_low_usd": 250,
+      "used_price_high_usd": 350,
+      "price_basis": "market",
       "aliases": [
         "rog strix b650e-i gaming",
         "strix b650e-i",
@@ -2680,7 +2935,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 300,
+      "used_price_usd": 370,
+      "used_price_low_usd": 340,
+      "used_price_high_usd": 410,
+      "price_basis": "market",
       "aliases": [
         "rog strix x670e-e gaming",
         "strix x670e-e",
@@ -2701,7 +2959,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 230,
+      "used_price_usd": 280,
+      "used_price_low_usd": 220,
+      "used_price_high_usd": 340,
+      "price_basis": "market",
       "aliases": [
         "mag x870 tomahawk",
         "x870 tomahawk"
@@ -2721,7 +2982,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 190,
+      "used_price_usd": 170,
+      "used_price_low_usd": 145,
+      "used_price_high_usd": 195,
+      "price_basis": "market",
       "aliases": [
         "mag b850 tomahawk max",
         "b850 tomahawk max",
@@ -2743,7 +3007,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 85,
+      "used_price_usd": 110,
+      "used_price_low_usd": 95,
+      "used_price_high_usd": 125,
+      "price_basis": "market",
       "aliases": [
         "pro b660m-a wifi ddr5",
         "pro b660m-a ddr5",
@@ -2769,7 +3036,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 75,
+      "used_price_usd": 100,
+      "used_price_low_usd": 85,
+      "used_price_high_usd": 115,
+      "price_basis": "market",
       "aliases": [
         "pro b660m-a wifi ddr4",
         "pro b660m-a ddr4",
@@ -2795,7 +3065,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 120,
+      "used_price_usd": 170,
+      "used_price_low_usd": 135,
+      "used_price_high_usd": 210,
+      "price_basis": "market",
       "aliases": [
         "pro z690-a wifi ddr5",
         "pro z690-a ddr5",
@@ -2821,7 +3094,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 110,
+      "used_price_usd": 170,
+      "used_price_low_usd": 135,
+      "used_price_high_usd": 210,
+      "price_basis": "market",
       "aliases": [
         "pro z690-a wifi ddr4",
         "pro z690-a ddr4",
@@ -2847,7 +3123,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 100,
+      "used_price_usd": 165,
+      "used_price_low_usd": 150,
+      "used_price_high_usd": 185,
+      "price_basis": "market",
       "aliases": [
         "pro b760m-a wifi ddr5",
         "pro b760m-a ddr5",
@@ -2873,7 +3152,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 90,
+      "used_price_usd": 155,
+      "used_price_low_usd": 140,
+      "used_price_high_usd": 175,
+      "price_basis": "market",
       "aliases": [
         "pro b760m-a wifi ddr4",
         "pro b760m-a ddr4",
@@ -2899,7 +3181,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 120,
+      "used_price_usd": 165,
+      "used_price_low_usd": 150,
+      "used_price_high_usd": 185,
+      "price_basis": "market",
       "aliases": [
         "tuf gaming b760-plus wifi ddr5",
         "tuf gaming b760-plus ddr5",
@@ -2925,7 +3210,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 110,
+      "used_price_usd": 165,
+      "used_price_low_usd": 150,
+      "used_price_high_usd": 185,
+      "price_basis": "market",
       "aliases": [
         "tuf gaming b760-plus wifi ddr4",
         "tuf gaming b760-plus ddr4",
@@ -2951,7 +3239,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 170,
+      "used_price_usd": 240,
+      "used_price_low_usd": 190,
+      "used_price_high_usd": 290,
+      "price_basis": "market",
       "aliases": [
         "mag z790 tomahawk wifi ddr5",
         "mag z790 tomahawk ddr5",
@@ -2977,7 +3268,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 160,
+      "used_price_usd": 240,
+      "used_price_low_usd": 190,
+      "used_price_high_usd": 290,
+      "price_basis": "market",
       "aliases": [
         "mag z790 tomahawk wifi ddr4",
         "mag z790 tomahawk ddr4",
@@ -3003,7 +3297,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 260,
+      "used_price_usd": 270,
+      "used_price_low_usd": 220,
+      "used_price_high_usd": 330,
+      "price_basis": "market",
       "aliases": [
         "rog strix z790-i gaming",
         "strix z790-i",
@@ -3024,7 +3321,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 260,
+      "used_price_usd": 210,
+      "used_price_low_usd": 170,
+      "used_price_high_usd": 250,
+      "price_basis": "market",
       "aliases": [
         "mag z890 tomahawk",
         "z890 tomahawk"
@@ -3044,7 +3344,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 140,
+      "used_price_usd": 135,
+      "used_price_low_usd": 120,
+      "used_price_high_usd": 155,
+      "price_basis": "market",
       "aliases": [
         "pro b860m-a wifi",
         "b860m-a wifi",
@@ -3067,7 +3370,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 65,
+      "used_price_usd": 80,
+      "used_price_low_usd": 70,
+      "used_price_high_usd": 90,
+      "price_basis": "market",
       "aliases": [
         "b450 gaming plus max"
       ]
@@ -3088,7 +3394,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 55,
+      "used_price_usd": 75,
+      "used_price_low_usd": 65,
+      "used_price_high_usd": 85,
+      "price_basis": "market",
       "aliases": [
         "b450m pro-vdh max",
         "b450m pro vdh max"
@@ -3108,7 +3417,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 50,
+      "used_price_usd": 75,
+      "used_price_low_usd": 65,
+      "used_price_high_usd": 85,
+      "price_basis": "market",
       "aliases": [
         "b450m ds3h"
       ]
@@ -3127,7 +3439,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 50,
+      "used_price_usd": 75,
+      "used_price_low_usd": 65,
+      "used_price_high_usd": 85,
+      "price_basis": "market",
       "aliases": [
         "prime b450m-a",
         "prime b450m a"
@@ -3147,7 +3462,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 65,
+      "used_price_usd": 110,
+      "used_price_low_usd": 95,
+      "used_price_high_usd": 125,
+      "price_basis": "market",
       "aliases": [
         "b550m ds3h"
       ]
@@ -3166,7 +3484,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 85,
+      "used_price_usd": 120,
+      "used_price_low_usd": 105,
+      "used_price_high_usd": 130,
+      "price_basis": "market",
       "aliases": [
         "tuf gaming b550m-plus",
         "tuf b550m-plus",
@@ -3188,7 +3509,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 85,
+      "used_price_usd": 120,
+      "used_price_low_usd": 105,
+      "used_price_high_usd": 130,
+      "price_basis": "market",
       "aliases": [
         "mag b550m mortar",
         "b550m mortar"
@@ -3208,7 +3532,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 65,
+      "used_price_usd": 110,
+      "used_price_low_usd": 95,
+      "used_price_high_usd": 125,
+      "price_basis": "market",
       "aliases": [
         "prime b550m-a",
         "prime b550m a"
@@ -3228,7 +3555,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 45,
+      "used_price_usd": 65,
+      "used_price_low_usd": 55,
+      "used_price_high_usd": 75,
+      "price_basis": "market",
       "aliases": [
         "a520m-a pro",
         "a520m a pro"
@@ -3248,7 +3578,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 45,
+      "used_price_usd": 65,
+      "used_price_low_usd": 55,
+      "used_price_high_usd": 75,
+      "price_basis": "market",
       "aliases": [
         "a520m s2h"
       ]
@@ -3267,7 +3600,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 110,
+      "used_price_usd": 150,
+      "used_price_low_usd": 135,
+      "used_price_high_usd": 165,
+      "price_basis": "market",
       "aliases": [
         "pro b650m-a wifi",
         "b650m-a wifi",
@@ -3288,7 +3624,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 100,
+      "used_price_usd": 150,
+      "used_price_low_usd": 135,
+      "used_price_high_usd": 165,
+      "price_basis": "market",
       "aliases": [
         "b650m ds3h"
       ]
@@ -3307,7 +3646,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 125,
+      "used_price_usd": 160,
+      "used_price_low_usd": 145,
+      "used_price_high_usd": 175,
+      "price_basis": "market",
       "aliases": [
         "tuf gaming b650m-plus",
         "tuf b650m-plus",
@@ -3329,7 +3671,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 125,
+      "used_price_usd": 150,
+      "used_price_low_usd": 135,
+      "used_price_high_usd": 165,
+      "price_basis": "market",
       "aliases": [
         "b650 gaming x ax"
       ]
@@ -3348,7 +3693,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 150,
+      "used_price_usd": 165,
+      "used_price_low_usd": 150,
+      "used_price_high_usd": 180,
+      "price_basis": "market",
       "aliases": [
         "mag b650 tomahawk",
         "b650 tomahawk"
@@ -3368,7 +3716,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 85,
+      "used_price_usd": 150,
+      "used_price_low_usd": 135,
+      "used_price_high_usd": 165,
+      "price_basis": "market",
       "aliases": [
         "b650m-hdv/m.2",
         "b650m-hdv m.2",
@@ -3389,7 +3740,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 60,
+      "used_price_usd": 85,
+      "used_price_low_usd": 75,
+      "used_price_high_usd": 90,
+      "price_basis": "market",
       "aliases": [
         "pro h610m-e ddr4",
         "h610m-e ddr4",
@@ -3411,7 +3765,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 80,
+      "used_price_usd": 100,
+      "used_price_low_usd": 85,
+      "used_price_high_usd": 115,
+      "price_basis": "market",
       "aliases": [
         "prime b660m-a d4",
         "prime b660m-a ddr4",
@@ -3432,7 +3789,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 95,
+      "used_price_usd": 155,
+      "used_price_low_usd": 140,
+      "used_price_high_usd": 175,
+      "price_basis": "market",
       "aliases": [
         "b760m ds3h ddr5",
         "b760m ds3h d5"
@@ -3452,7 +3812,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 85,
+      "used_price_usd": 155,
+      "used_price_low_usd": 140,
+      "used_price_high_usd": 175,
+      "price_basis": "market",
       "aliases": [
         "b760m ds3h ddr4",
         "b760m ds3h d4"
@@ -3472,7 +3835,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 60,
+      "used_price_usd": 65,
+      "used_price_low_usd": 50,
+      "used_price_high_usd": 80,
+      "price_basis": "estimate",
       "aliases": [
         "mag b460m mortar",
         "b460m mortar"
@@ -3492,7 +3858,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 50,
+      "used_price_usd": 60,
+      "used_price_low_usd": 45,
+      "used_price_high_usd": 70,
+      "price_basis": "estimate",
       "aliases": [
         "prime b460m-a",
         "prime b460m a"
@@ -3512,7 +3881,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 80,
+      "used_price_usd": 90,
+      "used_price_low_usd": 70,
+      "used_price_high_usd": 110,
+      "price_basis": "estimate",
       "aliases": [
         "z490-a pro",
         "z490 a pro"
@@ -3532,7 +3904,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 90,
+      "used_price_usd": 100,
+      "used_price_low_usd": 80,
+      "used_price_high_usd": 120,
+      "price_basis": "estimate",
       "aliases": [
         "tuf gaming z490-plus",
         "tuf z490-plus",
@@ -3554,7 +3929,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 85,
+      "used_price_usd": 95,
+      "used_price_low_usd": 75,
+      "used_price_high_usd": 115,
+      "price_basis": "estimate",
       "aliases": [
         "mag b560 tomahawk",
         "b560 tomahawk"
@@ -3574,7 +3952,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 75,
+      "used_price_usd": 85,
+      "used_price_low_usd": 65,
+      "used_price_high_usd": 100,
+      "price_basis": "estimate",
       "aliases": [
         "mag b560m mortar",
         "b560m mortar"
@@ -3594,7 +3975,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 60,
+      "used_price_usd": 65,
+      "used_price_low_usd": 50,
+      "used_price_high_usd": 80,
+      "price_basis": "estimate",
       "aliases": [
         "b560m ds3h"
       ]
@@ -3613,7 +3997,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 45,
+      "used_price_usd": 55,
+      "used_price_low_usd": 40,
+      "used_price_high_usd": 65,
+      "price_basis": "estimate",
       "aliases": [
         "prime h510m-e",
         "prime h510m e"
@@ -3633,7 +4020,10 @@
         "m2-nvme",
         "sata"
       ],
-      "used_price_usd": 110,
+      "used_price_usd": 125,
+      "used_price_low_usd": 100,
+      "used_price_high_usd": 150,
+      "price_basis": "estimate",
       "aliases": [
         "mag z590 tomahawk",
         "z590 tomahawk"
@@ -3650,7 +4040,10 @@
       "modules": 2,
       "speed_mts": 3200,
       "generic": false,
-      "used_price_usd": 30,
+      "used_price_usd": 80,
+      "used_price_low_usd": 65,
+      "used_price_high_usd": 90,
+      "price_basis": "market",
       "aliases": [
         "vengeance lpx 16gb",
         "vengeance lpx 2x8gb"
@@ -3665,7 +4058,10 @@
       "modules": 2,
       "speed_mts": 3200,
       "generic": false,
-      "used_price_usd": 55,
+      "used_price_usd": 160,
+      "used_price_low_usd": 145,
+      "used_price_high_usd": 185,
+      "price_basis": "market",
       "aliases": [
         "vengeance lpx 32gb",
         "vengeance lpx 2x16gb"
@@ -3680,7 +4076,10 @@
       "modules": 2,
       "speed_mts": 3600,
       "generic": false,
-      "used_price_usd": 32,
+      "used_price_usd": 85,
+      "used_price_low_usd": 80,
+      "used_price_high_usd": 95,
+      "price_basis": "market",
       "aliases": [
         "ripjaws v 16gb",
         "ripjaws v 2x8gb"
@@ -3695,7 +4094,10 @@
       "modules": 2,
       "speed_mts": 3200,
       "generic": false,
-      "used_price_usd": 30,
+      "used_price_usd": 80,
+      "used_price_low_usd": 65,
+      "used_price_high_usd": 90,
+      "price_basis": "market",
       "aliases": [
         "fury beast 16gb ddr4",
         "fury beast ddr4 16gb",
@@ -3711,7 +4113,10 @@
       "modules": 2,
       "speed_mts": 6000,
       "generic": false,
-      "used_price_usd": 80,
+      "used_price_usd": 400,
+      "used_price_low_usd": 390,
+      "used_price_high_usd": 450,
+      "price_basis": "market",
       "aliases": [
         "vengeance 32gb ddr5",
         "vengeance ddr5 32gb",
@@ -3727,7 +4132,10 @@
       "modules": 2,
       "speed_mts": 6000,
       "generic": false,
-      "used_price_usd": 90,
+      "used_price_usd": 410,
+      "used_price_low_usd": 390,
+      "used_price_high_usd": 450,
+      "price_basis": "market",
       "aliases": [
         "trident z5 rgb 32gb",
         "trident z5 32gb",
@@ -3743,7 +4151,10 @@
       "modules": 2,
       "speed_mts": 6000,
       "generic": false,
-      "used_price_usd": 85,
+      "used_price_usd": 400,
+      "used_price_low_usd": 390,
+      "used_price_high_usd": 450,
+      "price_basis": "market",
       "aliases": [
         "flare x5 32gb",
         "flare x5 2x16gb"
@@ -3758,7 +4169,10 @@
       "modules": 2,
       "speed_mts": 5600,
       "generic": false,
-      "used_price_usd": 75,
+      "used_price_usd": 370,
+      "used_price_low_usd": 350,
+      "used_price_high_usd": 400,
+      "price_basis": "market",
       "aliases": [
         "fury beast 32gb ddr5",
         "fury beast ddr5 32gb",
@@ -3774,7 +4188,10 @@
       "modules": 1,
       "speed_mts": 3200,
       "generic": false,
-      "used_price_usd": 25,
+      "used_price_usd": 60,
+      "used_price_low_usd": 50,
+      "used_price_high_usd": 70,
+      "price_basis": "market",
       "aliases": [
         "crucial 16gb ddr4 sodimm",
         "crucial 16gb ddr4 so-dimm",
@@ -3791,7 +4208,10 @@
       "modules": 1,
       "speed_mts": 4800,
       "generic": false,
-      "used_price_usd": 30,
+      "used_price_usd": 200,
+      "used_price_low_usd": 170,
+      "used_price_high_usd": 240,
+      "price_basis": "estimate",
       "aliases": [
         "crucial 16gb ddr5 sodimm",
         "crucial 16gb ddr5 so-dimm",
@@ -3808,7 +4228,10 @@
       "modules": null,
       "speed_mts": null,
       "generic": true,
-      "used_price_usd": 30,
+      "used_price_usd": 80,
+      "used_price_low_usd": 60,
+      "used_price_high_usd": 100,
+      "price_basis": "estimate",
       "aliases": [
         "ddr4 ram"
       ]
@@ -3822,7 +4245,10 @@
       "modules": null,
       "speed_mts": null,
       "generic": true,
-      "used_price_usd": 70,
+      "used_price_usd": 240,
+      "used_price_low_usd": 200,
+      "used_price_high_usd": 280,
+      "price_basis": "estimate",
       "aliases": [
         "ddr5 ram"
       ]
@@ -3836,7 +4262,10 @@
       "modules": null,
       "speed_mts": null,
       "generic": true,
-      "used_price_usd": 20,
+      "used_price_usd": 60,
+      "used_price_low_usd": 50,
+      "used_price_high_usd": 70,
+      "price_basis": "estimate",
       "aliases": [
         "ddr4 sodimm",
         "ddr4 so-dimm",
@@ -3853,7 +4282,10 @@
       "modules": null,
       "speed_mts": null,
       "generic": true,
-      "used_price_usd": 30,
+      "used_price_usd": 200,
+      "used_price_low_usd": 170,
+      "used_price_high_usd": 240,
+      "price_basis": "estimate",
       "aliases": [
         "ddr5 sodimm",
         "ddr5 so-dimm",
@@ -3870,7 +4302,10 @@
       "modules": 2,
       "speed_mts": 3200,
       "generic": false,
-      "used_price_usd": 35,
+      "used_price_usd": 85,
+      "used_price_low_usd": 65,
+      "used_price_high_usd": 90,
+      "price_basis": "market",
       "aliases": [
         "vengeance rgb pro 16gb",
         "vengeance rgb pro 2x8gb"
@@ -3885,7 +4320,10 @@
       "modules": 2,
       "speed_mts": 3600,
       "generic": false,
-      "used_price_usd": 60,
+      "used_price_usd": 170,
+      "used_price_low_usd": 145,
+      "used_price_high_usd": 185,
+      "price_basis": "market",
       "aliases": [
         "vengeance rgb pro 32gb",
         "vengeance rgb pro 2x16gb"
@@ -3900,7 +4338,10 @@
       "modules": 2,
       "speed_mts": 3200,
       "generic": false,
-      "used_price_usd": 38,
+      "used_price_usd": 85,
+      "used_price_low_usd": 65,
+      "used_price_high_usd": 90,
+      "price_basis": "market",
       "aliases": [
         "trident z rgb 16gb",
         "trident z rgb 2x8gb"
@@ -3915,7 +4356,10 @@
       "modules": 2,
       "speed_mts": 3200,
       "generic": false,
-      "used_price_usd": 28,
+      "used_price_usd": 75,
+      "used_price_low_usd": 65,
+      "used_price_high_usd": 90,
+      "price_basis": "market",
       "aliases": [
         "vulcan z 16gb",
         "vulcan z 2x8gb"
@@ -3930,7 +4374,10 @@
       "modules": 2,
       "speed_mts": 6000,
       "generic": false,
-      "used_price_usd": 90,
+      "used_price_usd": 410,
+      "used_price_low_usd": 390,
+      "used_price_high_usd": 450,
+      "price_basis": "market",
       "aliases": [
         "vengeance rgb 32gb ddr5",
         "vengeance rgb ddr5 32gb",
@@ -3947,7 +4394,10 @@
       "length_mm": null,
       "recommended_psu_w": 550,
       "generic": false,
-      "used_price_usd": 200,
+      "used_price_usd": 350,
+      "used_price_low_usd": 330,
+      "used_price_high_usd": 370,
+      "price_basis": "market",
       "aliases": [
         "rtx 3060",
         "rtx3060",
@@ -3962,7 +4412,10 @@
       "length_mm": null,
       "recommended_psu_w": 600,
       "generic": false,
-      "used_price_usd": 230,
+      "used_price_usd": 290,
+      "used_price_low_usd": 250,
+      "used_price_high_usd": 310,
+      "price_basis": "market",
       "aliases": [
         "rtx 3060 ti",
         "rtx3060 ti",
@@ -3978,7 +4431,10 @@
       "length_mm": null,
       "recommended_psu_w": 650,
       "generic": false,
-      "used_price_usd": 270,
+      "used_price_usd": 330,
+      "used_price_low_usd": 290,
+      "used_price_high_usd": 350,
+      "price_basis": "market",
       "aliases": [
         "rtx 3070",
         "rtx3070",
@@ -3993,7 +4449,10 @@
       "length_mm": null,
       "recommended_psu_w": 750,
       "generic": false,
-      "used_price_usd": 380,
+      "used_price_usd": 450,
+      "used_price_low_usd": 400,
+      "used_price_high_usd": 500,
+      "price_basis": "market",
       "aliases": [
         "rtx 3080",
         "rtx3080",
@@ -4008,7 +4467,10 @@
       "length_mm": null,
       "recommended_psu_w": 750,
       "generic": false,
-      "used_price_usd": 650,
+      "used_price_usd": 1750,
+      "used_price_low_usd": 1600,
+      "used_price_high_usd": 1900,
+      "price_basis": "market",
       "aliases": [
         "rtx 3090",
         "rtx3090",
@@ -4023,7 +4485,10 @@
       "length_mm": null,
       "recommended_psu_w": 550,
       "generic": false,
-      "used_price_usd": 240,
+      "used_price_usd": 360,
+      "used_price_low_usd": 350,
+      "used_price_high_usd": 400,
+      "price_basis": "market",
       "aliases": [
         "rtx 4060",
         "rtx4060",
@@ -4038,7 +4503,10 @@
       "length_mm": null,
       "recommended_psu_w": 550,
       "generic": false,
-      "used_price_usd": 300,
+      "used_price_usd": 410,
+      "used_price_low_usd": 400,
+      "used_price_high_usd": 520,
+      "price_basis": "market",
       "aliases": [
         "rtx 4060 ti",
         "rtx4060 ti",
@@ -4054,7 +4522,10 @@
       "length_mm": null,
       "recommended_psu_w": 650,
       "generic": false,
-      "used_price_usd": 430,
+      "used_price_usd": 650,
+      "used_price_low_usd": 590,
+      "used_price_high_usd": 700,
+      "price_basis": "market",
       "aliases": [
         "rtx 4070",
         "rtx4070",
@@ -4069,7 +4540,10 @@
       "length_mm": null,
       "recommended_psu_w": 650,
       "generic": false,
-      "used_price_usd": 500,
+      "used_price_usd": 780,
+      "used_price_low_usd": 740,
+      "used_price_high_usd": 800,
+      "price_basis": "market",
       "aliases": [
         "rtx 4070 super",
         "rtx4070 super",
@@ -4086,7 +4560,10 @@
       "length_mm": null,
       "recommended_psu_w": 700,
       "generic": false,
-      "used_price_usd": 580,
+      "used_price_usd": 800,
+      "used_price_low_usd": 740,
+      "used_price_high_usd": 840,
+      "price_basis": "market",
       "aliases": [
         "rtx 4070 ti",
         "rtx4070 ti",
@@ -4102,7 +4579,10 @@
       "length_mm": null,
       "recommended_psu_w": 700,
       "generic": false,
-      "used_price_usd": 650,
+      "used_price_usd": 1050,
+      "used_price_low_usd": 990,
+      "used_price_high_usd": 1100,
+      "price_basis": "market",
       "aliases": [
         "rtx 4070 ti super",
         "rtx4070 ti super",
@@ -4120,7 +4600,10 @@
       "length_mm": null,
       "recommended_psu_w": 750,
       "generic": false,
-      "used_price_usd": 820,
+      "used_price_usd": 1100,
+      "used_price_low_usd": 1000,
+      "used_price_high_usd": 1250,
+      "price_basis": "market",
       "aliases": [
         "rtx 4080",
         "rtx4080",
@@ -4135,7 +4618,10 @@
       "length_mm": null,
       "recommended_psu_w": 750,
       "generic": false,
-      "used_price_usd": 880,
+      "used_price_usd": 1400,
+      "used_price_low_usd": 1300,
+      "used_price_high_usd": 1750,
+      "price_basis": "market",
       "aliases": [
         "rtx 4080 super",
         "rtx4080 super",
@@ -4152,7 +4638,10 @@
       "length_mm": null,
       "recommended_psu_w": 850,
       "generic": false,
-      "used_price_usd": 1500,
+      "used_price_usd": 3250,
+      "used_price_low_usd": 2900,
+      "used_price_high_usd": 3600,
+      "price_basis": "market",
       "aliases": [
         "rtx 4090",
         "rtx4090",
@@ -4167,7 +4656,10 @@
       "length_mm": null,
       "recommended_psu_w": 650,
       "generic": false,
-      "used_price_usd": 520,
+      "used_price_usd": 900,
+      "used_price_low_usd": 850,
+      "used_price_high_usd": 1050,
+      "price_basis": "market",
       "aliases": [
         "rtx 5070",
         "rtx5070",
@@ -4182,7 +4674,10 @@
       "length_mm": null,
       "recommended_psu_w": 750,
       "generic": false,
-      "used_price_usd": 720,
+      "used_price_usd": 1500,
+      "used_price_low_usd": 1300,
+      "used_price_high_usd": 1750,
+      "price_basis": "market",
       "aliases": [
         "rtx 5070 ti",
         "rtx5070 ti",
@@ -4198,7 +4693,10 @@
       "length_mm": null,
       "recommended_psu_w": 850,
       "generic": false,
-      "used_price_usd": 950,
+      "used_price_usd": 2000,
+      "used_price_low_usd": 2000,
+      "used_price_high_usd": 2300,
+      "price_basis": "market",
       "aliases": [
         "rtx 5080",
         "rtx5080",
@@ -4213,7 +4711,10 @@
       "length_mm": null,
       "recommended_psu_w": 1000,
       "generic": false,
-      "used_price_usd": 2300,
+      "used_price_usd": 6500,
+      "used_price_low_usd": 6450,
+      "used_price_high_usd": 7000,
+      "price_basis": "market",
       "aliases": [
         "rtx 5090",
         "rtx5090",
@@ -4228,7 +4729,10 @@
       "length_mm": null,
       "recommended_psu_w": 450,
       "generic": false,
-      "used_price_usd": 160,
+      "used_price_usd": 230,
+      "used_price_low_usd": 220,
+      "used_price_high_usd": 250,
+      "price_basis": "market",
       "aliases": [
         "rx 6600",
         "rx6600"
@@ -4242,7 +4746,10 @@
       "length_mm": null,
       "recommended_psu_w": 650,
       "generic": false,
-      "used_price_usd": 230,
+      "used_price_usd": 370,
+      "used_price_low_usd": 320,
+      "used_price_high_usd": 400,
+      "price_basis": "market",
       "aliases": [
         "rx 6700 xt",
         "rx6700 xt",
@@ -4258,7 +4765,10 @@
       "length_mm": null,
       "recommended_psu_w": 750,
       "generic": false,
-      "used_price_usd": 350,
+      "used_price_usd": 460,
+      "used_price_low_usd": 420,
+      "used_price_high_usd": 550,
+      "price_basis": "market",
       "aliases": [
         "rx 6800 xt",
         "rx6800 xt",
@@ -4274,7 +4784,10 @@
       "length_mm": null,
       "recommended_psu_w": 550,
       "generic": false,
-      "used_price_usd": 200,
+      "used_price_usd": 290,
+      "used_price_low_usd": 250,
+      "used_price_high_usd": 310,
+      "price_basis": "market",
       "aliases": [
         "rx 7600",
         "rx7600"
@@ -4288,7 +4801,10 @@
       "length_mm": null,
       "recommended_psu_w": 700,
       "generic": false,
-      "used_price_usd": 400,
+      "used_price_usd": 550,
+      "used_price_low_usd": 500,
+      "used_price_high_usd": 680,
+      "price_basis": "market",
       "aliases": [
         "rx 7800 xt",
         "rx7800 xt",
@@ -4304,7 +4820,10 @@
       "length_mm": null,
       "recommended_psu_w": 750,
       "generic": false,
-      "used_price_usd": 550,
+      "used_price_usd": 860,
+      "used_price_low_usd": 840,
+      "used_price_high_usd": 1000,
+      "price_basis": "market",
       "aliases": [
         "rx 7900 xt",
         "rx7900 xt",
@@ -4320,7 +4839,10 @@
       "length_mm": null,
       "recommended_psu_w": 800,
       "generic": false,
-      "used_price_usd": 750,
+      "used_price_usd": 1300,
+      "used_price_low_usd": 1100,
+      "used_price_high_usd": 1300,
+      "price_basis": "market",
       "aliases": [
         "rx 7900 xtx",
         "rx7900 xtx",
@@ -4336,7 +4858,10 @@
       "length_mm": 242,
       "recommended_psu_w": 600,
       "generic": false,
-      "used_price_usd": 240,
+      "used_price_usd": 290,
+      "used_price_low_usd": 250,
+      "used_price_high_usd": 310,
+      "price_basis": "market",
       "aliases": [
         "rtx 3060 ti founders edition",
         "rtx3060 ti founders edition",
@@ -4358,7 +4883,10 @@
       "length_mm": 242,
       "recommended_psu_w": 650,
       "generic": false,
-      "used_price_usd": 280,
+      "used_price_usd": 330,
+      "used_price_low_usd": 290,
+      "used_price_high_usd": 350,
+      "price_basis": "market",
       "aliases": [
         "rtx 3070 founders edition",
         "rtx3070 founders edition",
@@ -4378,7 +4906,10 @@
       "length_mm": 285,
       "recommended_psu_w": 750,
       "generic": false,
-      "used_price_usd": 390,
+      "used_price_usd": 450,
+      "used_price_low_usd": 400,
+      "used_price_high_usd": 500,
+      "price_basis": "market",
       "aliases": [
         "rtx 3080 founders edition",
         "rtx3080 founders edition",
@@ -4398,7 +4929,10 @@
       "length_mm": 313,
       "recommended_psu_w": 750,
       "generic": false,
-      "used_price_usd": 680,
+      "used_price_usd": 1750,
+      "used_price_low_usd": 1600,
+      "used_price_high_usd": 1900,
+      "price_basis": "market",
       "aliases": [
         "rtx 3090 founders edition",
         "rtx3090 founders edition",
@@ -4418,7 +4952,10 @@
       "length_mm": 244,
       "recommended_psu_w": 550,
       "generic": false,
-      "used_price_usd": 310,
+      "used_price_usd": 410,
+      "used_price_low_usd": 400,
+      "used_price_high_usd": 520,
+      "price_basis": "market",
       "aliases": [
         "rtx 4060 ti founders edition",
         "rtx4060 ti founders edition",
@@ -4440,7 +4977,10 @@
       "length_mm": 244,
       "recommended_psu_w": 650,
       "generic": false,
-      "used_price_usd": 440,
+      "used_price_usd": 650,
+      "used_price_low_usd": 590,
+      "used_price_high_usd": 700,
+      "price_basis": "market",
       "aliases": [
         "rtx 4070 founders edition",
         "rtx4070 founders edition",
@@ -4460,7 +5000,10 @@
       "length_mm": 244,
       "recommended_psu_w": 650,
       "generic": false,
-      "used_price_usd": 510,
+      "used_price_usd": 780,
+      "used_price_low_usd": 740,
+      "used_price_high_usd": 800,
+      "price_basis": "market",
       "aliases": [
         "rtx 4070 super founders edition",
         "rtx4070 super founders edition",
@@ -4484,7 +5027,10 @@
       "length_mm": 304,
       "recommended_psu_w": 750,
       "generic": false,
-      "used_price_usd": 840,
+      "used_price_usd": 1100,
+      "used_price_low_usd": 1000,
+      "used_price_high_usd": 1250,
+      "price_basis": "market",
       "aliases": [
         "rtx 4080 founders edition",
         "rtx4080 founders edition",
@@ -4504,7 +5050,10 @@
       "length_mm": 304,
       "recommended_psu_w": 750,
       "generic": false,
-      "used_price_usd": 900,
+      "used_price_usd": 1400,
+      "used_price_low_usd": 1300,
+      "used_price_high_usd": 1750,
+      "price_basis": "market",
       "aliases": [
         "rtx 4080 super founders edition",
         "rtx4080 super founders edition",
@@ -4528,7 +5077,10 @@
       "length_mm": 304,
       "recommended_psu_w": 850,
       "generic": false,
-      "used_price_usd": 1550,
+      "used_price_usd": 3250,
+      "used_price_low_usd": 2900,
+      "used_price_high_usd": 3600,
+      "price_basis": "market",
       "aliases": [
         "rtx 4090 founders edition",
         "rtx4090 founders edition",
@@ -4548,7 +5100,10 @@
       "length_mm": 242,
       "recommended_psu_w": 650,
       "generic": false,
-      "used_price_usd": 530,
+      "used_price_usd": 900,
+      "used_price_low_usd": 850,
+      "used_price_high_usd": 1050,
+      "price_basis": "market",
       "aliases": [
         "rtx 5070 founders edition",
         "rtx5070 founders edition",
@@ -4568,7 +5123,10 @@
       "length_mm": 304,
       "recommended_psu_w": 850,
       "generic": false,
-      "used_price_usd": 980,
+      "used_price_usd": 2000,
+      "used_price_low_usd": 2000,
+      "used_price_high_usd": 2300,
+      "price_basis": "market",
       "aliases": [
         "rtx 5080 founders edition",
         "rtx5080 founders edition",
@@ -4588,7 +5146,10 @@
       "length_mm": 304,
       "recommended_psu_w": 1000,
       "generic": false,
-      "used_price_usd": 2400,
+      "used_price_usd": 6500,
+      "used_price_low_usd": 6450,
+      "used_price_high_usd": 7000,
+      "price_basis": "market",
       "aliases": [
         "rtx 5090 founders edition",
         "rtx5090 founders edition",
@@ -4608,7 +5169,10 @@
       "length_mm": 267,
       "recommended_psu_w": 650,
       "generic": false,
-      "used_price_usd": 240,
+      "used_price_usd": 370,
+      "used_price_low_usd": 320,
+      "used_price_high_usd": 400,
+      "price_basis": "market",
       "aliases": [
         "rx 6700 xt reference",
         "rx6700 xt reference",
@@ -4628,7 +5192,10 @@
       "length_mm": 267,
       "recommended_psu_w": 750,
       "generic": false,
-      "used_price_usd": 360,
+      "used_price_usd": 460,
+      "used_price_low_usd": 420,
+      "used_price_high_usd": 550,
+      "price_basis": "market",
       "aliases": [
         "rx 6800 xt reference",
         "rx6800 xt reference",
@@ -4648,7 +5215,10 @@
       "length_mm": 204,
       "recommended_psu_w": 550,
       "generic": false,
-      "used_price_usd": 205,
+      "used_price_usd": 290,
+      "used_price_low_usd": 250,
+      "used_price_high_usd": 310,
+      "price_basis": "market",
       "aliases": [
         "rx 7600 reference",
         "rx7600 reference",
@@ -4668,7 +5238,10 @@
       "length_mm": 267,
       "recommended_psu_w": 700,
       "generic": false,
-      "used_price_usd": 410,
+      "used_price_usd": 550,
+      "used_price_low_usd": 500,
+      "used_price_high_usd": 680,
+      "price_basis": "market",
       "aliases": [
         "rx 7800 xt reference",
         "rx7800 xt reference",
@@ -4688,7 +5261,10 @@
       "length_mm": 276,
       "recommended_psu_w": 750,
       "generic": false,
-      "used_price_usd": 560,
+      "used_price_usd": 860,
+      "used_price_low_usd": 840,
+      "used_price_high_usd": 1000,
+      "price_basis": "market",
       "aliases": [
         "rx 7900 xt reference",
         "rx7900 xt reference",
@@ -4708,7 +5284,10 @@
       "length_mm": 287,
       "recommended_psu_w": 800,
       "generic": false,
-      "used_price_usd": 760,
+      "used_price_usd": 1300,
+      "used_price_low_usd": 1100,
+      "used_price_high_usd": 1300,
+      "price_basis": "market",
       "aliases": [
         "rx 7900 xtx reference",
         "rx7900 xtx reference",
@@ -4728,7 +5307,10 @@
       "length_mm": 300,
       "recommended_psu_w": 750,
       "generic": false,
-      "used_price_usd": 400,
+      "used_price_usd": 450,
+      "used_price_low_usd": 400,
+      "used_price_high_usd": 500,
+      "price_basis": "market",
       "aliases": [
         "rtx 3080 ftw3 ultra",
         "rtx3080 ftw3 ultra",
@@ -4746,7 +5328,10 @@
       "length_mm": 199,
       "recommended_psu_w": 550,
       "generic": false,
-      "used_price_usd": 245,
+      "used_price_usd": 360,
+      "used_price_low_usd": 350,
+      "used_price_high_usd": 400,
+      "price_basis": "market",
       "aliases": [
         "rtx 4060 ventus 2x black",
         "rtx4060 ventus 2x black",
@@ -4763,7 +5348,10 @@
       "length_mm": 261,
       "recommended_psu_w": 650,
       "generic": false,
-      "used_price_usd": 430,
+      "used_price_usd": 650,
+      "used_price_low_usd": 590,
+      "used_price_high_usd": 700,
+      "price_basis": "market",
       "aliases": [
         "rtx 4070 windforce 12g",
         "rtx4070 windforce 12g",
@@ -4781,7 +5369,10 @@
       "length_mm": 358,
       "recommended_psu_w": 1000,
       "generic": false,
-      "used_price_usd": 1650,
+      "used_price_usd": 3250,
+      "used_price_low_usd": 2900,
+      "used_price_high_usd": 3600,
+      "price_basis": "market",
       "aliases": [
         "rog strix rtx 4090",
         "rog strix rtx4090",
@@ -4800,7 +5391,10 @@
       "length_mm": 337,
       "recommended_psu_w": 850,
       "generic": false,
-      "used_price_usd": 1550,
+      "used_price_usd": 3250,
+      "used_price_low_usd": 2900,
+      "used_price_high_usd": 3600,
+      "price_basis": "market",
       "aliases": [
         "rtx 4090 gaming x trio",
         "rtx4090 gaming x trio",
@@ -4815,7 +5409,10 @@
       "length_mm": 280,
       "recommended_psu_w": 700,
       "generic": false,
-      "used_price_usd": 410,
+      "used_price_usd": 550,
+      "used_price_low_usd": 500,
+      "used_price_high_usd": 680,
+      "price_basis": "market",
       "aliases": [
         "pulse rx 7800 xt",
         "pulse rx7800 xt",
@@ -4833,6 +5430,9 @@
       "recommended_psu_w": 450,
       "generic": false,
       "used_price_usd": 120,
+      "used_price_low_usd": 110,
+      "used_price_high_usd": 135,
+      "price_basis": "market",
       "aliases": [
         "gtx 1660 super",
         "gtx1660 super",
@@ -4849,7 +5449,10 @@
       "length_mm": null,
       "recommended_psu_w": 450,
       "generic": false,
-      "used_price_usd": 125,
+      "used_price_usd": 130,
+      "used_price_low_usd": 120,
+      "used_price_high_usd": 140,
+      "price_basis": "market",
       "aliases": [
         "gtx 1660 ti",
         "gtx1660 ti",
@@ -4865,7 +5468,10 @@
       "length_mm": null,
       "recommended_psu_w": 500,
       "generic": false,
-      "used_price_usd": 100,
+      "used_price_usd": 90,
+      "used_price_low_usd": 80,
+      "used_price_high_usd": 105,
+      "price_basis": "market",
       "aliases": [
         "gtx 1070",
         "gtx1070",
@@ -4880,7 +5486,10 @@
       "length_mm": null,
       "recommended_psu_w": 500,
       "generic": false,
-      "used_price_usd": 130,
+      "used_price_usd": 115,
+      "used_price_low_usd": 100,
+      "used_price_high_usd": 120,
+      "price_basis": "market",
       "aliases": [
         "gtx 1080",
         "gtx1080",
@@ -4895,7 +5504,10 @@
       "length_mm": null,
       "recommended_psu_w": 600,
       "generic": false,
-      "used_price_usd": 180,
+      "used_price_usd": 190,
+      "used_price_low_usd": 160,
+      "used_price_high_usd": 200,
+      "price_basis": "market",
       "aliases": [
         "gtx 1080 ti",
         "gtx1080 ti",
@@ -4911,7 +5523,10 @@
       "length_mm": null,
       "recommended_psu_w": 500,
       "generic": false,
-      "used_price_usd": 140,
+      "used_price_usd": 165,
+      "used_price_low_usd": 155,
+      "used_price_high_usd": 190,
+      "price_basis": "market",
       "aliases": [
         "rtx 2060",
         "rtx2060",
@@ -4926,7 +5541,10 @@
       "length_mm": null,
       "recommended_psu_w": 550,
       "generic": false,
-      "used_price_usd": 160,
+      "used_price_usd": 200,
+      "used_price_low_usd": 195,
+      "used_price_high_usd": 220,
+      "price_basis": "market",
       "aliases": [
         "rtx 2060 super",
         "rtx2060 super",
@@ -4943,7 +5561,10 @@
       "length_mm": null,
       "recommended_psu_w": 550,
       "generic": false,
-      "used_price_usd": 170,
+      "used_price_usd": 180,
+      "used_price_low_usd": 170,
+      "used_price_high_usd": 230,
+      "price_basis": "market",
       "aliases": [
         "rtx 2070",
         "rtx2070",
@@ -4959,6 +5580,9 @@
       "recommended_psu_w": 650,
       "generic": false,
       "used_price_usd": 200,
+      "used_price_low_usd": 185,
+      "used_price_high_usd": 240,
+      "price_basis": "market",
       "aliases": [
         "rtx 2070 super",
         "rtx2070 super",
@@ -4975,7 +5599,10 @@
       "length_mm": null,
       "recommended_psu_w": 650,
       "generic": false,
-      "used_price_usd": 220,
+      "used_price_usd": 230,
+      "used_price_low_usd": 230,
+      "used_price_high_usd": 280,
+      "price_basis": "market",
       "aliases": [
         "rtx 2080",
         "rtx2080",
@@ -4990,7 +5617,10 @@
       "length_mm": null,
       "recommended_psu_w": 650,
       "generic": false,
-      "used_price_usd": 240,
+      "used_price_usd": 220,
+      "used_price_low_usd": 210,
+      "used_price_high_usd": 280,
+      "price_basis": "market",
       "aliases": [
         "rtx 2080 super",
         "rtx2080 super",
@@ -5007,7 +5637,10 @@
       "length_mm": null,
       "recommended_psu_w": 650,
       "generic": false,
-      "used_price_usd": 300,
+      "used_price_usd": 320,
+      "used_price_low_usd": 300,
+      "used_price_high_usd": 400,
+      "price_basis": "market",
       "aliases": [
         "rtx 2080 ti",
         "rtx2080 ti",
@@ -5023,7 +5656,10 @@
       "length_mm": null,
       "recommended_psu_w": 550,
       "generic": false,
-      "used_price_usd": 150,
+      "used_price_usd": 230,
+      "used_price_low_usd": 210,
+      "used_price_high_usd": 280,
+      "price_basis": "market",
       "aliases": [
         "rtx 3050",
         "rtx3050",
@@ -5038,7 +5674,10 @@
       "length_mm": null,
       "recommended_psu_w": 750,
       "generic": false,
-      "used_price_usd": 310,
+      "used_price_usd": 350,
+      "used_price_low_usd": 340,
+      "used_price_high_usd": 400,
+      "price_basis": "market",
       "aliases": [
         "rtx 3070 ti",
         "rtx3070 ti",
@@ -5054,7 +5693,10 @@
       "length_mm": null,
       "recommended_psu_w": 750,
       "generic": false,
-      "used_price_usd": 480,
+      "used_price_usd": 630,
+      "used_price_low_usd": 580,
+      "used_price_high_usd": 680,
+      "price_basis": "market",
       "aliases": [
         "rtx 3080 ti",
         "rtx3080 ti",
@@ -5070,7 +5712,10 @@
       "length_mm": null,
       "recommended_psu_w": 850,
       "generic": false,
-      "used_price_usd": 780,
+      "used_price_usd": 1850,
+      "used_price_low_usd": 1750,
+      "used_price_high_usd": 2000,
+      "price_basis": "market",
       "aliases": [
         "rtx 3090 ti",
         "rtx3090 ti",
@@ -5086,7 +5731,10 @@
       "length_mm": null,
       "recommended_psu_w": 500,
       "generic": false,
-      "used_price_usd": 180,
+      "used_price_usd": 240,
+      "used_price_low_usd": 220,
+      "used_price_high_usd": 270,
+      "price_basis": "market",
       "aliases": [
         "rx 6600 xt",
         "rx6600 xt",
@@ -5102,7 +5750,10 @@
       "length_mm": null,
       "recommended_psu_w": 500,
       "generic": false,
-      "used_price_usd": 190,
+      "used_price_usd": 240,
+      "used_price_low_usd": 220,
+      "used_price_high_usd": 260,
+      "price_basis": "market",
       "aliases": [
         "rx 6650 xt",
         "rx6650 xt",
@@ -5118,7 +5769,10 @@
       "length_mm": null,
       "recommended_psu_w": 650,
       "generic": false,
-      "used_price_usd": 260,
+      "used_price_usd": 380,
+      "used_price_low_usd": 350,
+      "used_price_high_usd": 400,
+      "price_basis": "market",
       "aliases": [
         "rx 6750 xt",
         "rx6750 xt",
@@ -5134,7 +5788,10 @@
       "length_mm": null,
       "recommended_psu_w": 650,
       "generic": false,
-      "used_price_usd": 300,
+      "used_price_usd": 430,
+      "used_price_low_usd": 400,
+      "used_price_high_usd": 450,
+      "price_basis": "market",
       "aliases": [
         "rx 6800",
         "rx6800"
@@ -5148,7 +5805,10 @@
       "length_mm": null,
       "recommended_psu_w": 850,
       "generic": false,
-      "used_price_usd": 400,
+      "used_price_usd": 580,
+      "used_price_low_usd": 490,
+      "used_price_high_usd": 590,
+      "price_basis": "market",
       "aliases": [
         "rx 6900 xt",
         "rx6900 xt",
@@ -5164,7 +5824,10 @@
       "length_mm": null,
       "recommended_psu_w": 850,
       "generic": false,
-      "used_price_usd": 450,
+      "used_price_usd": 580,
+      "used_price_low_usd": 540,
+      "used_price_high_usd": 700,
+      "price_basis": "market",
       "aliases": [
         "rx 6950 xt",
         "rx6950 xt",
@@ -5180,7 +5843,10 @@
       "length_mm": null,
       "recommended_psu_w": 700,
       "generic": false,
-      "used_price_usd": 330,
+      "used_price_usd": 580,
+      "used_price_low_usd": 540,
+      "used_price_high_usd": 590,
+      "price_basis": "market",
       "aliases": [
         "rx 7700 xt",
         "rx7700 xt",
@@ -5196,7 +5862,10 @@
       "length_mm": null,
       "recommended_psu_w": 700,
       "generic": false,
-      "used_price_usd": 450,
+      "used_price_usd": 700,
+      "used_price_low_usd": 670,
+      "used_price_high_usd": 760,
+      "price_basis": "market",
       "aliases": [
         "rx 7900 gre",
         "rx7900 gre",
@@ -5212,7 +5881,10 @@
       "length_mm": null,
       "recommended_psu_w": 650,
       "generic": false,
-      "used_price_usd": 520,
+      "used_price_usd": 840,
+      "used_price_low_usd": 710,
+      "used_price_high_usd": 970,
+      "price_basis": "market",
       "aliases": [
         "rx 9070",
         "rx9070"
@@ -5226,7 +5898,10 @@
       "length_mm": null,
       "recommended_psu_w": 750,
       "generic": false,
-      "used_price_usd": 620,
+      "used_price_usd": 900,
+      "used_price_low_usd": 850,
+      "used_price_high_usd": 990,
+      "price_basis": "market",
       "aliases": [
         "rx 9070 xt",
         "rx9070 xt",
@@ -5242,7 +5917,10 @@
       "length_mm": null,
       "recommended_psu_w": 600,
       "generic": false,
-      "used_price_usd": 150,
+      "used_price_usd": 180,
+      "used_price_low_usd": 160,
+      "used_price_high_usd": 230,
+      "price_basis": "market",
       "aliases": [
         "arc a750",
         "intel arc a750"
@@ -5256,7 +5934,10 @@
       "length_mm": null,
       "recommended_psu_w": 600,
       "generic": false,
-      "used_price_usd": 200,
+      "used_price_usd": 380,
+      "used_price_low_usd": 320,
+      "used_price_high_usd": 450,
+      "price_basis": "market",
       "aliases": [
         "arc a770",
         "intel arc a770"
@@ -5270,7 +5951,10 @@
       "length_mm": null,
       "recommended_psu_w": 600,
       "generic": false,
-      "used_price_usd": 230,
+      "used_price_usd": 430,
+      "used_price_low_usd": 360,
+      "used_price_high_usd": 500,
+      "price_basis": "market",
       "aliases": [
         "arc b580",
         "intel arc b580"
@@ -5284,7 +5968,10 @@
       "length_mm": 267,
       "recommended_psu_w": 500,
       "generic": false,
-      "used_price_usd": 105,
+      "used_price_usd": 90,
+      "used_price_low_usd": 80,
+      "used_price_high_usd": 105,
+      "price_basis": "market",
       "aliases": [
         "gtx 1070 founders edition",
         "gtx1070 founders edition",
@@ -5304,7 +5991,10 @@
       "length_mm": 267,
       "recommended_psu_w": 500,
       "generic": false,
-      "used_price_usd": 135,
+      "used_price_usd": 115,
+      "used_price_low_usd": 100,
+      "used_price_high_usd": 120,
+      "price_basis": "market",
       "aliases": [
         "gtx 1080 founders edition",
         "gtx1080 founders edition",
@@ -5324,7 +6014,10 @@
       "length_mm": 267,
       "recommended_psu_w": 600,
       "generic": false,
-      "used_price_usd": 185,
+      "used_price_usd": 190,
+      "used_price_low_usd": 160,
+      "used_price_high_usd": 200,
+      "price_basis": "market",
       "aliases": [
         "gtx 1080 ti founders edition",
         "gtx1080 ti founders edition",
@@ -5346,7 +6039,10 @@
       "length_mm": 229,
       "recommended_psu_w": 500,
       "generic": false,
-      "used_price_usd": 145,
+      "used_price_usd": 165,
+      "used_price_low_usd": 155,
+      "used_price_high_usd": 190,
+      "price_basis": "market",
       "aliases": [
         "rtx 2060 founders edition",
         "rtx2060 founders edition",
@@ -5366,7 +6062,10 @@
       "length_mm": 229,
       "recommended_psu_w": 550,
       "generic": false,
-      "used_price_usd": 175,
+      "used_price_usd": 180,
+      "used_price_low_usd": 170,
+      "used_price_high_usd": 230,
+      "price_basis": "market",
       "aliases": [
         "rtx 2070 founders edition",
         "rtx2070 founders edition",
@@ -5386,7 +6085,10 @@
       "length_mm": 267,
       "recommended_psu_w": 650,
       "generic": false,
-      "used_price_usd": 225,
+      "used_price_usd": 230,
+      "used_price_low_usd": 230,
+      "used_price_high_usd": 280,
+      "price_basis": "market",
       "aliases": [
         "rtx 2080 founders edition",
         "rtx2080 founders edition",
@@ -5406,7 +6108,10 @@
       "length_mm": 267,
       "recommended_psu_w": 650,
       "generic": false,
-      "used_price_usd": 310,
+      "used_price_usd": 320,
+      "used_price_low_usd": 300,
+      "used_price_high_usd": 400,
+      "price_basis": "market",
       "aliases": [
         "rtx 2080 ti founders edition",
         "rtx2080 ti founders edition",
@@ -5428,7 +6133,10 @@
       "length_mm": 270,
       "recommended_psu_w": 750,
       "generic": false,
-      "used_price_usd": 320,
+      "used_price_usd": 350,
+      "used_price_low_usd": 340,
+      "used_price_high_usd": 400,
+      "price_basis": "market",
       "aliases": [
         "rtx 3070 ti founders edition",
         "rtx3070 ti founders edition",
@@ -5450,7 +6158,10 @@
       "length_mm": 285,
       "recommended_psu_w": 750,
       "generic": false,
-      "used_price_usd": 490,
+      "used_price_usd": 630,
+      "used_price_low_usd": 580,
+      "used_price_high_usd": 680,
+      "price_basis": "market",
       "aliases": [
         "rtx 3080 ti founders edition",
         "rtx3080 ti founders edition",
@@ -5472,7 +6183,10 @@
       "length_mm": 313,
       "recommended_psu_w": 850,
       "generic": false,
-      "used_price_usd": 790,
+      "used_price_usd": 1850,
+      "used_price_low_usd": 1750,
+      "used_price_high_usd": 2000,
+      "price_basis": "market",
       "aliases": [
         "rtx 3090 ti founders edition",
         "rtx3090 ti founders edition",
@@ -5494,7 +6208,10 @@
       "length_mm": 267,
       "recommended_psu_w": 650,
       "generic": false,
-      "used_price_usd": 310,
+      "used_price_usd": 430,
+      "used_price_low_usd": 400,
+      "used_price_high_usd": 450,
+      "price_basis": "market",
       "aliases": [
         "rx 6800 reference",
         "rx6800 reference",
@@ -5514,7 +6231,10 @@
       "length_mm": 267,
       "recommended_psu_w": 850,
       "generic": false,
-      "used_price_usd": 410,
+      "used_price_usd": 580,
+      "used_price_low_usd": 490,
+      "used_price_high_usd": 590,
+      "price_basis": "market",
       "aliases": [
         "rx 6900 xt reference",
         "rx6900 xt reference",
@@ -5536,6 +6256,9 @@
       "psu_form_factor_id": "atx-psu",
       "generic": false,
       "used_price_usd": 35,
+      "used_price_low_usd": 30,
+      "used_price_high_usd": 45,
+      "price_basis": "estimate",
       "aliases": [
         "cv550",
         "cv 550"
@@ -5548,7 +6271,10 @@
       "wattage_w": 650,
       "psu_form_factor_id": "atx-psu",
       "generic": false,
-      "used_price_usd": 45,
+      "used_price_usd": 50,
+      "used_price_low_usd": 40,
+      "used_price_high_usd": 60,
+      "price_basis": "estimate",
       "aliases": [
         "cx650m",
         "cx650"
@@ -5561,7 +6287,10 @@
       "wattage_w": 650,
       "psu_form_factor_id": "atx-psu",
       "generic": false,
-      "used_price_usd": 40,
+      "used_price_usd": 43,
+      "used_price_low_usd": 35,
+      "used_price_high_usd": 50,
+      "price_basis": "estimate",
       "aliases": [
         "mag a650bn",
         "a650bn"
@@ -5574,7 +6303,10 @@
       "wattage_w": 650,
       "psu_form_factor_id": "atx-psu",
       "generic": false,
-      "used_price_usd": 60,
+      "used_price_usd": 70,
+      "used_price_low_usd": 55,
+      "used_price_high_usd": 80,
+      "price_basis": "estimate",
       "aliases": [
         "focus gx-650",
         "focus gx 650"
@@ -5587,7 +6319,10 @@
       "wattage_w": 750,
       "psu_form_factor_id": "atx-psu",
       "generic": false,
-      "used_price_usd": 70,
+      "used_price_usd": 80,
+      "used_price_low_usd": 65,
+      "used_price_high_usd": 90,
+      "price_basis": "estimate",
       "aliases": [
         "rm750x",
         "rm750"
@@ -5600,7 +6335,10 @@
       "wattage_w": 750,
       "psu_form_factor_id": "atx-psu",
       "generic": false,
-      "used_price_usd": 60,
+      "used_price_usd": 85,
+      "used_price_low_usd": 70,
+      "used_price_high_usd": 100,
+      "price_basis": "market",
       "aliases": [
         "supernova 750 g5",
         "750 g5"
@@ -5613,7 +6351,10 @@
       "wattage_w": 750,
       "psu_form_factor_id": "atx-psu",
       "generic": false,
-      "used_price_usd": 70,
+      "used_price_usd": 75,
+      "used_price_low_usd": 60,
+      "used_price_high_usd": 85,
+      "price_basis": "estimate",
       "aliases": [
         "pure power 12 m 750w",
         "pure power 12 m 750"
@@ -5626,7 +6367,10 @@
       "wattage_w": 850,
       "psu_form_factor_id": "atx-psu",
       "generic": false,
-      "used_price_usd": 85,
+      "used_price_usd": 95,
+      "used_price_low_usd": 80,
+      "used_price_high_usd": 110,
+      "price_basis": "market",
       "aliases": [
         "rm850x",
         "rm850"
@@ -5639,7 +6383,10 @@
       "wattage_w": 850,
       "psu_form_factor_id": "atx-psu",
       "generic": false,
-      "used_price_usd": 80,
+      "used_price_usd": 115,
+      "used_price_low_usd": 95,
+      "used_price_high_usd": 140,
+      "price_basis": "market",
       "aliases": [
         "focus gx-850",
         "focus gx 850"
@@ -5652,7 +6399,10 @@
       "wattage_w": 1000,
       "psu_form_factor_id": "atx-psu",
       "generic": false,
-      "used_price_usd": 110,
+      "used_price_usd": 130,
+      "used_price_low_usd": 110,
+      "used_price_high_usd": 150,
+      "price_basis": "estimate",
       "aliases": [
         "rm1000x",
         "rm1000"
@@ -5665,7 +6415,10 @@
       "wattage_w": 750,
       "psu_form_factor_id": "sfx-psu",
       "generic": false,
-      "used_price_usd": 110,
+      "used_price_usd": 120,
+      "used_price_low_usd": 100,
+      "used_price_high_usd": 140,
+      "price_basis": "estimate",
       "aliases": [
         "sf750",
         "sf 750"
@@ -5678,7 +6431,10 @@
       "wattage_w": 850,
       "psu_form_factor_id": "sfx-psu",
       "generic": false,
-      "used_price_usd": 100,
+      "used_price_usd": 110,
+      "used_price_low_usd": 90,
+      "used_price_high_usd": 130,
+      "price_basis": "estimate",
       "aliases": [
         "v850 sfx gold",
         "v850 sfx"
@@ -5691,7 +6447,10 @@
       "wattage_w": 450,
       "psu_form_factor_id": "atx-psu",
       "generic": true,
-      "used_price_usd": 20,
+      "used_price_usd": 23,
+      "used_price_low_usd": 15,
+      "used_price_high_usd": 30,
+      "price_basis": "estimate",
       "aliases": [
         "450w psu",
         "450 w psu",
@@ -5707,7 +6466,10 @@
       "wattage_w": 500,
       "psu_form_factor_id": "atx-psu",
       "generic": true,
-      "used_price_usd": 25,
+      "used_price_usd": 28,
+      "used_price_low_usd": 20,
+      "used_price_high_usd": 35,
+      "price_basis": "estimate",
       "aliases": [
         "500w psu",
         "500 w psu",
@@ -5723,7 +6485,10 @@
       "wattage_w": 550,
       "psu_form_factor_id": "atx-psu",
       "generic": true,
-      "used_price_usd": 30,
+      "used_price_usd": 33,
+      "used_price_low_usd": 25,
+      "used_price_high_usd": 40,
+      "price_basis": "estimate",
       "aliases": [
         "550w psu",
         "550 w psu",
@@ -5740,6 +6505,9 @@
       "psu_form_factor_id": "atx-psu",
       "generic": true,
       "used_price_usd": 35,
+      "used_price_low_usd": 25,
+      "used_price_high_usd": 45,
+      "price_basis": "estimate",
       "aliases": [
         "600w psu",
         "600 w psu",
@@ -5756,6 +6524,9 @@
       "psu_form_factor_id": "atx-psu",
       "generic": true,
       "used_price_usd": 40,
+      "used_price_low_usd": 30,
+      "used_price_high_usd": 50,
+      "price_basis": "estimate",
       "aliases": [
         "650w psu",
         "650 w psu",
@@ -5772,6 +6543,9 @@
       "psu_form_factor_id": "atx-psu",
       "generic": true,
       "used_price_usd": 45,
+      "used_price_low_usd": 35,
+      "used_price_high_usd": 55,
+      "price_basis": "estimate",
       "aliases": [
         "700w psu",
         "700 w psu",
@@ -5787,7 +6561,10 @@
       "wattage_w": 750,
       "psu_form_factor_id": "atx-psu",
       "generic": true,
-      "used_price_usd": 50,
+      "used_price_usd": 55,
+      "used_price_low_usd": 40,
+      "used_price_high_usd": 65,
+      "price_basis": "estimate",
       "aliases": [
         "750w psu",
         "750 w psu",
@@ -5803,7 +6580,10 @@
       "wattage_w": 800,
       "psu_form_factor_id": "atx-psu",
       "generic": true,
-      "used_price_usd": 55,
+      "used_price_usd": 60,
+      "used_price_low_usd": 45,
+      "used_price_high_usd": 70,
+      "price_basis": "estimate",
       "aliases": [
         "800w psu",
         "800 w psu",
@@ -5819,7 +6599,10 @@
       "wattage_w": 850,
       "psu_form_factor_id": "atx-psu",
       "generic": true,
-      "used_price_usd": 60,
+      "used_price_usd": 65,
+      "used_price_low_usd": 50,
+      "used_price_high_usd": 80,
+      "price_basis": "estimate",
       "aliases": [
         "850w psu",
         "850 w psu",
@@ -5835,7 +6618,10 @@
       "wattage_w": 1000,
       "psu_form_factor_id": "atx-psu",
       "generic": true,
-      "used_price_usd": 80,
+      "used_price_usd": 90,
+      "used_price_low_usd": 70,
+      "used_price_high_usd": 110,
+      "price_basis": "estimate",
       "aliases": [
         "1000w psu",
         "1000 w psu",
@@ -5851,7 +6637,10 @@
       "wattage_w": 1200,
       "psu_form_factor_id": "atx-psu",
       "generic": true,
-      "used_price_usd": 100,
+      "used_price_usd": 115,
+      "used_price_low_usd": 90,
+      "used_price_high_usd": 140,
+      "price_basis": "estimate",
       "aliases": [
         "1200w psu",
         "1200 w psu",
@@ -5867,7 +6656,10 @@
       "wattage_w": 550,
       "psu_form_factor_id": "atx-psu",
       "generic": false,
-      "used_price_usd": 40,
+      "used_price_usd": 45,
+      "used_price_low_usd": 35,
+      "used_price_high_usd": 55,
+      "price_basis": "estimate",
       "aliases": [
         "cx550m",
         "cx550"
@@ -5880,7 +6672,10 @@
       "wattage_w": 650,
       "psu_form_factor_id": "atx-psu",
       "generic": false,
-      "used_price_usd": 65,
+      "used_price_usd": 70,
+      "used_price_low_usd": 60,
+      "used_price_high_usd": 80,
+      "price_basis": "estimate",
       "aliases": [
         "rm650x",
         "rm650"
@@ -5893,7 +6688,10 @@
       "wattage_w": 750,
       "psu_form_factor_id": "atx-psu",
       "generic": false,
-      "used_price_usd": 65,
+      "used_price_usd": 70,
+      "used_price_low_usd": 60,
+      "used_price_high_usd": 85,
+      "price_basis": "market",
       "aliases": [
         "rm750e"
       ]
@@ -5905,7 +6703,10 @@
       "wattage_w": 850,
       "psu_form_factor_id": "atx-psu",
       "generic": false,
-      "used_price_usd": 80,
+      "used_price_usd": 85,
+      "used_price_low_usd": 70,
+      "used_price_high_usd": 100,
+      "price_basis": "estimate",
       "aliases": [
         "rm850e"
       ]
@@ -5917,7 +6718,10 @@
       "wattage_w": 600,
       "psu_form_factor_id": "atx-psu",
       "generic": false,
-      "used_price_usd": 30,
+      "used_price_usd": 38,
+      "used_price_low_usd": 30,
+      "used_price_high_usd": 45,
+      "price_basis": "estimate",
       "aliases": [
         "evga 600 br",
         "600 br"
@@ -5930,7 +6734,10 @@
       "wattage_w": 650,
       "psu_form_factor_id": "atx-psu",
       "generic": false,
-      "used_price_usd": 40,
+      "used_price_usd": 48,
+      "used_price_low_usd": 40,
+      "used_price_high_usd": 55,
+      "price_basis": "estimate",
       "aliases": [
         "evga 650 bq",
         "650 bq"
@@ -5943,7 +6750,10 @@
       "wattage_w": 750,
       "psu_form_factor_id": "atx-psu",
       "generic": false,
-      "used_price_usd": 65,
+      "used_price_usd": 75,
+      "used_price_low_usd": 60,
+      "used_price_high_usd": 85,
+      "price_basis": "estimate",
       "aliases": [
         "toughpower gf1 750w",
         "toughpower gf1 750"
@@ -5956,7 +6766,10 @@
       "wattage_w": 750,
       "psu_form_factor_id": "atx-psu",
       "generic": false,
-      "used_price_usd": 60,
+      "used_price_usd": 65,
+      "used_price_low_usd": 55,
+      "used_price_high_usd": 75,
+      "price_basis": "estimate",
       "aliases": [
         "mag a750gl",
         "a750gl"
@@ -5980,6 +6793,9 @@
       "max_cooler_height_mm": 170,
       "max_radiator_mm": 360,
       "used_price_usd": 70,
+      "used_price_low_usd": 55,
+      "used_price_high_usd": 80,
+      "price_basis": "estimate",
       "aliases": [
         "4000d airflow",
         "4000d"
@@ -6000,7 +6816,10 @@
       "max_gpu_length_mm": 365,
       "max_cooler_height_mm": 165,
       "max_radiator_mm": 280,
-      "used_price_usd": 60,
+      "used_price_usd": 55,
+      "used_price_low_usd": 45,
+      "used_price_high_usd": 65,
+      "price_basis": "estimate",
       "aliases": [
         "h5 flow 2022"
       ]
@@ -6020,7 +6839,10 @@
       "max_gpu_length_mm": 410,
       "max_cooler_height_mm": 170,
       "max_radiator_mm": null,
-      "used_price_usd": 80,
+      "used_price_usd": 75,
+      "used_price_low_usd": 60,
+      "used_price_high_usd": 85,
+      "price_basis": "estimate",
       "aliases": [
         "h5 flow 2024"
       ]
@@ -6041,6 +6863,9 @@
       "max_cooler_height_mm": 170,
       "max_radiator_mm": 360,
       "used_price_usd": 100,
+      "used_price_low_usd": 80,
+      "used_price_high_usd": 120,
+      "price_basis": "estimate",
       "aliases": [
         "fractal north",
         "fractal design north"
@@ -6062,6 +6887,9 @@
       "max_cooler_height_mm": 180,
       "max_radiator_mm": 360,
       "used_price_usd": 70,
+      "used_price_low_usd": 55,
+      "used_price_high_usd": 80,
+      "price_basis": "estimate",
       "aliases": [
         "lancool 216"
       ]
@@ -6080,7 +6908,10 @@
       "max_gpu_length_mm": 360,
       "max_cooler_height_mm": 157,
       "max_radiator_mm": 240,
-      "used_price_usd": 35,
+      "used_price_usd": 33,
+      "used_price_low_usd": 25,
+      "used_price_high_usd": 40,
+      "price_basis": "estimate",
       "aliases": [
         "masterbox q300l",
         "q300l"
@@ -6100,6 +6931,9 @@
       "max_cooler_height_mm": 153,
       "max_radiator_mm": 280,
       "used_price_usd": 70,
+      "used_price_low_usd": 55,
+      "used_price_high_usd": 85,
+      "price_basis": "estimate",
       "aliases": [
         "masterbox nr200p",
         "nr200p"
@@ -6121,6 +6955,9 @@
       "max_cooler_height_mm": 165,
       "max_radiator_mm": null,
       "used_price_usd": 45,
+      "used_price_low_usd": 35,
+      "used_price_high_usd": 55,
+      "price_basis": "estimate",
       "aliases": [
         "nzxt h510",
         "h510 elite",
@@ -6143,6 +6980,9 @@
       "max_cooler_height_mm": 185,
       "max_radiator_mm": null,
       "used_price_usd": 75,
+      "used_price_low_usd": 60,
+      "used_price_high_usd": 90,
+      "price_basis": "estimate",
       "aliases": [
         "h7 flow 2022"
       ]
@@ -6162,7 +7002,10 @@
       "max_gpu_length_mm": 410,
       "max_cooler_height_mm": 185,
       "max_radiator_mm": null,
-      "used_price_usd": 95,
+      "used_price_usd": 90,
+      "used_price_low_usd": 75,
+      "used_price_high_usd": 105,
+      "price_basis": "estimate",
       "aliases": [
         "h7 flow 2024"
       ]
@@ -6183,6 +7026,9 @@
       "max_cooler_height_mm": 170,
       "max_radiator_mm": 360,
       "used_price_usd": 100,
+      "used_price_low_usd": 80,
+      "used_price_high_usd": 120,
+      "price_basis": "estimate",
       "aliases": [
         "5000d airflow",
         "5000d"
@@ -6204,6 +7050,9 @@
       "max_cooler_height_mm": 167,
       "max_radiator_mm": 360,
       "used_price_usd": 110,
+      "used_price_low_usd": 90,
+      "used_price_high_usd": 130,
+      "price_basis": "estimate",
       "aliases": [
         "o11 dynamic evo",
         "o11d evo",
@@ -6226,6 +7075,9 @@
       "max_cooler_height_mm": 176,
       "max_radiator_mm": 360,
       "used_price_usd": 70,
+      "used_price_low_usd": 55,
+      "used_price_high_usd": 80,
+      "price_basis": "estimate",
       "aliases": [
         "lancool ii mesh",
         "lancool 2 mesh"
@@ -6247,6 +7099,9 @@
       "max_cooler_height_mm": 170,
       "max_radiator_mm": null,
       "used_price_usd": 55,
+      "used_price_low_usd": 40,
+      "used_price_high_usd": 65,
+      "price_basis": "estimate",
       "aliases": [
         "meshify c"
       ]
@@ -6267,6 +7122,9 @@
       "max_cooler_height_mm": 185,
       "max_radiator_mm": 360,
       "used_price_usd": 110,
+      "used_price_low_usd": 90,
+      "used_price_high_usd": 130,
+      "price_basis": "estimate",
       "aliases": [
         "meshify 2"
       ]
@@ -6286,7 +7144,10 @@
       "max_gpu_length_mm": 405,
       "max_cooler_height_mm": 170,
       "max_radiator_mm": null,
-      "used_price_usd": 60,
+      "used_price_usd": 55,
+      "used_price_low_usd": 45,
+      "used_price_high_usd": 65,
+      "price_basis": "estimate",
       "aliases": [
         "pop air"
       ]
@@ -6306,7 +7167,10 @@
       "max_gpu_length_mm": 375,
       "max_cooler_height_mm": 160,
       "max_radiator_mm": null,
-      "used_price_usd": 120,
+      "used_price_usd": 125,
+      "used_price_low_usd": 100,
+      "used_price_high_usd": 150,
+      "price_basis": "estimate",
       "aliases": [
         "hyte y60"
       ]
@@ -6324,7 +7188,10 @@
       "max_gpu_length_mm": 330,
       "max_cooler_height_mm": 155,
       "max_radiator_mm": 280,
-      "used_price_usd": 60,
+      "used_price_usd": 65,
+      "used_price_low_usd": 50,
+      "used_price_high_usd": 75,
+      "price_basis": "estimate",
       "aliases": [
         "masterbox nr200",
         "nr200"
@@ -6351,6 +7218,9 @@
       ],
       "stock": true,
       "used_price_usd": 8,
+      "used_price_low_usd": 5,
+      "used_price_high_usd": 15,
+      "price_basis": "estimate",
       "aliases": [
         "wraith stealth"
       ]
@@ -6374,6 +7244,9 @@
       ],
       "stock": true,
       "used_price_usd": 15,
+      "used_price_low_usd": 10,
+      "used_price_high_usd": 20,
+      "price_basis": "estimate",
       "aliases": [
         "wraith prism"
       ]
@@ -6397,6 +7270,9 @@
       ],
       "stock": true,
       "used_price_usd": 8,
+      "used_price_low_usd": 5,
+      "used_price_high_usd": 15,
+      "price_basis": "estimate",
       "aliases": [
         "laminar rm1",
         "laminar"
@@ -6432,7 +7308,10 @@
         }
       ],
       "stock": false,
-      "used_price_usd": 30,
+      "used_price_usd": 28,
+      "used_price_low_usd": 20,
+      "used_price_high_usd": 35,
+      "price_basis": "estimate",
       "aliases": [
         "peerless assassin 120 se",
         "peerless assassin 120",
@@ -6470,6 +7349,9 @@
       ],
       "stock": false,
       "used_price_usd": 30,
+      "used_price_low_usd": 25,
+      "used_price_high_usd": 35,
+      "price_basis": "estimate",
       "aliases": [
         "phantom spirit 120 se",
         "phantom spirit 120",
@@ -6507,6 +7389,9 @@
       ],
       "stock": false,
       "used_price_usd": 25,
+      "used_price_low_usd": 20,
+      "used_price_high_usd": 30,
+      "price_basis": "estimate",
       "aliases": [
         "ak400"
       ]
@@ -6542,6 +7427,9 @@
       ],
       "stock": false,
       "used_price_usd": 45,
+      "used_price_low_usd": 35,
+      "used_price_high_usd": 55,
+      "price_basis": "estimate",
       "aliases": [
         "ak620"
       ]
@@ -6576,7 +7464,10 @@
         }
       ],
       "stock": false,
-      "used_price_usd": 60,
+      "used_price_usd": 70,
+      "used_price_low_usd": 55,
+      "used_price_high_usd": 85,
+      "price_basis": "estimate",
       "aliases": [
         "nh-d15"
       ]
@@ -6611,7 +7502,10 @@
         }
       ],
       "stock": false,
-      "used_price_usd": 110,
+      "used_price_usd": 120,
+      "used_price_low_usd": 100,
+      "used_price_high_usd": 140,
+      "price_basis": "estimate",
       "aliases": [
         "nh-d15 g2"
       ]
@@ -6647,6 +7541,9 @@
       ],
       "stock": false,
       "used_price_usd": 45,
+      "used_price_low_usd": 35,
+      "used_price_high_usd": 55,
+      "price_basis": "estimate",
       "aliases": [
         "nh-u12s"
       ]
@@ -6681,7 +7578,10 @@
         }
       ],
       "stock": false,
-      "used_price_usd": 55,
+      "used_price_usd": 60,
+      "used_price_low_usd": 45,
+      "used_price_high_usd": 70,
+      "price_basis": "estimate",
       "aliases": [
         "dark rock pro 4"
       ]
@@ -6717,6 +7617,9 @@
       ],
       "stock": false,
       "used_price_usd": 25,
+      "used_price_low_usd": 20,
+      "used_price_high_usd": 30,
+      "price_basis": "estimate",
       "aliases": [
         "freezer 34 esports duo",
         "freezer 34 esports",
@@ -6753,7 +7656,10 @@
         }
       ],
       "stock": false,
-      "used_price_usd": 50,
+      "used_price_usd": 55,
+      "used_price_low_usd": 40,
+      "used_price_high_usd": 65,
+      "price_basis": "estimate",
       "aliases": [
         "liquid freezer ii 240"
       ]
@@ -6789,6 +7695,9 @@
       ],
       "stock": false,
       "used_price_usd": 80,
+      "used_price_low_usd": 65,
+      "used_price_high_usd": 95,
+      "price_basis": "estimate",
       "aliases": [
         "liquid freezer iii 360"
       ]
@@ -6823,7 +7732,10 @@
         }
       ],
       "stock": false,
-      "used_price_usd": 80,
+      "used_price_usd": 85,
+      "used_price_low_usd": 70,
+      "used_price_high_usd": 100,
+      "price_basis": "estimate",
       "aliases": [
         "kraken 240"
       ]
@@ -6846,7 +7758,10 @@
         }
       ],
       "stock": true,
-      "used_price_usd": 10,
+      "used_price_usd": 12,
+      "used_price_low_usd": 8,
+      "used_price_high_usd": 18,
+      "price_basis": "estimate",
       "aliases": [
         "wraith spire"
       ]
@@ -6866,6 +7781,9 @@
       ],
       "stock": true,
       "used_price_usd": 6,
+      "used_price_low_usd": 5,
+      "used_price_high_usd": 12,
+      "price_basis": "estimate",
       "aliases": [
         "intel stock cooler lga1200"
       ]
@@ -6901,6 +7819,9 @@
       ],
       "stock": false,
       "used_price_usd": 25,
+      "used_price_low_usd": 20,
+      "used_price_high_usd": 30,
+      "price_basis": "estimate",
       "aliases": [
         "hyper 212 evo",
         "hyper 212 black edition",
@@ -6938,7 +7859,10 @@
         }
       ],
       "stock": false,
-      "used_price_usd": 28,
+      "used_price_usd": 27,
+      "used_price_low_usd": 22,
+      "used_price_high_usd": 32,
+      "price_basis": "estimate",
       "aliases": [
         "hyper 212 evo v2"
       ]
@@ -6974,6 +7898,9 @@
       ],
       "stock": false,
       "used_price_usd": 30,
+      "used_price_low_usd": 25,
+      "used_price_high_usd": 35,
+      "price_basis": "estimate",
       "aliases": [
         "freezer 36"
       ]
@@ -7008,7 +7935,10 @@
         }
       ],
       "stock": false,
-      "used_price_usd": 70,
+      "used_price_usd": 75,
+      "used_price_low_usd": 60,
+      "used_price_high_usd": 90,
+      "price_basis": "estimate",
       "aliases": [
         "nh-u12a"
       ]
@@ -7044,6 +7974,9 @@
       ],
       "stock": false,
       "used_price_usd": 20,
+      "used_price_low_usd": 15,
+      "used_price_high_usd": 25,
+      "price_basis": "estimate",
       "aliases": [
         "ag400"
       ]
@@ -7078,7 +8011,10 @@
         }
       ],
       "stock": false,
-      "used_price_usd": 70,
+      "used_price_usd": 75,
+      "used_price_low_usd": 60,
+      "used_price_high_usd": 90,
+      "price_basis": "estimate",
       "aliases": [
         "h100i elite",
         "h100i rgb elite",
@@ -7115,7 +8051,10 @@
         }
       ],
       "stock": false,
-      "used_price_usd": 100,
+      "used_price_usd": 110,
+      "used_price_low_usd": 90,
+      "used_price_high_usd": 130,
+      "price_basis": "estimate",
       "aliases": [
         "h150i elite",
         "h150i elite capellix",
@@ -7152,7 +8091,10 @@
         }
       ],
       "stock": false,
-      "used_price_usd": 60,
+      "used_price_usd": 65,
+      "used_price_low_usd": 50,
+      "used_price_high_usd": 75,
+      "price_basis": "estimate",
       "aliases": [
         "kraken x53"
       ]
@@ -7187,7 +8129,10 @@
         }
       ],
       "stock": false,
-      "used_price_usd": 70,
+      "used_price_usd": 75,
+      "used_price_low_usd": 60,
+      "used_price_high_usd": 90,
+      "price_basis": "estimate",
       "aliases": [
         "kraken x63"
       ]
@@ -7204,7 +8149,10 @@
       "capacity_gb": null,
       "solid_state": true,
       "generic": false,
-      "used_price_usd": 50,
+      "used_price_usd": 110,
+      "used_price_low_usd": 100,
+      "used_price_high_usd": 120,
+      "price_basis": "market",
       "aliases": [
         "samsung 970 evo plus",
         "970 evo plus"
@@ -7220,7 +8168,10 @@
       "capacity_gb": null,
       "solid_state": true,
       "generic": false,
-      "used_price_usd": 65,
+      "used_price_usd": 130,
+      "used_price_low_usd": 125,
+      "used_price_high_usd": 150,
+      "price_basis": "market",
       "aliases": [
         "samsung 980 pro",
         "980 pro"
@@ -7236,7 +8187,10 @@
       "capacity_gb": null,
       "solid_state": true,
       "generic": false,
-      "used_price_usd": 50,
+      "used_price_usd": 120,
+      "used_price_low_usd": 120,
+      "used_price_high_usd": 150,
+      "price_basis": "market",
       "aliases": [
         "sn770"
       ]
@@ -7251,7 +8205,10 @@
       "capacity_gb": null,
       "solid_state": true,
       "generic": false,
-      "used_price_usd": 70,
+      "used_price_usd": 185,
+      "used_price_low_usd": 145,
+      "used_price_high_usd": 200,
+      "price_basis": "market",
       "aliases": [
         "sn850x"
       ]
@@ -7266,7 +8223,10 @@
       "capacity_gb": null,
       "solid_state": true,
       "generic": false,
-      "used_price_usd": 45,
+      "used_price_usd": 100,
+      "used_price_low_usd": 85,
+      "used_price_high_usd": 120,
+      "price_basis": "estimate",
       "aliases": [
         "p3 plus",
         "crucial p3 plus"
@@ -7282,7 +8242,10 @@
       "capacity_gb": null,
       "solid_state": true,
       "generic": false,
-      "used_price_usd": 40,
+      "used_price_usd": 95,
+      "used_price_low_usd": 80,
+      "used_price_high_usd": 110,
+      "price_basis": "estimate",
       "aliases": [
         "nv2",
         "kingston nv2"
@@ -7298,7 +8261,10 @@
       "capacity_gb": null,
       "solid_state": true,
       "generic": false,
-      "used_price_usd": 55,
+      "used_price_usd": 200,
+      "used_price_low_usd": 195,
+      "used_price_high_usd": 210,
+      "price_basis": "market",
       "aliases": [
         "samsung 870 evo",
         "870 evo"
@@ -7314,7 +8280,10 @@
       "capacity_gb": null,
       "solid_state": true,
       "generic": false,
-      "used_price_usd": 45,
+      "used_price_usd": 100,
+      "used_price_low_usd": 85,
+      "used_price_high_usd": 100,
+      "price_basis": "market",
       "aliases": [
         "mx500"
       ]
@@ -7329,7 +8298,10 @@
       "capacity_gb": null,
       "solid_state": true,
       "generic": true,
-      "used_price_usd": 40,
+      "used_price_usd": 90,
+      "used_price_low_usd": 70,
+      "used_price_high_usd": 110,
+      "price_basis": "estimate",
       "aliases": [
         "nvme ssd",
         "m.2 ssd",
@@ -7349,7 +8321,10 @@
       "capacity_gb": null,
       "solid_state": true,
       "generic": true,
-      "used_price_usd": 35,
+      "used_price_usd": 90,
+      "used_price_low_usd": 70,
+      "used_price_high_usd": 110,
+      "price_basis": "estimate",
       "aliases": [
         "sata ssd",
         "2.5 ssd",
@@ -7367,7 +8342,10 @@
       "capacity_gb": null,
       "solid_state": true,
       "generic": true,
-      "used_price_usd": 35,
+      "used_price_usd": 90,
+      "used_price_low_usd": 70,
+      "used_price_high_usd": 110,
+      "price_basis": "estimate",
       "aliases": [
         "ssd"
       ]
@@ -7382,7 +8360,10 @@
       "capacity_gb": null,
       "solid_state": false,
       "generic": true,
-      "used_price_usd": 25,
+      "used_price_usd": 30,
+      "used_price_low_usd": 20,
+      "used_price_high_usd": 40,
+      "price_basis": "estimate",
       "aliases": [
         "hdd",
         "hard drive",
@@ -7399,7 +8380,10 @@
       "capacity_gb": null,
       "solid_state": true,
       "generic": false,
-      "used_price_usd": 80,
+      "used_price_usd": 230,
+      "used_price_low_usd": 220,
+      "used_price_high_usd": 240,
+      "price_basis": "market",
       "aliases": [
         "samsung 990 pro",
         "990 pro"
@@ -7415,7 +8399,10 @@
       "capacity_gb": null,
       "solid_state": true,
       "generic": false,
-      "used_price_usd": 45,
+      "used_price_usd": 100,
+      "used_price_low_usd": 95,
+      "used_price_high_usd": 120,
+      "price_basis": "market",
       "aliases": [
         "samsung 980"
       ]
@@ -7430,7 +8417,10 @@
       "capacity_gb": null,
       "solid_state": true,
       "generic": false,
-      "used_price_usd": 45,
+      "used_price_usd": 100,
+      "used_price_low_usd": 85,
+      "used_price_high_usd": 120,
+      "price_basis": "estimate",
       "aliases": [
         "sn580"
       ]
@@ -7445,7 +8435,10 @@
       "capacity_gb": null,
       "solid_state": true,
       "generic": false,
-      "used_price_usd": 60,
+      "used_price_usd": 145,
+      "used_price_low_usd": 120,
+      "used_price_high_usd": 170,
+      "price_basis": "estimate",
       "aliases": [
         "crucial t500",
         "t500"
@@ -7461,7 +8454,10 @@
       "capacity_gb": null,
       "solid_state": true,
       "generic": false,
-      "used_price_usd": 65,
+      "used_price_usd": 155,
+      "used_price_low_usd": 130,
+      "used_price_high_usd": 180,
+      "price_basis": "estimate",
       "aliases": [
         "platinum p41",
         "hynix p41"
@@ -7477,7 +8473,10 @@
       "capacity_gb": null,
       "solid_state": true,
       "generic": false,
-      "used_price_usd": 60,
+      "used_price_usd": 155,
+      "used_price_low_usd": 130,
+      "used_price_high_usd": 180,
+      "price_basis": "estimate",
       "aliases": [
         "kc3000"
       ]
@@ -7493,6 +8492,9 @@
       "solid_state": false,
       "generic": false,
       "used_price_usd": 40,
+      "used_price_low_usd": 30,
+      "used_price_high_usd": 55,
+      "price_basis": "estimate",
       "aliases": [
         "seagate barracuda",
         "barracuda"
@@ -7508,7 +8510,10 @@
       "capacity_gb": null,
       "solid_state": false,
       "generic": false,
-      "used_price_usd": 25,
+      "used_price_usd": 35,
+      "used_price_low_usd": 25,
+      "used_price_high_usd": 45,
+      "price_basis": "estimate",
       "aliases": [
         "wd blue hdd",
         "wd blue hard drive"

@@ -355,7 +355,7 @@ class ServerTests(unittest.TestCase):
         mention = baseline["unknowns"][0]
         for product, verdict, total, avoidable in (
             ("sigma-30-f14-dcdn-x", "READY", 810.0, 0.0),
-            ("sigma-30-f14-dcdn-e", "NEEDS_PARTS", 930.0, 210.0),
+            ("sigma-30-f14-dcdn-e", "NEEDS_PARTS", 960.0, 210.0),
         ):
             with self.subTest(product=product):
                 choice = {"mention_id": mention["id"], "text": mention["text"], "product_id": product}

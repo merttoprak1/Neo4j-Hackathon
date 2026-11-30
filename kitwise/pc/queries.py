@@ -82,6 +82,8 @@ MATCH (br:Brand {id: r.brand})
 CREATE (p:Product:Cooler {id: r.id, kind: 'cooler', name: r.name, used_price_usd: toFloat(r.used_price_usd),
                           generic: false, cooler_type: r.cooler_type, height_mm: r.height_mm,
                           radiator_mm: r.radiator_mm, stock: r.stock})
+SET p.used_price_low_usd = toFloat(r.used_price_low_usd), p.used_price_high_usd = toFloat(r.used_price_high_usd),
+    p.price_basis = r.price_basis
 CREATE (p)-[:MADE_BY]->(br)
 WITH p, r
 UNWIND r.sockets AS fit
@@ -94,6 +96,8 @@ UNWIND $rows AS r
 MATCH (br:Brand {id: r.brand}), (s:Socket {id: r.socket_id}), (g:CpuGeneration {id: r.generation_id})
 CREATE (p:Product:Cpu {id: r.id, kind: 'cpu', name: r.name, used_price_usd: toFloat(r.used_price_usd),
                        generic: false, integrated_graphics: r.integrated_graphics, tdp_w: r.tdp_w})
+SET p.used_price_low_usd = toFloat(r.used_price_low_usd), p.used_price_high_usd = toFloat(r.used_price_high_usd),
+    p.price_basis = r.price_basis
 CREATE (p)-[:MADE_BY]->(br)
 CREATE (p)-[:USES_SOCKET]->(s)
 CREATE (p)-[:OF_GENERATION]->(g)
@@ -109,6 +113,8 @@ MATCH (br:Brand {id: r.brand}), (s:Socket {id: r.socket_id}), (c:Chipset {id: r.
 CREATE (p:Product:Motherboard {id: r.id, kind: 'motherboard', name: r.name,
                                used_price_usd: toFloat(r.used_price_usd), generic: false,
                                memory_slots: r.memory_slots})
+SET p.used_price_low_usd = toFloat(r.used_price_low_usd), p.used_price_high_usd = toFloat(r.used_price_high_usd),
+    p.price_basis = r.price_basis
 CREATE (p)-[:MADE_BY]->(br)
 CREATE (p)-[:USES_SOCKET]->(s)
 CREATE (p)-[:HAS_CHIPSET]->(c)
@@ -134,6 +140,8 @@ MATCH (br:Brand {id: r.brand}), (t:MemoryType {id: r.memory_type_id})
 CREATE (p:Product:Memory {id: r.id, kind: 'memory', name: r.name, used_price_usd: toFloat(r.used_price_usd),
                           generic: r.generic, capacity_gb: r.capacity_gb, modules: r.modules,
                           speed_mts: r.speed_mts})
+SET p.used_price_low_usd = toFloat(r.used_price_low_usd), p.used_price_high_usd = toFloat(r.used_price_high_usd),
+    p.price_basis = r.price_basis
 CREATE (p)-[:MADE_BY]->(br)
 CREATE (p)-[:IS_MEMORY_TYPE]->(t)
 """
@@ -143,6 +151,8 @@ UNWIND $rows AS r
 MATCH (br:Brand {id: r.brand}), (c:GpuChip {id: r.chip_id})
 CREATE (p:Product:Gpu {id: r.id, kind: 'gpu', name: r.name, used_price_usd: toFloat(r.used_price_usd),
                        generic: r.generic, length_mm: r.length_mm, recommended_psu_w: r.recommended_psu_w})
+SET p.used_price_low_usd = toFloat(r.used_price_low_usd), p.used_price_high_usd = toFloat(r.used_price_high_usd),
+    p.price_basis = r.price_basis
 CREATE (p)-[:MADE_BY]->(br)
 CREATE (p)-[:USES_CHIP]->(c)
 """
@@ -152,6 +162,8 @@ UNWIND $rows AS r
 MATCH (br:Brand {id: r.brand}), (f:PsuFormFactor {id: r.psu_form_factor_id})
 CREATE (p:Product:Psu {id: r.id, kind: 'psu', name: r.name, used_price_usd: toFloat(r.used_price_usd),
                        generic: r.generic, wattage_w: r.wattage_w})
+SET p.used_price_low_usd = toFloat(r.used_price_low_usd), p.used_price_high_usd = toFloat(r.used_price_high_usd),
+    p.price_basis = r.price_basis
 CREATE (p)-[:MADE_BY]->(br)
 CREATE (p)-[:HAS_PSU_FORM_FACTOR]->(f)
 """
@@ -162,6 +174,8 @@ MATCH (br:Brand {id: r.brand})
 CREATE (p:Product:Case {id: r.id, kind: 'case', name: r.name, used_price_usd: toFloat(r.used_price_usd),
                         generic: false, max_gpu_length_mm: r.max_gpu_length_mm,
                         max_cooler_height_mm: r.max_cooler_height_mm, max_radiator_mm: r.max_radiator_mm})
+SET p.used_price_low_usd = toFloat(r.used_price_low_usd), p.used_price_high_usd = toFloat(r.used_price_high_usd),
+    p.price_basis = r.price_basis
 CREATE (p)-[:MADE_BY]->(br)
 WITH p, r
 CALL (p, r) {
@@ -181,6 +195,8 @@ UNWIND $rows AS r
 MATCH (br:Brand {id: r.brand})
 CREATE (p:Product:Storage {id: r.id, kind: 'storage', name: r.name, used_price_usd: toFloat(r.used_price_usd),
                            generic: r.generic, capacity_gb: r.capacity_gb, solid_state: r.solid_state})
+SET p.used_price_low_usd = toFloat(r.used_price_low_usd), p.used_price_high_usd = toFloat(r.used_price_high_usd),
+    p.price_basis = r.price_basis
 CREATE (p)-[:MADE_BY]->(br)
 WITH p, r
 UNWIND r.storage_interface_ids AS interface_id
@@ -234,7 +250,9 @@ def _when(condition: str, *segments: str) -> str:
 def _fix_map(var: str) -> str:
     return (
         "CASE WHEN " + var + " IS NULL THEN null ELSE {product_id: " + var + ".id, name: " + var + ".name, kind: "
-        + var + ".kind, used_price_usd: " + var + ".used_price_usd} END"
+        + var + ".kind, used_price_usd: " + var + ".used_price_usd, used_price_low_usd: " + var
+        + ".used_price_low_usd, used_price_high_usd: " + var + ".used_price_high_usd, price_basis: " + var
+        + ".price_basis} END"
     )
 
 
@@ -611,6 +629,7 @@ WHERE size(cpus) + size(kits) + size(coolers) + size(cases) > 0
   AND all(k IN coolers WHERE EXISTS { (k)-[:FITS_SOCKET]->(s) })
   AND all(c IN cases WHERE EXISTS { (c)-[:FITS_BOARD]->(ff) })
 RETURN b.id AS body_id, b.name AS body_name, b.used_price_usd AS used_price_usd,
+       b.used_price_low_usd AS used_price_low_usd, b.used_price_high_usd AS used_price_high_usd,
        size(cpus) + size(kits) + size(coolers) + size(cases) AS fitting_parts,
        any(c IN cpus WHERE EXISTS {
          MATCH (c)-[:OF_GENERATION]->(g:CpuGeneration)<-[sup:SUPPORTS_GENERATION]-(ch)

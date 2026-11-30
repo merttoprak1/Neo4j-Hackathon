@@ -39,6 +39,21 @@ def _money(amount: float) -> str:
     return "$" + format(int(round(float(amount))), ",")
 
 
+def _money_range(low: float, high: float) -> str:
+    """Render a price range as ``$1,150–1,650``, or one amount when both ends are equal."""
+    if int(round(float(low))) == int(round(float(high))):
+        return _money(low)
+    return _money(low) + "\u2013" + format(int(round(float(high))), ",")
+
+
+def _price_range(row: dict, prefix: str = "used_price") -> dict:
+    """Return the ``*_low_usd`` and ``*_high_usd`` fields of a query row as floats."""
+    return {
+        prefix + "_low_usd": float(row.get(prefix + "_low_usd") or 0.0),
+        prefix + "_high_usd": float(row.get(prefix + "_high_usd") or 0.0),
+    }
+
+
 def _listing_id(listing: dict) -> str:
     if listing.get("listing_id"):
         return str(listing["listing_id"])
@@ -261,7 +276,7 @@ def _memory_view(row: dict, fix: dict | None) -> dict:
 
 
 def _fix_label(fix: dict, body_name: str, products: dict[str, dict]) -> str:
-    price = _money(fix["used_price_usd"])
+    price = _money_range(fix["used_price_low_usd"], fix["used_price_high_usd"])
     if fix["action"] == "buy_adapter":
         lens_name = products[fix["for_product_id"]]["name"]
         return f"Buy {fix['name']} (~{price}) so {lens_name} fits {body_name}"
@@ -415,7 +430,7 @@ def _headline(
     verdict: str,
     missing_count: int,
     unknown_count: int,
-    fixes_total: float,
+    fixes_range: tuple[float, float],
     recognized: bool,
     requirements: list[dict],
     has_incompatible_items: bool,
@@ -435,7 +450,7 @@ def _headline(
         return "Ready to shoot: every part in these listings works together."
     if verdict == "NEEDS_PARTS":
         noun = "part" if missing_count == 1 else "parts"
-        return f"Not ready: {missing_count} {noun} missing, about {_money(fixes_total)} more to complete."
+        return f"Not ready: {missing_count} {noun} missing, about {_money_range(*fixes_range)} more to complete."
     if verdict == "UNKNOWN":
         if unknown_count == 1:
             return "Can't confirm yet: 1 item needs an answer from the seller."
@@ -520,7 +535,11 @@ def _empty_cost() -> dict:
         "listed_total_usd": 0.0,
         "unpriced_listings": 0,
         "fixes_total_usd": 0.0,
+        "fixes_low_usd": 0.0,
+        "fixes_high_usd": 0.0,
         "estimated_total_usd": 0.0,
+        "estimated_low_usd": 0.0,
+        "estimated_high_usd": 0.0,
         "avoidable_spend_usd": 0.0,
     }
 
@@ -698,6 +717,8 @@ def evaluate(store: Any, kit: dict) -> dict:
                 "name": fix["name"],
                 "kind": fix["kind"],
                 "used_price_usd": float(fix["used_price_usd"]),
+                **_price_range(fix),
+                "price_basis": fix.get("price_basis"),
                 "action": fix["action"],
                 "for_product_id": fix.get("for_product_id"),
                 "label": _fix_label(fix, body_names[row["body_id"]], products),
@@ -756,6 +777,7 @@ def evaluate(store: Any, kit: dict) -> dict:
                     "body_id": row["body_id"],
                     "body_name": row["body_name"],
                     "used_price_usd": float(row["used_price_usd"]),
+                    **_price_range(row),
                     "direct_lens_ids": list(row.get("direct_lens_ids") or []),
                     "adapter_lens_ids": list(row.get("adapter_lens_ids") or []),
                     "usable_lenses": int(row["usable_lenses"]),
@@ -799,7 +821,7 @@ def evaluate(store: Any, kit: dict) -> dict:
         verdict,
         missing_count,
         len(unknowns),
-        float(cost_row.get("fixes_total_usd") or 0.0),
+        (float(cost_row.get("fixes_low_usd") or 0.0), float(cost_row.get("fixes_high_usd") or 0.0)),
         recognized,
         requirements,
         bool(incompatible_items),
@@ -813,7 +835,9 @@ def evaluate(store: Any, kit: dict) -> dict:
         "listed_total_usd": float(cost_row.get("listed_total_usd") or 0.0),
         "unpriced_listings": int(cost_row.get("unpriced_listings") or 0),
         "fixes_total_usd": float(cost_row.get("fixes_total_usd") or 0.0),
+        **_price_range(cost_row, "fixes"),
         "estimated_total_usd": float(cost_row.get("estimated_total_usd") or 0.0),
+        **_price_range(cost_row, "estimated"),
         "avoidable_spend_usd": float(cost_row.get("avoidable_spend_usd") or 0.0),
         "complete": complete,
     }

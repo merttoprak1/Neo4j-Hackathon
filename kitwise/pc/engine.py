@@ -15,9 +15,10 @@ from kitwise.engine import (
     _listing_ids_for,
     _load_products,
     _mentions,
-    _money,
+    _money_range,
     _offers,
     _price,
+    _price_range,
     _report_listings,
 )
 from kitwise.pc import queries as q
@@ -328,7 +329,7 @@ def _verdict(board_ids: list[str], requirements: list[dict], has_unresolved_boar
     return "READY"
 
 
-def _headline(verdict: str, missing: int, unknowns: int, fixes_total: float, recognized: bool,
+def _headline(verdict: str, missing: int, unknowns: int, fixes_range: tuple[float, float], recognized: bool,
               requirements: list[dict], has_incompatible: bool, unfixed: int = 0) -> str:
     if verdict == "READY":
         if has_incompatible:
@@ -343,9 +344,9 @@ def _headline(verdict: str, missing: int, unknowns: int, fixes_total: float, rec
         if unfixed == missing:
             return f"Not ready: {missing} {noun} missing, and no part in the KITWISE catalog fixes {'it' if missing == 1 else 'them'}."
         if unfixed:
-            return (f"Not ready: {missing} {noun} missing. About {_money(fixes_total)} fixes {missing - unfixed}; "
+            return (f"Not ready: {missing} {noun} missing. About {_money_range(*fixes_range)} fixes {missing - unfixed}; "
                     f"no catalog part fixes the other {unfixed}.")
-        return f"Not ready: {missing} {noun} missing, about {_money(fixes_total)} more to complete."
+        return f"Not ready: {missing} {noun} missing, about {_money_range(*fixes_range)} more to complete."
     if verdict == "UNKNOWN":
         if unknowns == 1:
             return "Can't confirm yet: 1 item needs an answer from the seller."
@@ -388,7 +389,9 @@ def evaluate_pc(store: Any, kit: dict) -> dict:
             row["cooler_excluded"] = "cooler" in excluded_kinds
         fixes_by = {fix["requirement"]: fix for fix in board_fixes}
         for fix in board_fixes:
-            fix["label"] = f"Buy {fix['name']} (~{_money(fix['used_price_usd'])}) for {rows[0]['board_name']}"
+            fix.update(_price_range(fix))
+            price = _money_range(fix["used_price_low_usd"], fix["used_price_high_usd"])
+            fix["label"] = f"Buy {fix['name']} (~{price}) for {rows[0]['board_name']}"
             fix["action"] = "buy"
             fix["for_product_id"] = None
             fixes.append(fix)
@@ -413,7 +416,8 @@ def evaluate_pc(store: Any, kit: dict) -> dict:
         for row in store.run(q.BOARD_SUGGESTIONS, {"kit_ids": product_ids}):
             body_suggestions.append({
                 "body_id": row["body_id"], "body_name": row["body_name"],
-                "used_price_usd": float(row["used_price_usd"]), "fitting_parts": int(row["fitting_parts"]),
+                "used_price_usd": float(row["used_price_usd"]), **_price_range(row),
+                "fitting_parts": int(row["fitting_parts"]),
                 "bios_update": bool(row["bios_update"]), "direct_lens_ids": [], "adapter_lens_ids": [],
                 "usable_lenses": int(row["fitting_parts"]),
             })
@@ -433,13 +437,16 @@ def evaluate_pc(store: Any, kit: dict) -> dict:
     verdict = _verdict(board_ids, requirements, has_unresolved_board)
     missing = sum(1 for item in requirements if item["status"] == "MISSING")
     unfixed = sum(1 for item in requirements if item["status"] == "MISSING" and not item["fix"])
-    headline = _headline(verdict, missing, len(unknowns), float(cost_row.get("fixes_total_usd") or 0.0),
+    fixes_range = (float(cost_row.get("fixes_low_usd") or 0.0), float(cost_row.get("fixes_high_usd") or 0.0))
+    headline = _headline(verdict, missing, len(unknowns), fixes_range,
                          bool(product_ids or unresolved), requirements, bool(incompatible_items), unfixed)
     cost = {
         "listed_total_usd": float(cost_row.get("listed_total_usd") or 0.0),
         "unpriced_listings": int(cost_row.get("unpriced_listings") or 0),
         "fixes_total_usd": float(cost_row.get("fixes_total_usd") or 0.0),
+        **_price_range(cost_row, "fixes"),
         "estimated_total_usd": float(cost_row.get("estimated_total_usd") or 0.0),
+        **_price_range(cost_row, "estimated"),
         "avoidable_spend_usd": float(cost_row.get("avoidable_spend_usd") or 0.0),
         "complete": (int(cost_row.get("unpriced_listings") or 0) == 0 and verdict != "UNKNOWN"
                      and all(item["status"] != "UNKNOWN" for item in requirements)),

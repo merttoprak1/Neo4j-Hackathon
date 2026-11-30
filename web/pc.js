@@ -93,6 +93,12 @@
     return "$" + value.toLocaleString("en-US");
   }
 
+  function moneyRange(low, high) {
+    var a = Math.round(Number(low) || 0);
+    var b = Math.round(Number(high) || 0);
+    return a === b ? money(a) : money(a) + "\u2013" + money(b).slice(1);
+  }
+
   function plural(count, one, many) { return count + " " + (count === 1 ? one : many); }
 
   function getJSON(url, options) {
@@ -227,10 +233,10 @@
     host.appendChild(head);
   }
 
-  function statTile(label, value, note, extra) {
+  function statTile(label, value, note, extra, high) {
     var tile = el("div", "stat" + (extra ? " " + extra : ""));
     tile.appendChild(el("p", "stat-label", label));
-    tile.appendChild(el("p", "stat-value", money(value)));
+    tile.appendChild(el("p", "stat-value", high == null ? money(value) : moneyRange(value, high)));
     if (note) { tile.appendChild(el("p", "stat-note", note)); }
     return tile;
   }
@@ -266,8 +272,10 @@
     host.appendChild(main);
     stats.appendChild(statTile("Listed", cost.listed_total_usd, plural((report.listings || []).length, "listing", "listings") +
       (cost.unpriced_listings ? " · " + cost.unpriced_listings + " unpriced" : "")));
-    stats.appendChild(statTile("To complete", cost.fixes_total_usd, fixes ? plural(fixes, "part", "parts") + " to buy" : "Nothing to buy"));
-    stats.appendChild(statTile("Estimated", cost.estimated_total_usd, cost.complete ? "Build total" : "Not final", "is-total"));
+    stats.appendChild(statTile("To complete", cost.fixes_low_usd, fixes ? plural(fixes, "part", "parts") + " to buy" : "Nothing to buy",
+      null, cost.fixes_high_usd));
+    stats.appendChild(statTile("Estimated", cost.estimated_low_usd, cost.complete ? "Build total" : "Not final", "is-total",
+      cost.estimated_high_usd));
     if (Number(cost.avoidable_spend_usd) > 0) {
       stats.appendChild(statTile("Avoidable", cost.avoidable_spend_usd, "Spent on parts that won't work", "is-avoid"));
     }
@@ -310,7 +318,7 @@
       text.appendChild(el("small", null, "Cheapest fix"));
       text.appendChild(document.createTextNode(requirement.fix.label));
       callout.appendChild(text);
-      callout.appendChild(el("span", "price", money(requirement.fix.used_price_usd)));
+      callout.appendChild(el("span", "price", moneyRange(requirement.fix.used_price_low_usd, requirement.fix.used_price_high_usd)));
       row.appendChild(callout);
     }
     if (proof) {
@@ -371,12 +379,12 @@
     cardHead(host, "cart", "Cheapest fixes", "Each fix fits the parts listed and the fixes before it");
     fixes.forEach(function (fix) {
       var item = actionRow(KIND_ICONS[fix.kind] || "cart", "", fix.name, null, fix.label);
-      item.row.appendChild(el("span", "price", money(fix.used_price_usd)));
+      item.row.appendChild(el("span", "price", moneyRange(fix.used_price_low_usd, fix.used_price_high_usd)));
       list.appendChild(item.row);
     });
     host.appendChild(list);
     total.appendChild(el("span", null, "To complete the build"));
-    total.appendChild(el("span", "price", money((report.cost || {}).fixes_total_usd)));
+    total.appendChild(el("span", "price", moneyRange((report.cost || {}).fixes_low_usd, (report.cost || {}).fixes_high_usd)));
     host.appendChild(total);
   }
 
@@ -484,7 +492,7 @@
       var note = "Fits all " + plural(Number(item.fitting_parts) || 0, "listed part", "listed parts") +
         (item.bios_update ? " · may need a BIOS update" : "");
       var built = actionRow("board", "", item.body_name, note, null);
-      built.row.appendChild(el("span", "price", "~" + money(item.used_price_usd)));
+      built.row.appendChild(el("span", "price", "~" + moneyRange(item.used_price_low_usd, item.used_price_high_usd)));
       list.appendChild(built.row);
     });
     host.appendChild(list);

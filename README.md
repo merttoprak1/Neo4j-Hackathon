@@ -55,7 +55,7 @@ The relate CLI is optional. `python -m kitwise` and the tests do not need it. Ne
 
 `data/kitwise.rl`: the committed single-file Relate store (1,742 nodes, 2,672 relationships), built by `python scripts/build_graph.py --force` from `data/seed/catalog.json` and `data/seed/listings.json`.
 
-The file is the catalog (310 products), 1356 aliases, 14 demo listings, and 8 demo kits. Prices in the catalog are illustrative. Rebuilding changes the file bytes even when the content is the same. Compare `python -m kitwise stats` fingerprints, not a hash of the file. Do not commit a scratch store, `neo4j.env` or `kitwise.env`.
+The file is the catalog (310 products), 1356 aliases, 14 demo listings, and 8 demo kits. Every product has a researched used-price range (see [docs/price-sources.md](docs/price-sources.md)). Rebuilding changes the file bytes even when the content is the same. Compare `python -m kitwise stats` fingerprints, not a hash of the file. Do not commit a scratch store, `neo4j.env` or `kitwise.env`.
 
 `data/pc.rl`: the PC parts store (1,770 nodes, 2,697 relationships), built by `python scripts/build_pc_graph.py --force` from `data/seed/pc_catalog.json` and `data/seed/pc_listings.json`. It holds 335 PC parts, 1,261 aliases, 29 demo listings and 6 demo builds. `scripts/pc_catalog_source.py` writes the catalog JSON and lists where its numbers come from. See [PC parts](#pc-parts).
 
@@ -64,7 +64,7 @@ The file is the catalog (310 products), 1356 aliases, 14 demo listings, and 8 de
 **Try the seller confirmation demo.** Run `python3 start.py` and open `http://127.0.0.1:8765/#kit=kit-d`. The Fujifilm X-T3 and Sigma 30mm start at `UNKNOWN` because the listing omits the lens mount.
 
 1. In **Ask the seller**, select the **Fujifilm X** version. The kit is `READY` at **$810**. The report still flags the unknown SD card speed for 4K.
-2. Choose **Clear confirmation**, then select the **Sony E** version. The report returns `NEEDS_PARTS` and finds a compatible $120 lens. It flags the $210 Sony E listing as avoidable spend.
+2. Choose **Clear confirmation**, then select the **Sony E** version. The report returns `NEEDS_PARTS` and finds a compatible lens for about $125–175. It flags the $210 Sony E listing as avoidable spend.
 
 The same controls work with pasted listings. For a first verdict from the command line, run:
 
@@ -73,7 +73,7 @@ export DO_NOT_TRACK=1
 python -m kitwise evaluate --kit kit-b
 ```
 
-Kit-b is a Canon EOS R6 with a Canon EF 50mm f/1.8 STM. The verdict is `NEEDS_PARTS`. The lens needs the Canon Mount Adapter EF-EOS R, the cheapest fix at about $90, and the body still needs a memory card. The same path is the second diagram in See the graph.
+Kit-b is a Canon EOS R6 with a Canon EF 50mm f/1.8 STM. The verdict is `NEEDS_PARTS`. The lens needs the Canon Mount Adapter EF-EOS R, the cheapest fix at about $75–105, and the body still needs a memory card. The same path is the second diagram in See the graph.
 
 A kit that is already complete:
 
@@ -127,7 +127,7 @@ flowchart LR
 ```mermaid
 flowchart LR
   R6["Canon EOS R6"] -- HAS_MOUNT --> RF(["Canon RF"])
-  ADP["Canon Mount Adapter EF-EOS R<br/>cheapest fix, about $90"] -- FITS_BODY_MOUNT --> RF
+  ADP["Canon Mount Adapter EF-EOS R<br/>cheapest fix, ~$75–105"] -- FITS_BODY_MOUNT --> RF
   ADP -- ACCEPTS_LENS_MOUNT --> EF(["Canon EF"])
   L50["Canon EF 50mm f/1.8 STM"] -- HAS_MOUNT --> EF
 ```
@@ -175,10 +175,10 @@ Sizes are node properties that Cypher compares: card length against the case's l
 flowchart LR
   B550["MSI MAG B550 Tomahawk"] -- USES_SOCKET --> AM4(["AMD AM4"])
   X3D["AMD Ryzen 7 7800X3D<br/>won't work"] -- USES_SOCKET --> AM5(["AMD AM5"])
-  R3600["AMD Ryzen 5 3600<br/>cheapest fix, about $55"] -- USES_SOCKET --> AM4
+  R3600["AMD Ryzen 5 3600<br/>cheapest fix, ~$60–70"] -- USES_SOCKET --> AM4
   B550 -- USES_MEMORY --> DDR4(["DDR4"])
   TZ5["G.Skill Trident Z5 RGB 32GB DDR5<br/>won't work"] -- IS_MEMORY_TYPE --> DDR5(["DDR5"])
-  VZ["TeamGroup T-Force Vulcan Z 16GB DDR4<br/>cheapest fix, about $28"] -- IS_MEMORY_TYPE --> DDR4
+  VZ["TeamGroup T-Force Vulcan Z 16GB DDR4<br/>cheapest fix, ~$65–90"] -- IS_MEMORY_TYPE --> DDR4
 ```
 
 ### In the app
@@ -357,6 +357,7 @@ export DO_NOT_TRACK=1
 python -m unittest discover -s tests -v
 python scripts/check_readme.py
 python scripts/pc_catalog_source.py --check
+python scripts/camera_prices.py --check
 bash scripts/smoke_fresh_clone.sh
 python scripts/compare_readers.py
 ```
@@ -369,12 +370,14 @@ The PC parts side has 111 tests. Three groups check the whole catalog, not examp
 - **Oracle** (`tests/test_pc_oracle.py`): each rule is written a second time in plain Python from the catalog JSON. About 14,000 part pairs are checked against the Cypher, and the two must agree. The pairs are every processor on every board, every RAM kit, cooler, drive and case on every board, and every card, cooler and supply in every case. The cheapest fix for every bare board is checked too.
 - **Recommendations** (`tests/test_pc_recommendations.py`): every board plus its fixes must be `READY`, and every board suggested for a processor must take it. Of 300 random compatible builds, every one must be `READY`, and so must 200 more written as priced listings. Across 300 random builds, the "won't work" list must match the oracle, and buying the fixes must leave nothing missing.
 
+**Prices** (`tests/test_prices.py`): every one of the 645 products has a valid range, with the low end below the typical price and the typical price below the high end, and no range wider than a buyer can use. The tests check that both stores hold the same ranges as the catalogs, and that each report's fixes, totals and headline add those ranges up.
+
 The [public listing sample](tests/fixtures/public_listing_titles.json) contains 24 used-gear titles across Sony E, Canon RF, Nikon Z, and Fujifilm X. The rules parser matches all 16 catalog models and leaves all 8 out-of-catalog models unresolved. The sample tests product names and variants. It does not measure accessory extraction or overall marketplace coverage.
 
 ## Limitations
 
 - Most battery checks use the family. On the EOS R5 Mark II and R6 Mark III, KITWISE checks the model. LP-E6P has full support, LP-E6N and LP-E6NH have limited support, and the original LP-E6 is incompatible. [R5 Mark II manual](https://cam.start.canon/en/C017/manual/html/UG-00_Before_0080.html), [R6 Mark III manual](https://cam.start.canon/en/C022/manual/html/UG-11_Reference_0090.html).
-- Catalog prices are illustrative estimates. For pasted listings, KITWISE extracts the USD asking price and skips separate shipping charges, deposits and previous prices. If it cannot identify one sale price, it leaves the listing unpriced and marks the total as partial.
+- Catalog prices are used-price ranges researched on 29 November 2026 from US listings ([sources](docs/price-sources.md)). They are not live: 240 of 310 camera products and 223 of 335 PC parts use market data, and the rest are marked as estimates. For pasted listings, KITWISE extracts the USD asking price and skips separate shipping charges, deposits and previous prices. If it cannot identify one sale price, it leaves the listing unpriced and marks the total as partial.
 - An accessory listing such as “cage for Canon EOS R6” contributes no camera body. When a seller says the camera will not power on, the report asks for a working test.
 - Generic cards (`generic: true`) mean "a card of this format, model unknown". They have no speed rating, so a 4K body flags them `speed_unknown`.
 - USB charging is unknown on purpose where the maker does not clearly document it: the Canon EOS RP, EOS R10, EOS R3 and EOS R1, and the Fujifilm X-H1. Charging stays UNKNOWN unless a charger is in the kit. The Canon EOS R100 cannot charge over USB.
