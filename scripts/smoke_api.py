@@ -53,7 +53,7 @@ def _check_health(port: int) -> None:
     body = _object(raw) if status == 200 else {}
     nodes = body.get("nodes")
     relationships = body.get("relationships")
-    if status != 200 or nodes != 1206 or relationships != 1859:
+    if status != 200 or nodes != 1743 or relationships != 2673:
         print("health failed: status %s nodes=%s relationships=%s" % (status, nodes, relationships))
         raise SystemExit(1)
     print("health ok")
