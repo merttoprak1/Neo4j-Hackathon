@@ -25,6 +25,7 @@ CASES = CATALOG["cases"]
 COOLERS = CATALOG["coolers"]
 DRIVES = CATALOG["storage"]
 SUPPORT = {(row["chipset_id"], row["generation_id"]): row["bios_update"] for row in CATALOG["chipset_support"]}
+CHIP_YEARS = {row["id"]: row["release_year"] for row in CATALOG["gpu_chips"]}
 ITX_AM4 = next(board for board in BOARDS if board["id"] == "asus-rog-strix-b550-i-gaming")
 ITX_LGA1700 = next(board for board in BOARDS if board["id"] == "asus-rog-strix-z790-i-gaming-wifi")
 BASE = {"unresolved_kinds": [], "bios_updated": [], "mounting_kit_ids": []}
@@ -203,6 +204,8 @@ class PcOracleTests(unittest.TestCase):
         wrong = []
         board = ITX_AM4
         cpu = "amd-ryzen-5-5600x"  # no built-in graphics, so the graphics check needs a card
+        generation = next(row["generation_id"] for row in CPUS if row["id"] == cpu)
+        cpu_year = next(row["release_year"] for row in CATALOG["cpu_generations"] if row["id"] == generation)
         for case in CASES:
             for psu in PSUS:
                 if psu["psu_form_factor_id"] not in case["psu_form_factor_ids"]:
@@ -212,8 +215,11 @@ class PcOracleTests(unittest.TestCase):
                 options = [gpu for gpu in GPUS if gpu["length_mm"] is not None
                            and gpu["length_mm"] <= case["max_gpu_length_mm"]
                            and gpu["recommended_psu_w"] <= psu["wattage_w"]]
-                if (fix or {}).get("product_id") != cheapest(options):
-                    wrong.append((case["id"], psu["id"], cheapest(options), fix))
+                # A card from the processor's era first: its chip at most a year older than the generation.
+                era = [gpu for gpu in options if CHIP_YEARS[gpu["chip_id"]] >= cpu_year - 1]
+                expected = cheapest(era or options)
+                if (fix or {}).get("product_id") != expected:
+                    wrong.append((case["id"], psu["id"], expected, fix))
         self.assertEqual(wrong, [], "%d graphics fixes disagree, first: %s" % (len(wrong), wrong[:3]))
 
 

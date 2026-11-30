@@ -57,7 +57,7 @@ The relate CLI is optional. `python -m kitwise` and the tests do not need it. Ne
 
 The file is the catalog (310 products), 1356 aliases, 14 demo listings, and 8 demo kits. Every product has a researched used-price range (see [docs/price-sources.md](docs/price-sources.md)). Rebuilding changes the file bytes even when the content is the same. Compare `python -m kitwise stats` fingerprints, not a hash of the file. Do not commit a scratch store, `neo4j.env` or `kitwise.env`.
 
-`data/pc.rl`: the PC parts store (1,770 nodes, 2,697 relationships), built by `python scripts/build_pc_graph.py --force` from `data/seed/pc_catalog.json` and `data/seed/pc_listings.json`. It holds 335 PC parts, 1,261 aliases, 29 demo listings and 6 demo builds. `scripts/pc_catalog_source.py` writes the catalog JSON and lists where its numbers come from. See [PC parts](#pc-parts).
+`data/pc.rl`: the PC parts store (1,805 nodes, 2,773 relationships), built by `python scripts/build_pc_graph.py --force` from `data/seed/pc_catalog.json` and `data/seed/pc_listings.json`. It holds 343 PC parts, 1,288 aliases, 29 demo listings and 6 demo builds. `scripts/pc_catalog_source.py` writes the catalog JSON and lists where its numbers come from. See [PC parts](#pc-parts).
 
 ## Demo
 
@@ -297,9 +297,9 @@ In that run, the merge sent one extra question to the seller when the two reader
 
 | Reader set | Correct | Asked | Missed | Wrong |
 | --- | --- | --- | --- | --- |
-| A | 69 | 18 | 4 | 0 |
-| B | 70 | 21 | 5 | 0 |
-| C | 53 | 12 | 3 | 0 |
+| A | 70 | 17 | 4 | 0 |
+| B | 75 | 18 | 3 | 0 |
+| C | 58 | 8 | 2 | 0 |
 
 **Free quota.** Google limits free requests per model per day. In the run above, `gemini-2.5-flash` refused after roughly two dozen requests, and KITWISE moved on to the next Flash model by itself. When every model is out of quota, KITWISE reads with the rules alone and the listing says so. A demo or a day of normal use fits easily in the free tier.
 
@@ -326,14 +326,15 @@ For each motherboard, the graph checks seven requirements:
 | Case | The board size, card length, cooler height, radiator size and power supply size fit the case. |
 | Power | The supply gives at least the graphics card's recommended system power. |
 
-Fixes build on each other. A case fix takes the graphics card fix, and a power fix uses the size the new case takes.
+Fixes build on each other. A case fix takes the graphics card fix, and a power fix uses the size the new case takes. A graphics card fix comes from the processor's era: the cheapest card whose chip is at most a year older than the processor's generation (an RTX 2060 for a Ryzen 5000, not a GTX 1070). An older card is suggested only when no card of that era fits the case and the power supply.
 
 What KITWISE asks the seller instead of guessing:
 - The BIOS version, when a chipset launched before the processor did (a Ryzen 5000 on B550, a Core 14th gen on Z790). "BIOS updated" in the listing settles it, and so does a board that shipped ready, such as MSI's B450 MAX boards for Ryzen 3000. A chipset that never runs a generation is a "won't work", not a question: no Ryzen 2000 on B550 or A520, and no Intel 11th gen on B460 or H410.
 - Whether the Intel mounting kit is in the cooler's box.
 - The card model or length, when a listing names only the chip. "RTX 3080" covers partner cards up to 10 cm apart in length.
 - Which version it is, when one name covers two products. Examples: the MSI PRO B760M-A WIFI in DDR4 and DDR5, and the NZXT H5 Flow 2022 and 2024. The report shows what each version would do, and you can select the one the seller confirms.
-- Variants, models and RAM the catalog does not know: "RTX 3080 Ti", "RX 7900 GRE", "16GB RAM" with no DDR type, "Lian Li O11 Dynamic EVO".
+- Variants, models and RAM the catalog does not know: "RTX 3080 Ti", "RX 7900 GRE", "16GB RAM" with no DDR type, "Lian Li O11 Dynamic EVO". A part a listing names twice ("B650" in the title, "B650-E" below) is asked about once.
+- The full parts list of a complete PC. A listing that says so ("gaming PC", "custom PC", "full build"), or that sells a processor, a graphics card and another part together ("7800X3D | RTX 4070 Super | 32GB DDR5 | 1TB SSD"), most likely includes a case and a power supply it does not name. KITWISE asks about those parts instead of telling you to buy them. A combo or bundle, a "[H]" swap post, a listing with a price per part, or "pulled from my gaming PC" is not a complete PC. A part the listing excludes ("no GPU") is still a fix.
 
 The parser also reads "[H] … [W] …" swap posts (the wanted half is not for sale). It reads "GPU: none" and "❌ RAM" as left out, "stock cooler" as the cooler that processor ships with, and "bent pins", "artifacting" or "doesn't post" as a fault to confirm.
 
@@ -366,27 +367,30 @@ python scripts/compare_readers.py
 
 The PC parts side has 111 tests. Three groups check the whole catalog, not examples:
 
-- **Recognition** (`tests/test_pc_recognition.py`): each of the 1,261 aliases of the 335 parts is read alone, in capitals inside a sentence, after its brand, with hyphens, and in a "GPU: ..." line. Then 400 seeded random listings of 2 to 6 parts must find every part and add none.
+- **Recognition** (`tests/test_pc_recognition.py`): each of the 1,288 aliases of the 343 parts is read alone, in capitals inside a sentence, after its brand, with hyphens, and in a "GPU: ..." line. Then 400 seeded random listings of 2 to 6 parts must find every part and add none.
 - **Oracle** (`tests/test_pc_oracle.py`): each rule is written a second time in plain Python from the catalog JSON. About 14,000 part pairs are checked against the Cypher, and the two must agree. The pairs are every processor on every board, every RAM kit, cooler, drive and case on every board, and every card, cooler and supply in every case. The cheapest fix for every bare board is checked too.
 - **Recommendations** (`tests/test_pc_recommendations.py`): every board plus its fixes must be `READY`, and every board suggested for a processor must take it. Of 300 random compatible builds, every one must be `READY`, and so must 200 more written as priced listings. Across 300 random builds, the "won't work" list must match the oracle, and buying the fixes must leave nothing missing.
 
 **Prices** (`tests/test_prices.py`): every one of the 645 products has a valid range, with the low end below the typical price and the typical price below the high end, and no range wider than a buyer can use. The tests check that both stores hold the same ranges as the catalogs, and that each report's fixes, totals and headline add those ranges up.
+
+**Real listings** (`tests/test_real_listings.py`): 30 real used listings from 2026 (18 PC builds from Jawa.gg, 12 camera kits from GearFocus, Fred Miranda, Swappa, Adorama and B&H), each with its source URL in [the fixture](tests/fixtures/real_listings_2026.json). Every answer was checked by hand. Real single-item asking prices land within 30% of the catalog ranges. A second set of 25 real listings ([holdout](tests/fixtures/real_listings_holdout_2026.json)), collected after the rules were set, checks them on text they were not built from.
 
 The [public listing sample](tests/fixtures/public_listing_titles.json) contains 24 used-gear titles across Sony E, Canon RF, Nikon Z, and Fujifilm X. The rules parser matches all 16 catalog models and leaves all 8 out-of-catalog models unresolved. The sample tests product names and variants. It does not measure accessory extraction or overall marketplace coverage.
 
 ## Limitations
 
 - Most battery checks use the family. On the EOS R5 Mark II and R6 Mark III, KITWISE checks the model. LP-E6P has full support, LP-E6N and LP-E6NH have limited support, and the original LP-E6 is incompatible. [R5 Mark II manual](https://cam.start.canon/en/C017/manual/html/UG-00_Before_0080.html), [R6 Mark III manual](https://cam.start.canon/en/C022/manual/html/UG-11_Reference_0090.html).
-- Catalog prices are used-price ranges researched on 29 November 2026 from US listings ([sources](docs/price-sources.md)). They are not live: 240 of 310 camera products and 223 of 335 PC parts use market data, and the rest are marked as estimates. For pasted listings, KITWISE extracts the USD asking price and skips separate shipping charges, deposits and previous prices. If it cannot identify one sale price, it leaves the listing unpriced and marks the total as partial.
+- Catalog prices are used-price ranges from US listings, collected on 29 November 2026 ([sources](docs/price-sources.md)). Asking prices are the listings live that day, and PC sold prices cover the 30 or 90 days before it, back to 31 August 2026. Used Camera Hub, the camera source, does not publish the period behind its prices. Every report repeats this in its `prices` field. They are not live: 240 of 310 camera products and 230 of 343 PC parts use market data, and the rest are marked as estimates. For pasted listings, KITWISE extracts the USD asking price and skips separate shipping charges, deposits and previous prices. If it cannot identify one sale price, it leaves the listing unpriced and marks the total as partial.
 - An accessory listing such as “cage for Canon EOS R6” contributes no camera body. When a seller says the camera will not power on, the report asks for a working test.
 - Generic cards (`generic: true`) mean "a card of this format, model unknown". They have no speed rating, so a 4K body flags them `speed_unknown`.
 - USB charging is unknown on purpose where the maker does not clearly document it: the Canon EOS RP, EOS R10, EOS R3 and EOS R1, and the Fujifilm X-H1. Charging stays UNKNOWN unless a charger is in the kit. The Canon EOS R100 cannot charge over USB.
 - 4K card speed is the minimum for each body's standard 4K recording (U3/V30 for every 4K body here). Higher-bitrate modes can need V60 or V90. The a6000 and a7 II record no 4K. The Nikon Z6, Z7 and Z9 and the Canon EOS R1 take no SD cards, so they have no SD speed requirement. The Nikon Zf's second slot is microSD, which the catalog does not model.
 - The rules parser reads "no charger", "w/o battery", "charger and battery not included", and lists that start with "Not included:". It also reads "Charger? nah" and "everything but the charger" as exclusions. A plain "no" applies to the next item, so in "no charger, battery" the battery counts as included. Phrases such as "battery charges over USB" and "dual SD card slots" describe the camera. When an accessory is unclear, as in "I lost the charger", the report asks the seller.
+- A lens named only by its spec is read by the camera sold with it. "Nikon Z6 II with 24-70mm f/4 lens" becomes the Nikon Z 24-70mm f/4 S, because it is the only catalog lens with that focal length and aperture that mounts on a Z6 II; the report says "Read … as …" so you can check it. Several such lenses become a "which version?" question. A focal length alone ("Z5 with 24-50mm lens") is never read as a product, but when one catalog lens fits, the question names it for the seller to confirm. Cameras listed after "for" ("lens for Nikon Z5, Z6, Z7") are what the item fits, not cameras for sale. A range written with a space or a typographic dash ("kit w 24 50mm", "24–50mm", "24 - 50 mm") reads as "24-50mm"; a count ("2 50mm lenses"), a price or a list of primes ("35 50 85mm") does not.
 - The rules parser accepts common model spellings such as "R6 mk2" and "x-t 3". A bare number after a model name ("Z6 2") or an unmatched model code ("G9 II") stays UNKNOWN. The EOS R5 C stays UNKNOWN in both reading modes. Gemini can help with other languages and unusual wording. Each listing's Includes and Excluded lines show what KITWISE read.
 - The Sigma 30mm f/1.4 is sold in Sony E and Fujifilm X mounts, and the Tamron 28-75mm G2 in Sony E and Nikon Z. A mount hint in the same phrase picks one. A hint in another clause leaves the name ambiguous, and the answer is UNKNOWN.
 - The catalog is curated: 107 bodies (72 mirrorless Sony E, Canon RF, Nikon Z and Fujifilm X bodies covering the current generations from 2018 to the Sony a7R VI of May 2026, 5 Canon EOS M bodies, and 30 popular Canon EF/EF-S and Nikon F DSLRs) and 141 lenses, plus the adapters, batteries, chargers, and cards that go with them. Older DSLRs (the original 5D and 7D, the D800 and D7100), most Nikon E-type lenses, Fujifilm GFX, cinema-only bodies such as the Nikon ZR, flashes, grips, and filters are not covered. Anything outside the catalog is UNKNOWN, with an ask-the-seller line and the closest catalog products.
-- The PC catalog is curated: 335 parts from 30 brands. That is 71 processors (Ryzen 2000 to 9000 on AM4 and AM5; Intel 10th to 14th gen and Core Ultra on LGA1200, LGA1700 and LGA1851) and 59 motherboards. It has 91 graphics cards: one per chip whose card model is not stated (GTX 10 to RTX 50, RX 6000 to 9000, Arc), plus Founders Edition, AMD reference and popular partner cards. The rest are 19 RAM kits, 20 drives, 26 coolers, 18 cases and 31 power supplies. BIOS support is set per chipset, so a board made after a processor launched can still be asked about. Some ATX cases take an SFX supply with a bracket. The catalog does not model that, so it never suggests it. Older sockets (LGA1200, AM3), laptops, and case or GPU sag accessories are not covered. The parser reads one item per named part: "2x Vengeance LPX 16GB" counts as one kit, and a second, unnamed drive in a clause that already names one ("870 EVO SSD and a 2TB hard drive") is not listed.
+- The PC catalog is curated: 343 parts from 30 brands. That is 73 processors (Ryzen 2000 to 9000 on AM4 and AM5; Intel 10th to 14th gen and Core Ultra on LGA1200, LGA1700 and LGA1851) and 65 motherboards. It has 91 graphics cards: one per chip whose card model is not stated (GTX 10 to RTX 50, RX 6000 to 9000, Arc), plus Founders Edition, AMD reference and popular partner cards. The rest are 19 RAM kits, 20 drives, 26 coolers, 18 cases and 31 power supplies. BIOS support is set per chipset, so a board made after a processor launched can still be asked about. Some ATX cases take an SFX supply with a bracket. The catalog does not model that, so it never suggests it. Older sockets (LGA1200, AM3), laptops, and case or GPU sag accessories are not covered. The parser reads one item per named part: "2x Vengeance LPX 16GB" counts as one kit, and a second, unnamed drive in a clause that already names one ("870 EVO SSD and a 2TB hard drive") is not listed.
 - No marketplace scraping, accounts, or logins. The app never writes the store.
 
 ## License

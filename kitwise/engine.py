@@ -34,6 +34,18 @@ def _price(value: Any) -> float | None:
     return float(value)
 
 
+# When and where the catalog's price ranges come from (docs/price-sources.md). Asking prices are the
+# listings live on the collection day; sold prices reach back 30 or 90 days from it.
+PRICES = {
+    "kind": "used",
+    "region": "US",
+    "period_start": "2026-08-31",
+    "period_end": "2026-11-29",
+    "collected": "2026-11-29",
+    "note": "Used-price ranges from US listings, collected 29 November 2026; the sold prices behind them go back to 31 August 2026.",
+}
+
+
 def _money(amount: float) -> str:
     """Render a dollar amount as ``$1,234`` with no decimals."""
     return "$" + format(int(round(float(amount))), ",")
@@ -285,6 +297,10 @@ def _fix_label(fix: dict, body_name: str, products: dict[str, dict]) -> str:
 
 def _ask_seller(item: dict, candidate_names: list[str]) -> str:
     reason = item.get("reason")
+    if reason == "ambiguous" and len(candidate_names) == 1:
+        # "Z5 with 24-50mm lens": a focal length alone is not a product, but one catalog lens fits
+        return (f"Ask the seller to confirm the lens is the {candidate_names[0]}: it is the only lens in the "
+                f"KITWISE catalog that matches '{item.get('text')}' and mounts on this camera.")
     if reason == "ambiguous":
         return "Ask the seller which version it is: " + " or ".join(candidate_names) + "."
     if reason == "body_condition":
@@ -308,7 +324,10 @@ def _ask_seller(item: dict, candidate_names: list[str]) -> str:
     if reason == "generic_without_body":
         label = _KIND_LABELS.get(item.get("kind_hint"), item.get("kind_hint") or "item")
         return f"Ask the seller which camera the {label} is for."
-    return f"Ask the seller for the exact model of '{item.get('text')}'."
+    text = item.get("text") or ""
+    if reason == "no_match" and item.get("kind_hint") == "lens" and not any(ch.isdigit() for ch in text):
+        return f"Ask the seller which lens comes with it: the listing says '{text}' but does not name the model."
+    return f"Ask the seller for the exact model of '{text}'."
 
 
 def _fit_rows(
@@ -493,6 +512,13 @@ def _report_listings(listings: list[dict], products: dict[str, dict]) -> list[di
                 "unresolved": unresolved,
             }
         )
+        if listing.get("read_as"):
+            # A lens the rules parser read by its spec and the camera beside it ("24-70mm f4 lens").
+            rendered[-1]["read_as"] = [
+                dict(note, product_name=products.get(note["product_id"], {}).get("name"),
+                     body_name=products.get(note.get("body_id"), {}).get("name"))
+                for note in listing["read_as"]
+            ]
         notes = listing.get("llm_notes")
         if notes:
             # What an LLM reading added or ignored, so the page can show it (spec §7.4).
@@ -876,6 +902,7 @@ def evaluate(store: Any, kit: dict) -> dict:
         "unknowns": unknowns,
         "body_suggestions": body_suggestions,
         "cost": cost,
+        "prices": dict(PRICES),
         "graph": graph,
         "store": {"path": store.path, "relate_version": version},
     }

@@ -5,7 +5,7 @@ import json
 import sys
 from pathlib import Path
 
-from kitwise.engine import _money_range, evaluate, kit_from_parsed, kit_from_store
+from kitwise.engine import PRICES, _money_range, evaluate, kit_from_parsed, kit_from_store
 from kitwise.parser_llm import parse_listing_llm
 from kitwise.parser_rules import Vocabulary, parse_listing, split_listings
 from kitwise.queries import LIST_KITS
@@ -163,7 +163,7 @@ def _cost_line(cost: dict) -> str:
     )
     if not cost.get("complete"):
         line += " | not final: unknowns or unpriced listings"
-    return line
+    return line + "\n" + PRICES["note"]
 
 
 def _render_text_report(report: dict) -> str:

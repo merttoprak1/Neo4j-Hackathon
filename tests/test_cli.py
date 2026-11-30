@@ -32,6 +32,7 @@ Won't work
   ! Canon LP-E17 battery is the Canon LP-E17 type; no body in this kit uses it.
 
 Cost: listed $1,265 | to complete +$83–123 | estimated $1,348–1,388 | avoidable $30
+Used-price ranges from US listings, collected 29 November 2026; the sold prices behind them go back to 31 August 2026.
 """
 
 LISTING_FLAGS = [

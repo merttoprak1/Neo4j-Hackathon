@@ -20,9 +20,9 @@ PC_STORE = ROOT / "data" / "pc.rl"
 GROUPS = ("cpus", "motherboards", "memory", "gpus", "psus", "cases", "coolers", "storage")
 
 EXPECTED_LABELS = {
-    "Alias": 1261, "Brand": 31, "Case": 18, "Chipset": 23, "Cooler": 26, "Cpu": 71, "CpuGeneration": 14,
+    "Alias": 1288, "Brand": 31, "Case": 18, "Chipset": 23, "Cooler": 26, "Cpu": 73, "CpuGeneration": 14,
     "FormFactor": 3, "Gpu": 91, "GpuChip": 54, "Kit": 6, "Listing": 29, "Memory": 19, "MemoryType": 4,
-    "Motherboard": 59, "Product": 335, "Psu": 31, "PsuFormFactor": 2, "Socket": 5, "Storage": 20,
+    "Motherboard": 65, "Product": 343, "Psu": 31, "PsuFormFactor": 2, "Socket": 5, "Storage": 20,
     "StorageInterface": 2, "UnresolvedMention": 1,
 }
 
@@ -46,7 +46,7 @@ class PcCatalogTests(unittest.TestCase):
     def test_product_ids_are_unique(self) -> None:
         ids = [row["id"] for group in GROUPS for row in CATALOG[group]]
         self.assertEqual(len(ids), len(set(ids)))
-        self.assertEqual(len(ids), 335)
+        self.assertEqual(len(ids), 343)
 
     def test_every_reference_resolves(self) -> None:
         brands, sockets = _ids("brands"), _ids("sockets")

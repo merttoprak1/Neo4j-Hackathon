@@ -142,6 +142,11 @@
     return sign + "$" + digits.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   }
 
+  function priceNote(report) {
+    var prices = report.prices || {};
+    return el("p", "card-sub", (prices.note || "") + " \u201cest.\u201d marks a range estimated from new prices.");
+  }
+
   function moneyRange(low, high) {
     var a = Math.round(Number(low) || 0);
     var b = Math.round(Number(high) || 0);
@@ -1336,7 +1341,7 @@
     text.appendChild(document.createTextNode(fix.label));
     callout.appendChild(text);
     if (fix.used_price_usd != null) {
-      callout.appendChild(el("span", "price", moneyRange(fix.used_price_low_usd, fix.used_price_high_usd)));
+      callout.appendChild(el("span", "price", moneyRange(fix.used_price_low_usd, fix.used_price_high_usd) + (fix.price_basis === "estimate" ? " est." : "")));
     }
     return callout;
   }
@@ -1413,13 +1418,14 @@
     }
     lines = ["KITWISE shopping list"].concat(fixes.map(function (fix) {
       return "- " + fix.label;
-    })).concat(["To complete: about " + moneyRange(cost.fixes_low_usd, cost.fixes_high_usd)]);
+    })).concat(["To complete: about " + moneyRange(cost.fixes_low_usd, cost.fixes_high_usd),
+      (report.prices || {}).note || ""]);
     cardHead(host, "cart", "Cheapest fixes", "The cheapest way to complete this kit",
       button("btn btn-soft btn-sm", "copy", "Copy list", { "data-copy-text": lines.join("\n") }));
     fixes.forEach(function (fix) {
       var item = actionRow(KIND_ICONS[fix.kind] || "cart", "", fix.name, null, fix.label);
       if (fix.used_price_usd != null) {
-        item.row.appendChild(el("span", "price", moneyRange(fix.used_price_low_usd, fix.used_price_high_usd)));
+        item.row.appendChild(el("span", "price", moneyRange(fix.used_price_low_usd, fix.used_price_high_usd) + (fix.price_basis === "estimate" ? " est." : "")));
       }
       list.appendChild(item.row);
     });
@@ -1427,6 +1433,7 @@
     total.appendChild(el("span", null, "To complete the kit"));
     total.appendChild(el("span", "price", moneyRange(cost.fixes_low_usd, cost.fixes_high_usd)));
     host.appendChild(total);
+    host.appendChild(priceNote(report));
   }
 
   function renderIncompatible(report) {
@@ -1682,6 +1689,24 @@
     block.appendChild(list);
   }
 
+  /* A lens the rules parser read by its focal length and aperture and the camera sold with it. */
+  function appendReadAs(block, notes) {
+    var list;
+    if (!(notes || []).length) {
+      return;
+    }
+    list = el("ul", "llm-notes");
+    notes.forEach(function (note) {
+      var line = el("li");
+      line.appendChild(icon("info"));
+      line.appendChild(el("span", null, "Read “" + note.text + "” as " + note.product_name +
+        ": the only catalog lens with that focal length and aperture that mounts on the " + note.body_name +
+        ". Confirm the exact model with the seller."));
+      list.appendChild(line);
+    });
+    block.appendChild(list);
+  }
+
   function metaLine(label, values) {
     var line = el("span");
     line.appendChild(el("b", null, label + ": "));
@@ -1720,6 +1745,7 @@
       meta.appendChild(metaLine("Includes", includes));
       meta.appendChild(metaLine("Excluded", listing.excluded || []));
       block.appendChild(meta);
+      appendReadAs(block, listing.read_as);
       appendLlmNotes(block, listing.llm_notes);
       host.appendChild(block);
     });

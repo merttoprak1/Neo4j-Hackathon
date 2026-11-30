@@ -71,7 +71,8 @@ def _generation(roman: str) -> str:
         numerals.append("l" * len(roman))
     numeral = "(?:" + "|".join(numerals) + ")"
     digit = GENERATION_DIGITS[roman]
-    return r"(?: ?(?:mark|mk)\.? ?(?:%s|%s)| ?m ?%s| ?%s)" % (numeral, digit, digit, numeral)
+    # "a7 iii", "a7iii", "a7-iii" (a hyphen for the space), "a7 mark 3", "a7 m3"
+    return r"(?:[ \-]?(?:mark|mk)\.? ?(?:%s|%s)|[ \-]?m ?%s|[ \-]?%s)" % (numeral, digit, digit, numeral)
 
 
 def alias_pattern(alias: str) -> re.Pattern[str]:

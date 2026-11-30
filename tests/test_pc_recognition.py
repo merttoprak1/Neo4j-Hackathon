@@ -70,8 +70,8 @@ class PcRecognitionTests(unittest.TestCase):
                                [(u["reason"], u["text"]) for u in parsed["unresolved"]]))
         self.assertEqual(missed, [], "%d aliases not found, first: %s" % (len(missed), missed[:5]))
 
-    def test_the_catalog_has_335_parts_and_every_one_has_aliases(self) -> None:
-        self.assertEqual(len(PRODUCTS), 335)
+    def test_the_catalog_has_343_parts_and_every_one_has_aliases(self) -> None:
+        self.assertEqual(len(PRODUCTS), 343)
         for product_id, row in PRODUCTS.items():
             self.assertTrue(row["aliases"], product_id)
 

@@ -56,6 +56,7 @@ BOARD_TIERS = {
     "budget": [
         "msi-b450m-pro-vdh-max", "gigabyte-b450m-ds3h", "asus-prime-b450m-a", "msi-b550m-pro-vdh-wifi",
         "asrock-b550m-pro4", "gigabyte-b550m-ds3h", "asus-prime-b550m-a", "msi-mpg-x570-gaming-plus",
+        "msi-b450-a-pro", "msi-b450-a-pro-max", "asrock-x570-phantom-gaming-4",
         "msi-pro-b650-p-wifi", "asrock-b650m-pro-rs", "msi-pro-b650m-a-wifi", "gigabyte-b650m-ds3h",
         "gigabyte-b650-gaming-x-ax", "asrock-b650m-hdv-m2", "msi-pro-b660m-a-wifi-ddr4", "asus-prime-b660m-a-d4",
         "msi-pro-z690-a-wifi", "msi-pro-z690-a-wifi-ddr4", "msi-pro-b760m-a-wifi-ddr4", "gigabyte-b760m-ds3h",
@@ -68,11 +69,12 @@ BOARD_TIERS = {
         "asus-tuf-gaming-b650m-plus-wifi", "msi-mag-x870-tomahawk-wifi", "msi-mag-b850-tomahawk-max-wifi",
         "msi-pro-b660m-a-wifi", "msi-pro-b760m-a-wifi", "asus-tuf-gaming-b760-plus-wifi",
         "asus-tuf-gaming-b760-plus-wifi-ddr4", "msi-mag-z790-tomahawk-wifi", "msi-mag-z790-tomahawk-wifi-ddr4",
-        "msi-mag-z890-tomahawk-wifi", "msi-pro-b860m-a-wifi",
+        "msi-mag-z890-tomahawk-wifi", "msi-pro-b860m-a-wifi", "msi-mag-b550-tomahawk-max-wifi",
+        "asus-tuf-gaming-b650-e-wifi",
     ],
     "premium": [
         "asus-rog-strix-b550-i-gaming", "msi-mag-b650-tomahawk-wifi", "asus-rog-strix-b650e-i-gaming-wifi",
-        "asus-rog-strix-x670e-e-gaming-wifi", "asus-rog-strix-z790-i-gaming-wifi",
+        "asus-rog-strix-x670e-e-gaming-wifi", "asus-rog-strix-z790-i-gaming-wifi", "asus-rog-strix-b550-f-gaming",
     ],
 }
 # LGA1200 chipsets had no sold data: estimates
@@ -102,6 +104,9 @@ PRICES = {
     "amd-ryzen-5-5500": M(80, 75, 85), "amd-ryzen-5-5600": E(85, 115, 100), "amd-ryzen-5-5600g": M(120, 105, 135),
     "amd-ryzen-5-5600x": M(120, 118, 139), "amd-ryzen-7-5700g": M(150, 140, 160), "amd-ryzen-7-5700x": M(155, 150, 160),
     "amd-ryzen-7-5800x": M(160, 150, 180), "amd-ryzen-7-5800x3d": M(299, 285, 315),
+    # 5600X3D: eBay asking $220-270 and a September 2026 sold median of $236 (two sales). 5700X3D: asking
+    # prices were $315-345 from a few sellers, so it is an estimate between the 5600X3D and the 5800X3D.
+    "amd-ryzen-5-5600x3d": M(240, 220, 270, 236), "amd-ryzen-7-5700x3d": E(240, 320, 280),
     "amd-ryzen-9-5900x": M(230, 225, 250), "amd-ryzen-9-5950x": M(299, 240, 315),
     "amd-ryzen-5-7600": M(120, 110, 125), "amd-ryzen-5-7600x": M(130, 125, 135), "amd-ryzen-7-7700": M(160, 160, 170),
     "amd-ryzen-7-7700x": M(160, 155, 180), "amd-ryzen-7-7800x3d": M(279, 275, 280), "amd-ryzen-9-7900": E(150, 200, 170),

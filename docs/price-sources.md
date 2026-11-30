@@ -8,6 +8,19 @@ Every product in both catalogs has a **used-price range** instead of one exact n
 | `used_price_usd` | The typical price inside the range. It picks the cheapest fix and orders suggestions. |
 | `price_basis` | `market` when the range comes from used-market data, `estimate` when no data was found. |
 
+## Time period
+
+All figures were collected on **29 November 2026**. Asking prices are that day's listings, and the PC sold prices behind them go back up to 90 days, to **31 August 2026**. Used Camera Hub does not publish the period behind its camera prices, so for cameras the date to rely on is the collection date. Each report carries this in its `prices` field, and the CLI and both web pages print it under the prices.
+
+| Source | Window behind the figure |
+|---|---|
+| cresvament.com asking prices (graphics cards, processors, memory, drives) | Listings live on 29 November 2026 |
+| pcprice.watch sold prices on the graphics card and memory pages | The 30 days before collection: 30 October to 29 November 2026 |
+| pcprice.watch US search (motherboards, power supplies, i9-13900K, Core Ultra 5 245K) | The 90 days before collection: 31 August to 29 November 2026 |
+| Used Camera Hub market prices (camera bodies and lenses) | Current market price on 29 November 2026; the site does not publish its window |
+| MPB stock prices (camera cross-check) | Units in stock on 29 November 2026 |
+| Estimates | New prices in November 2026, less a typical used discount |
+
 Totals add up the same way: "about $83–123 more to complete" is the sum of the low ends and the sum of the high ends of the fixes.
 
 ## How much is market data
@@ -15,7 +28,7 @@ Totals add up the same way: "about $83–123 more to complete" is the sum of the
 | Catalog | Market data | Estimate | Estimated groups |
 |---|---|---|---|
 | Cameras (310 products) | 240 | 70 | adapters, batteries, chargers, memory cards, and 8 bodies and lenses (listed below) |
-| PC parts (335 products) | 223 | 112 | cases, coolers, most power supplies, LGA1200 boards, some processors, memory and drives |
+| PC parts (343 products) | 230 | 113 | cases, coolers, most power supplies, LGA1200 boards, some processors, memory and drives |
 
 ## Sources
 
@@ -52,6 +65,16 @@ A used price above the new price usually means the listing matched a different p
 | Nikon AF 35mm f/2D | $340 (matched a faster lens) | $140–220 |
 
 No market figure was found for the Canon EOS R1, Nikon Z5 II, Fujifilm X-M5 or Nikon AF-P DX 18-55mm, so they are estimates too.
+
+### Parts added on 30 November 2026
+
+Real listings named parts the PC catalog did not have, so they were added:
+
+| Part | Basis | Range |
+|---|---|---|
+| AMD Ryzen 5 5600X3D | eBay asking prices of $220–270 and a September 2026 sold median of $236 (two sales) | market |
+| AMD Ryzen 7 5700X3D | eBay asking prices of $315–345 came from a few sellers, so it sits between the 5600X3D and the 5800X3D | estimate |
+| Six motherboards (ASUS TUF Gaming B650-E WIFI, ROG Strix B550-F Gaming, MSI MAG B550 Tomahawk MAX WIFI, B450-A PRO, B450-A PRO MAX, ASRock X570 Phantom Gaming 4) | the chipset's sold range and the board's tier, like every other board | market |
 
 ## Limits
 

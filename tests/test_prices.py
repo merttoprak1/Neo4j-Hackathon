@@ -53,7 +53,7 @@ class PriceRangeTests(unittest.TestCase):
         self.assert_valid(CAMERA)
 
     def test_every_pc_part_has_a_valid_range(self) -> None:
-        self.assertEqual(len(PC), 335)
+        self.assertEqual(len(PC), 343)
         self.assert_valid(PC)
 
     def test_market_and_estimate_counts_match_the_docs(self) -> None:
@@ -61,12 +61,12 @@ class PriceRangeTests(unittest.TestCase):
             name: (sum(row["price_basis"] == "market" for row in rows), sum(row["price_basis"] == "estimate" for row in rows))
             for name, rows in (("camera", CAMERA), ("pc", PC))
         }
-        self.assertEqual(counts, {"camera": (240, 70), "pc": (223, 112)})
+        self.assertEqual(counts, {"camera": (240, 70), "pc": (230, 113)})
         docs = (ROOT / "docs" / "price-sources.md").read_text(encoding="utf-8")
         self.assertIn("| Cameras (310 products) | 240 | 70 |", docs)
-        self.assertIn("| PC parts (335 products) | 223 | 112 |", docs)
+        self.assertIn("| PC parts (343 products) | 230 | 113 |", docs)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("240 of 310 camera products and 223 of 335 PC parts use market data", readme)
+        self.assertIn("240 of 310 camera products and 230 of 343 PC parts use market data", readme)
 
     def test_a_named_graphics_card_takes_its_chips_range(self) -> None:
         by_chip: dict[str, set] = {}

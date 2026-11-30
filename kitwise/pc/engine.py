@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 from kitwise.engine import (
+    PRICES,
     _distinct,
     _empty_cost,
     _listing_id,
@@ -28,6 +29,13 @@ KIND_WORDS = {
     "motherboard": "motherboard", "cpu": "processor", "memory": "RAM", "gpu": "graphics card",
     "storage": "drive", "cooler": "CPU cooler", "case": "case", "psu": "power supply",
 }
+REQUIREMENT_KINDS = {
+    "processor": "cpu", "memory": "memory", "graphics": "gpu", "storage": "storage", "cooling": "cooler",
+    "case": "case", "power": "psu",
+}
+# The order a complete PC's unnamed parts are listed in.
+PART_ORDER = ("motherboard", "cpu", "memory", "gpu", "storage", "psu", "case", "cooler")
+COMPLETE_PC_REASONS = ("prebuilt", "looks_prebuilt")
 # Reasons that mean two listed parts do not work together. A part that is simply not listed yet
 # ("none_in_kit", "stock_cooler_not_listed") does not make a candidate incompatible.
 CONFLICT_REASONS = frozenset({
@@ -169,6 +177,12 @@ def _ask_seller(item: dict, candidate_names: list[str]) -> str:
         return f"Ask the seller to confirm that {name} works. The listing says: '{text}'."
     if reason == "unknown_variant":
         return f"Ask the seller to confirm the exact model: '{text}'. KITWISE has no catalog entry for this variant."
+    if reason == "prebuilt":
+        return (f"Ask the seller for the full parts list: the listing sells a complete PC ('{text}') but does not "
+                f"name its {_kind_list(item.get('unnamed_kinds') or [])}.")
+    if reason == "looks_prebuilt":
+        return ("Ask the seller whether this is a complete PC, and for its full parts list: the listing names a "
+                f"processor and a graphics card together, but not the {_kind_list(item.get('unnamed_kinds') or [])}.")
     if reason == "unclear":
         return f"Ask the seller whether the {label} is included. The listing says: '{text}'."
     if reason == "bios_update":
@@ -184,6 +198,33 @@ def _ask_seller(item: dict, candidate_names: list[str]) -> str:
     if reason == "no_match" and item.get("kind_hint"):
         return f"Ask the seller for the exact {label} model: the listing says '{text}'."
     return f"Ask the seller for the exact model of '{text}'."
+
+
+def _complete_pc(unresolved: list[dict], offered_kinds: set[str], excluded_kinds: set[str]) -> tuple[list[dict], set[str]]:
+    """Find the parts a complete PC's listing does not name; they become questions, not purchases.
+
+    A listing that sells a whole PC ("gaming pc", or a processor and a graphics card with more parts) most
+    likely includes a case and a power supply it does not mention. Those kinds join the query's unresolved
+    kinds, so Cypher reports them as UNKNOWN instead of buying them. A part the listing excludes ("no GPU")
+    stays missing. When the listings name every part, the question is dropped.
+    """
+    if not any(item.get("reason") in COMPLETE_PC_REASONS for item in unresolved):
+        return unresolved, set()
+    asked = {item.get("kind_hint") for item in unresolved if item.get("reason") not in COMPLETE_PC_REASONS}
+    unnamed = [kind for kind in PART_ORDER if kind not in offered_kinds | excluded_kinds | asked]
+    if not unnamed:
+        return [item for item in unresolved if item.get("reason") not in COMPLETE_PC_REASONS], set()
+    kept, seen = [], False
+    for item in unresolved:
+        if item.get("reason") in COMPLETE_PC_REASONS:
+            if seen:
+                continue  # one parts-list question for the whole build
+            seen = True
+            # The board hint stops board suggestions only while no listing names a board.
+            item = dict(item, unnamed_kinds=unnamed,
+                        kind_hint=item.get("kind_hint") if "motherboard" in unnamed else None)
+        kept.append(item)
+    return kept, set(unnamed)
 
 
 def _requirement_unknowns(rows: list[dict], listings: list[dict]) -> list[dict]:
@@ -236,8 +277,18 @@ _FIX_WORDS = {
 }
 
 
-def _view(row: dict, fix: dict | None) -> dict:
+def _kind_list(kinds: list[str]) -> str:
+    """Render ["case", "psu", "cooler"] as "case, power supply and CPU cooler"."""
+    words = [KIND_WORDS.get(kind, kind) for kind in kinds] or ["parts"]
+    return words[0] if len(words) == 1 else ", ".join(words[:-1]) + " and " + words[-1]
+
+
+def _view(row: dict, fix: dict | None, unnamed_kinds: frozenset = frozenset()) -> dict:
     detail = _detail(row)
+    kind = REQUIREMENT_KINDS[row["requirement"]]
+    if row["reason"] == "unresolved_mention" and kind in unnamed_kinds:
+        detail = (f"The listing looks like a complete PC but does not name its {KIND_WORDS[kind]}. "
+                  "See 'Ask the seller'.")
     if row["status"] == "MISSING" and fix is None:
         detail += f" No {_FIX_WORDS[row['requirement']]} in the KITWISE catalog fits the rest of this build."
     return {
@@ -373,16 +424,17 @@ def evaluate_pc(store: Any, kit: dict) -> dict:
                 mounting_kits.append(offer["product_id"])
         for item in _mentions(listing):
             unresolved.append(dict(item, listing_id=_listing_id(listing)))
-    unresolved_kinds = sorted({item["kind_hint"] for item in unresolved if item.get("kind_hint")})
     product_rows = store.run(KIT_PRODUCTS, {"product_ids": product_ids}) if product_ids else []
     products = {row["product_id"]: row for row in product_rows}
     kinds = {row["product_id"]: row["kind"] for row in product_rows}
+    excluded_kinds = {kind for listing in listings for kind in (listing.get("excluded") or [])}
+    unresolved, unnamed_kinds = _complete_pc(unresolved, set(kinds.values()), excluded_kinds)
+    unresolved_kinds = sorted({item["kind_hint"] for item in unresolved if item.get("kind_hint")} | unnamed_kinds)
     board_ids = [row["product_id"] for row in product_rows if row["kind"] == "motherboard"]
     params = {"kit_ids": product_ids, "unresolved_kinds": unresolved_kinds, "bios_updated": bios_updated,
               "mounting_kit_ids": mounting_kits}
 
     bodies, requirements, fixes, requirement_rows = [], [], [], []
-    excluded_kinds = {kind for listing in listings for kind in (listing.get("excluded") or [])}
     for board_id in board_ids:
         rows, board_fixes = _evaluate_board(store, board_id, params, dict(kinds))
         for row in rows:
@@ -395,7 +447,7 @@ def evaluate_pc(store: Any, kit: dict) -> dict:
             fix["action"] = "buy"
             fix["for_product_id"] = None
             fixes.append(fix)
-        views = [_view(row, fixes_by.get(row["requirement"])) for row in rows]
+        views = [_view(row, fixes_by.get(row["requirement"]), frozenset(unnamed_kinds)) for row in rows]
         requirements.extend(views)
         requirement_rows.extend(rows)
         bodies.append({"body_id": board_id, "name": rows[0]["board_name"], "requirements": views})
@@ -412,7 +464,8 @@ def evaluate_pc(store: Any, kit: dict) -> dict:
         for row in incompatible_rows
     ]
     body_suggestions = []
-    if not board_ids and product_ids and not any(item.get("kind_hint") == "motherboard" for item in unresolved):
+    # A board suggestion must fit every listed part, so an unidentified board or processor stops it.
+    if not board_ids and product_ids and not any(item.get("kind_hint") in ("motherboard", "cpu") for item in unresolved):
         for row in store.run(q.BOARD_SUGGESTIONS, {"kit_ids": product_ids}):
             body_suggestions.append({
                 "body_id": row["body_id"], "body_name": row["body_name"],
@@ -469,6 +522,7 @@ def evaluate_pc(store: Any, kit: dict) -> dict:
         "unknowns": unknowns,
         "body_suggestions": body_suggestions,
         "cost": cost,
+        "prices": dict(PRICES),
         "graph": graph,
         "store": {"path": store.path, "relate_version": store.relate_version() if hasattr(store, "relate_version") else None},
     }

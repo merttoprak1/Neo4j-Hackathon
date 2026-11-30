@@ -318,7 +318,7 @@
       text.appendChild(el("small", null, "Cheapest fix"));
       text.appendChild(document.createTextNode(requirement.fix.label));
       callout.appendChild(text);
-      callout.appendChild(el("span", "price", moneyRange(requirement.fix.used_price_low_usd, requirement.fix.used_price_high_usd)));
+      callout.appendChild(el("span", "price", moneyRange(requirement.fix.used_price_low_usd, requirement.fix.used_price_high_usd) + (requirement.fix.price_basis === "estimate" ? " est." : "")));
       row.appendChild(callout);
     }
     if (proof) {
@@ -379,13 +379,15 @@
     cardHead(host, "cart", "Cheapest fixes", "Each fix fits the parts listed and the fixes before it");
     fixes.forEach(function (fix) {
       var item = actionRow(KIND_ICONS[fix.kind] || "cart", "", fix.name, null, fix.label);
-      item.row.appendChild(el("span", "price", moneyRange(fix.used_price_low_usd, fix.used_price_high_usd)));
+      item.row.appendChild(el("span", "price", moneyRange(fix.used_price_low_usd, fix.used_price_high_usd) + (fix.price_basis === "estimate" ? " est." : "")));
       list.appendChild(item.row);
     });
     host.appendChild(list);
     total.appendChild(el("span", null, "To complete the build"));
     total.appendChild(el("span", "price", moneyRange((report.cost || {}).fixes_low_usd, (report.cost || {}).fixes_high_usd)));
     host.appendChild(total);
+    host.appendChild(el("p", "card-sub", ((report.prices || {}).note || "") +
+      " \u201cest.\u201d marks a range estimated from new prices."));
   }
 
   function renderIncompatible(report) {

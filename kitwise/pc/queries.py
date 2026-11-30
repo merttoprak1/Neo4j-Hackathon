@@ -52,7 +52,10 @@ UNWIND $rows AS r
 CREATE (:Socket {id: r.id, name: r.name, keywords: r.keywords})
 """
 
-CREATE_CPU_GENERATIONS = "// CREATE_CPU_GENERATIONS\n" + _named("CpuGeneration")
+CREATE_CPU_GENERATIONS = """// CREATE_CPU_GENERATIONS
+UNWIND $rows AS r
+CREATE (:CpuGeneration {id: r.id, name: r.name, release_year: r.release_year})
+"""
 CREATE_MEMORY_TYPES = "// CREATE_MEMORY_TYPES\n" + _named("MemoryType")
 CREATE_FORM_FACTORS = "// CREATE_FORM_FACTORS\n" + _named("FormFactor")
 CREATE_PSU_FORM_FACTORS = "// CREATE_PSU_FORM_FACTORS\n" + _named("PsuFormFactor")
@@ -73,7 +76,7 @@ CREATE (c)-[:SUPPORTS_GENERATION {bios_update: r.bios_update}]->(g)
 CREATE_GPU_CHIPS = """// CREATE_GPU_CHIPS
 UNWIND $rows AS r
 MATCH (br:Brand {id: r.brand})
-CREATE (:GpuChip {id: r.id, name: r.name, recommended_psu_w: r.recommended_psu_w})-[:MADE_BY]->(br)
+CREATE (:GpuChip {id: r.id, name: r.name, recommended_psu_w: r.recommended_psu_w, release_year: r.release_year})-[:MADE_BY]->(br)
 """
 
 CREATE_COOLERS = """// CREATE_COOLERS
@@ -350,14 +353,19 @@ CALL (s) {
   RETURN c AS igpu_cpu ORDER BY c.id LIMIT 1
 }
 CALL (g, igpu_cpu) {
-  OPTIONAL MATCH (x:Gpu)
+  OPTIONAL MATCH (x:Gpu)-[:USES_CHIP]->(xc:GpuChip)
   WHERE g IS NULL AND igpu_cpu IS NULL AND x.length_mm IS NOT NULL AND NOT 'gpu' IN $unresolved_kinds
     AND (NOT EXISTS { MATCH (k:Case) WHERE k.id IN $kit_ids }
          OR EXISTS { MATCH (k:Case) WHERE k.id IN $kit_ids AND k.max_gpu_length_mm >= x.length_mm })
     AND (NOT EXISTS { MATCH (p:Psu) WHERE p.id IN $kit_ids }
          OR EXISTS { MATCH (p:Psu) WHERE p.id IN $kit_ids AND p.wattage_w >= x.recommended_psu_w })
+  // The cheapest card from the processor's era: a chip at most a year older than the processor's
+  // generation. An older card is suggested only when no card of that era fits.
+  WITH x, CASE WHEN EXISTS { MATCH (c:Cpu)-[:OF_GENERATION]->(cg:CpuGeneration)
+                             WHERE c.id IN $plan_ids AND xc.release_year < cg.release_year - 1 }
+               THEN 1 ELSE 0 END AS older
   RETURN x AS fix
-  ORDER BY x.used_price_usd, x.id
+  ORDER BY older, x.used_price_usd, x.id
   LIMIT 1
 }
 WITH b, s, g, chip, igpu_cpu, fix,

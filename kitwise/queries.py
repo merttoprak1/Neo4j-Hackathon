@@ -247,6 +247,16 @@ RETURN a.text AS alias, product_ids, kinds, all(g IN generic_flags WHERE g = tru
 ORDER BY size(a.text) DESC, alias ASC
 """
 
+LENS_SPECS = """// LENS_SPECS   (each lens and body with its mounts: a lens named only by focal length and aperture is read
+// as the one catalog lens of that spec that mounts on a camera sold in the same listing)
+MATCH (p:Product)-[:HAS_MOUNT]->(m:Mount)
+WHERE p.kind IN ['lens', 'body']
+WITH p, collect(m.id) AS mounts, collect(m.keywords) AS keyword_lists
+RETURN p.id AS product_id, p.kind AS kind, p.name AS name, mounts,
+       reduce(words = [], keywords IN keyword_lists | words + keywords) AS mount_keywords
+ORDER BY product_id
+"""
+
 BRAND_KEYWORDS = """// BRAND_KEYWORDS
 MATCH (b:Brand)
 UNWIND b.keywords AS keyword

@@ -118,7 +118,10 @@ class PcParserTests(unittest.TestCase):
         self.assertEqual(self.asks("SFX 750W PSU, unbranded $40"), [("no_match", "psu")])
 
     def test_a_prebuilt_without_a_board_model_asks_for_it(self) -> None:
-        self.assertIn(("no_match", "motherboard"), self.asks("Prebuilt: Ryzen 5 5600, RTX 4060, 16GB, 1TB SSD, 650W $600"))
+        self.assertIn(("prebuilt", "motherboard"), self.asks("Prebuilt: Ryzen 5 5600, RTX 4060, 16GB, 1TB SSD, 650W $600"))
+        # the ask quotes the words that say "complete PC", not the whole title
+        parsed = self.parse("intel core i5 12600k and evga rtx 3070 gaming pc")
+        self.assertEqual([(item["reason"], item["text"]) for item in parsed["unresolved"]], [("prebuilt", "gaming pc")])
 
     def test_descriptions_are_not_parts(self) -> None:
         parsed = self.parse("MSI MAG B550 Tomahawk, AM4 socket, supports Ryzen 5000 after BIOS update, $80")

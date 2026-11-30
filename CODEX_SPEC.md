@@ -1316,7 +1316,9 @@ The negation and doubt constants live in `kitwise/negation.py`; its module docst
      - `adapter`: ignore it if the listing has an adapter offer. Otherwise record unresolved `adapter` with `no_match`.
      - Anything else: record unresolved with that kind and `generic_without_body`.
    - **Includes:** `includes` is set only on the single body's offer. Every other offer gets `[]`.
-   - **Unresolved mentions:** de-duplicate by `(text, kind_hint, reason)`, then assign ids `"<listing_id>-U<n>"` starting at 1. The merge keeps a variant unresolved when the model returns only one of its base products.
+   - **Lens specs** (before finalize): a `lens` `no_match` mention with a focal length and a maximum aperture (`LENS_SPEC_RE`: "24-70mm f4", "50 f 1.8"; a whole-number aperture needs its "f") is compared with the catalog lenses that mount on a body offered in the same listing (`LENS_SPECS`). Its other words, up to "lens", must be in the lens's name, aliases or mount keywords. Exactly one such lens becomes an offer and a `read_as` note `{text, product_id, body_id}`; several make the mention `ambiguous` with them as candidates. A focal length alone is never an offer: with exactly one such lens it becomes `ambiguous` with that one candidate, so the question names it. Before any of this, `normalize` joins a focal range written with a space or any dash ("24 50mm", "24 – 50 mm", "24–50mm") into "24-50mm", and a typographic dash in an aperture range ("f/3.5–5.6") into "-". The space form is joined only when the short end is 8mm or more, the long end is at least 1.5 times it and at most 800mm, and the word before is not a number of up to three digits, "x" or "usd", so "2 50mm lenses", "$24 50mm" and "35 50 85mm" stay apart. " - " splits clauses except between a number and "NNmm".
+   - **Camera lists after "for":** a body that follows a body marked `reference` ("lens for Nikon Z5"), with only joining words or brand names between them ("Z6, Z7 and Z8"), is a `reference` too.
+   - **Unresolved mentions:** de-duplicate by `(text, kind_hint, reason)`, then assign ids `"<listing_id>-U<n>"` starting at 1. Joining words at the end of `text` ("and", "with", "or") are dropped. The merge keeps a variant unresolved when the model returns only one of its base products.
    - `parser = "rules"`.
 5. **Suggestions:** every unresolved mention gets `suggestions`.
    - For reasons `no_match` and `unknown_variant`: `vocab.suggest(text, kind_hint)`.
@@ -1970,6 +1972,8 @@ cost.complete = unpriced_listings == 0 and no requirement is UNKNOWN and verdict
                         "adapter_lens_ids", "usable_lenses"}],
   "cost": {"listed_total_usd", "unpriced_listings", "fixes_total_usd", "fixes_low_usd", "fixes_high_usd", "estimated_total_usd",
            "estimated_low_usd", "estimated_high_usd", "avoidable_spend_usd", "complete"},
+  "prices": {"kind": "used", "region": "US", "period_start": "2026-08-31", "period_end": "2026-11-29", "collected": "2026-11-29",
+             "note": "Used-price ranges from US listings, collected 29 November 2026; the sold prices behind them go back to 31 August 2026."},
   "graph": {"nodes": [{"key": "Body:canon-eos-r6", "name": "Canon EOS R6", "label": "Body", "role": "kit"}, …],
             "edges": [{"source": "Body:canon-eos-r6", "target": "Mount:canon-rf", "type": "HAS_MOUNT"}, …]},
   "store": {"path": "…/data/kitwise.rl", "relate_version": "1.2.0"}
@@ -1979,6 +1983,8 @@ cost.complete = unpriced_listings == 0 and no requirement is UNKNOWN and verdict
 Requirements always appear in the order `lens`, `battery`, `charging`, `memory_card`. Bodies appear in kit order.
 
 When the user confirms a candidate, `confirmations` records its `mention_id`, `listing_id`, `text`, `product_id`, and catalog `name`. The report uses the confirmed product when it evaluates the kit.
+
+A listing whose lens the rules parser read by its spec (§7.2) also carries `"read_as": [{"text", "product_id", "product_name", "body_id", "body_name"}]`. The UI shows each as `Read “{text}” as {product_name}: the only catalog lens with that focal length and aperture that mounts on the {body_name}. Confirm the exact model with the seller.`
 
 `caveats` comes from the best lens pair or the memory-card query. The battery requirement adds `limited_battery` when the query reports limited support. Charging has no caveats. The `memory_card` view also carries `required_speed_4k`, a speed-class name or null.
 
@@ -2065,6 +2071,7 @@ When the user confirms a candidate, `confirmations` records its `mention_id`, `l
 
 | Reason | Template |
 |---|---|
+| `ambiguous`, one candidate (a focal length alone, §7.2) | `Ask the seller to confirm the lens is the {candidate name}: it is the only lens in the KITWISE catalog that matches '{text}' and mounts on this camera.` |
 | `ambiguous` | `Ask the seller which version it is: {candidate names joined with " or "}.` |
 | `unknown_variant` | `Ask the seller to confirm the exact model: '{text}'. KITWISE has no catalog entry for this variant.` |
 | `battery_model_unknown` | `Ask the seller for the exact battery model.` |
@@ -2073,6 +2080,7 @@ When the user confirms a candidate, `confirmations` records its `mention_id`, `l
 | `item_condition` | `Ask the seller to confirm that {product name} works. The listing says: '{text}'.` |
 | `not_for_sale` | `Check that this is really for sale: the listing says '{text}'.` |
 | `generic_without_body` | `Ask the seller which camera the {kind label} is for.` (labels: battery, charger, memory card, adapter, lens, camera body) |
+| `no_match`, a lens with no digits in `text` ("the lens") | `Ask the seller which lens comes with it: the listing says '{text}' but does not name the model.` |
 | `no_match` | `Ask the seller for the exact model of '{text}'.` |
 
 **Headlines:**
@@ -2146,6 +2154,7 @@ Won't work
   ! Canon LP-E17 battery is the Canon LP-E17 type; no body in this kit uses it.
 
 Cost: listed $1,265 | to complete +$83–123 | estimated $1,348–1,388 | avoidable $30
+Used-price ranges from US listings, collected 29 November 2026; the sold prices behind them go back to 31 August 2026.
 ```
 
 Additional rules:
@@ -2238,7 +2247,7 @@ Validation runs before any parsing. Mixing a link-only entry with real listings 
   - Width of 1024px or more: two columns, a 380px input panel and a fluid results panel.
   - Narrower: one column.
   - Never scroll horizontally.
-- **Footer:** "Prices are used-price ranges researched in November 2026, not live quotes. Facts are curated for this demo; verify before buying."
+- **Footer:** "Prices are used-price ranges from US listings collected on 29 November 2026, not live quotes. Facts are curated for this demo; verify before buying."
 - **Site pages:** hash-routed views inside `index.html` (the server serves only whitelisted files): Home `#/`, Check a kit `#/check` (also `#kit=<id>` and `#paste`), How it works `#/how`, Guide `#/guide` (four steps, reading the report, tips, and what KITWISE can't read yet), About `#/about`, and Disclaimer & privacy `#/legal`.
 
 ### 11.3 Input panel
