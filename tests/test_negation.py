@@ -52,6 +52,7 @@ CASES = {
     "Nikon Z6 body only. Great battery life.": (["lens"], [["nikon-z6", []]]),
     "Nikon Z6 body. Battery door slightly loose.": ([], [["nikon-z6", []]]),
     "Nikon Z6 body with battery grip.": ([], [["nikon-z6", []]]),
+    "Nikon Z6 body with battery & grip.": ([], [["nikon-z6", ["battery"]]]),
     "Sony a7 III body. Dual SD card slots work fine.": ([], [["sony-a7-iii", []]]),
     "Canon EOS R6 body, missing battery door, battery and charger included.": (
         [], [["canon-eos-r6", ["battery", "charger"]]]),

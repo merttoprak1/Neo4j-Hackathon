@@ -405,6 +405,7 @@ _SD_SHORTHAND = re.compile(r"(?<![a-z0-9])\d+\s?gb\s?sd(?:hc|xc)?(?![a-z0-9])(?!
 
 def _sentences(paragraph: str) -> list[list[str]]:
     """Group a paragraph's clauses into sentences: clauses joined by commas stay together."""
+    paragraph = paragraph.replace("&", " and ")
     # Keep a dollar amount from looking like a camera generation after punctuation is stripped.
     paragraph = re.sub(r"\$\s*(?=\d)", "USD ", paragraph)
     paragraph = _MOUNT_QUALIFIER.sub(r" \1;", paragraph)
