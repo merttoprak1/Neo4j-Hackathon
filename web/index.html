@@ -122,7 +122,7 @@
           <div><strong>310</strong><span>camera parts</span></div>
           <div><strong data-health="nodes">1743</strong><span>camera graph nodes</span></div>
           <div><strong>343</strong><span>PC parts</span></div>
-          <div><strong data-pc-health="nodes">1770</strong><span>PC graph nodes</span></div>
+          <div><strong data-pc-health="nodes">1805</strong><span>PC graph nodes</span></div>
         </section>
 
         <section class="section" aria-labelledby="catalogs-title">
@@ -576,7 +576,8 @@ relate / kitwise-demo</pre>
               <li><strong>Only catalog products.</strong> The catalog covers 72 mirrorless bodies on Sony E, Canon RF, Nikon Z and Fujifilm X. An EOS R5 C stays UNKNOWN in both reading modes.</li>
               <li><strong>Unusual wording.</strong> KITWISE reads “Charger? nah” and “everything but the charger” as exclusions. If the wording leaves an accessory unclear, KITWISE asks the seller.</li>
               <li><strong>Unnamed cards.</strong> “128GB memory card” leaves the format unknown. State the format, for example SD, XQD or CFexpress Type B, so KITWISE can check it.</li>
-              <li><strong>Names it has never seen.</strong> A model code it can't match, such as “R8” or “G9 II”, is reported as UNKNOWN. A name spelled out in words, such as “Zed 6 mark two”, can be missed altogether.</li>
+              <li><strong>Names it has never seen.</strong> A model code it can't match, such as “OM-1” or “G9 II”, is reported as UNKNOWN. A name spelled out in words, such as “Zed 6 mark two”, can be missed altogether.</li>
+              <li><strong>A lens named only by its spec</strong>, as in “Z6 II with 24-70mm f/4”, is read only when exactly one catalog lens with that focal length and aperture fits the camera, and What KITWISE read says “Read … as …” so you can check it. A focal length alone (“with 24-50mm lens”) is never read as a product; when one catalog lens fits, the question names it for you or the seller to confirm.</li>
               <li><strong>A number right after a model name</strong>, as in “Z6 2”, is never guessed. It stays UNKNOWN.</li>
               <li><strong>Facts and prices are curated for this demo.</strong> See <a href="#/legal">Disclaimer &amp; privacy</a>.</li>
             </ul>
@@ -669,13 +670,13 @@ relate / kitwise-demo</pre>
             </section>
             <section id="legal-prices" class="legal-section">
               <h2><svg class="icon"><use href="#i-cart"></use></svg>Prices are ranges</h2>
-              <p>Every price is a used-price range from US listings collected on 29 November 2026 (sold prices go back to 31 August 2026); parts with no market data carry an estimated range. KITWISE doesn't check live marketplace prices, availability, shipping or fees. Totals marked “not final” include unknowns or unpriced listings.</p>
+              <p>Every price is a used-price range from US listings collected on 29 November 2026 (PC sold prices go back to 31 August 2026); parts with no market data carry an estimated range. KITWISE doesn't check live marketplace prices, availability, shipping or fees. Totals marked “not final” include unknowns or unpriced listings.</p>
             </section>
             <section id="legal-catalog" class="legal-section">
               <h2><svg class="icon"><use href="#i-book"></use></svg>Catalog limits</h2>
               <ul>
                 <li>Only products in the catalog are known. Everything else is reported as UNKNOWN.</li>
-                <li>PC parts: BIOS support is set per chipset, so a board made after a processor launched may still be asked about. A graphics card named only by its chip ("RTX 3080") has no known length.</li>
+                <li>PC parts: BIOS support is set per chipset, and per board only where the maker confirms it (MSI's B450 MAX boards run Ryzen 3000 out of the box), so a board made after a processor launched may still be asked about. A graphics card named only by its chip ("RTX 3080") has no known length.</li>
                 <li>The offline reader reads English listings and common wording. The <a href="#/guide">Guide</a> lists what it can't read yet.</li>
                 <li>The 4K card speed is the minimum for each body's standard 4K recording. Higher-bitrate modes can need faster cards.</li>
                 <li>Batteries are grouped by family. Some bodies charge in camera only with the newest member of a family.</li>
