@@ -20,86 +20,86 @@ Line numbers are lines of this file; read a section by its range. Edits shift th
 **Graph model and seed data**
 - L284-285 4. Graph model
 - L286-308 4.1 Node labels
-- L309-334 4.2 Relationships
-- L335-355 4.3 What the graph encodes (compatibility semantics)
-- L356-359 4.4 Constraints
-- L360-388 4.5 Expected counts (gate values)
-- L389-390 5. Seed data (copy exactly)
-- L391-716 5.1 `data/seed/catalog.json`
-- L717-751 5.2 `data/seed/listings.json`
-- L752-767 5.3 Data notes (put a short version in the README's limitations)
+- L309-335 4.2 Relationships
+- L336-361 4.3 What the graph encodes (compatibility semantics)
+- L362-365 4.4 Constraints
+- L366-395 4.5 Expected counts (gate values)
+- L396-397 5. Seed data (copy exactly)
+- L398-839 5.1 `data/seed/catalog.json`
+- L840-874 5.2 `data/seed/listings.json`
+- L875-900 5.3 Data notes (put a short version in the README's limitations)
 
 **Build, parsing, evaluation**
-- L768-769 6. Build pipeline
-- L770-796 6.1 `scripts/build_graph.py`: behavior contract
-- L797-964 6.2 Build Cypher (`kitwise/queries.py`, copy exactly)
-- L965-992 6.3 Inspection and fingerprint Cypher (copy exactly)
-- L993-1009 6.4 `kitwise/store.py`: contract
-- L1010-1013 7. Parsing
-- L1014-1070 7.1 Constants (`kitwise/parser_rules.py`, copy exactly)
-- L1071-1138 7.2 Rules parser: `parse_listing(listing_id, raw_text, vocab) -> ParsedListing`
-- L1139-1148 7.3 `ParsedListing` (JSON contract)
-- L1149-1201 7.4 Gemini reading, merged with the rules
-- L1202-1207 7.5 Pasted text
-- L1208-1209 8. Evaluation engine: `kitwise/engine.py`
-- L1210-1217 8.1 Inputs
-- L1218-1250 8.2 Parameters and query sequence
-- L1251-1660 8.3 Evaluation Cypher (`kitwise/queries.py`, copy exactly)
-- L1661-1683 8.4 Verdict precedence (the only decision logic in Python)
-- L1684-1716 8.5 Report JSON (the shape for the API, `--json` and the UI)
-- L1717-1807 8.6 Sentence templates (exact strings)
+- L901-902 6. Build pipeline
+- L903-929 6.1 `scripts/build_graph.py`: behavior contract
+- L930-1121 6.2 Build Cypher (`kitwise/queries.py`, copy exactly)
+- L1122-1149 6.3 Inspection and fingerprint Cypher (copy exactly)
+- L1150-1166 6.4 `kitwise/store.py`: contract
+- L1167-1170 7. Parsing
+- L1171-1256 7.1 Constants (`kitwise/parser_rules.py`, copy exactly)
+- L1257-1328 7.2 Rules parser: `parse_listing(listing_id, raw_text, vocab) -> ParsedListing`
+- L1329-1338 7.3 `ParsedListing` (JSON contract)
+- L1339-1391 7.4 Gemini reading, merged with the rules
+- L1392-1397 7.5 Pasted text
+- L1398-1399 8. Evaluation engine: `kitwise/engine.py`
+- L1400-1407 8.1 Inputs
+- L1408-1441 8.2 Parameters and query sequence
+- L1442-1925 8.3 Evaluation Cypher (`kitwise/queries.py`, copy exactly)
+- L1926-1948 8.4 Verdict precedence (the only decision logic in Python)
+- L1949-1990 8.5 Report JSON (the shape for the API, `--json` and the UI)
+- L1991-2102 8.6 Sentence templates (exact strings)
 
 **CLI, API, web, agents, README**
-- L1808-1809 9. CLI: `python -m kitwise <command>`
-- L1810-1834 9.1 Commands
-- L1835-1868 9.2 Text report format
-- L1869-1890 9.3 Example files
-- L1891-1930 10. HTTP API: `kitwise/server.py`
-- L1931-1932 11. Web UI: `web/index.html`, `web/app.js`, `web/styles.css`
-- L1933-1939 11.1 Principles
-- L1940-1952 11.2 Layout
-- L1953-1977 11.3 Input panel
-- L1978-2008 11.4 Results panel, top to bottom
-- L2009-2017 11.5 Evidence strip
-- L2018-2023 11.6 States
-- L2024-2032 11.7 Theme tokens
-- L2033-2050 11.8 Manual QA checklist (include it in your phase 6 report)
-- L2051-2097 11.9 Graph view: `web/graph.js` (no libraries)
-- L2098-2099 12. Agent and Neo4j tool access
-- L2100-2113 12.1 `.mcp.json` (Claude Code project config)
-- L2114-2132 12.2 Codex configuration (a README snippet for humans)
-- L2133-2185 12.3 Neo4j Browser on the Relate store
-- L2186-2228 12.4 Optional: push to a Neo4j Sandbox or Aura (the owner runs it)
-- L2229-2256 12.5 Optional: an NVL snapshot for the README (the owner runs it; Python 3.11+)
-- L2257-2258 13. README
-- L2259-2331 13.1 Required structure
-- L2332-2345 13.2 `scripts/check_readme.py`
+- L2103-2104 9. CLI: `python -m kitwise <command>`
+- L2105-2129 9.1 Commands
+- L2130-2164 9.2 Text report format
+- L2165-2186 9.3 Example files
+- L2187-2230 10. HTTP API: `kitwise/server.py`
+- L2231-2232 11. Web UI: `web/index.html`, `web/app.js`, `web/styles.css`
+- L2233-2239 11.1 Principles
+- L2240-2252 11.2 Layout
+- L2253-2277 11.3 Input panel
+- L2278-2308 11.4 Results panel, top to bottom
+- L2309-2317 11.5 Evidence strip
+- L2318-2323 11.6 States
+- L2324-2332 11.7 Theme tokens
+- L2333-2350 11.8 Manual QA checklist (include it in your phase 6 report)
+- L2351-2397 11.9 Graph view: `web/graph.js` (no libraries)
+- L2398-2399 12. Agent and Neo4j tool access
+- L2400-2413 12.1 `.mcp.json` (Claude Code project config)
+- L2414-2432 12.2 Codex configuration (a README snippet for humans)
+- L2433-2485 12.3 Neo4j Browser on the Relate store
+- L2486-2528 12.4 Optional: push to a Neo4j Sandbox or Aura (the owner runs it)
+- L2529-2556 12.5 Optional: an NVL snapshot for the README (the owner runs it; Python 3.11+)
+- L2557-2558 13. README
+- L2559-2631 13.1 Required structure
+- L2632-2645 13.2 `scripts/check_readme.py`
 
 **Phases and golden tests**
-- L2346-2352 14. Phased build plan and verification gates
-- L2353-2367 Phase 0: Bootstrap
-- L2368-2393 Phase 1: Seed data, store and build
-- L2394-2409 Phase 2: Rules parser
-- L2410-2431 Phase 3: Evaluation engine
-- L2432-2452 Phase 4: CLI
-- L2453-2478 Phase 5: HTTP API
-- L2479-2495 Phase 6: Web UI
-- L2496-2509 Phase 7: Optional LLM extraction
-- L2510-2544 Phase 8: Agent and Neo4j tool access
-- L2545-2570 Phase 9: README, fresh-clone smoke test and submission
-- L2571-2572 15. Acceptance tests and golden expectations
-- L2573-2609 15.1 `tests/golden/parsed_listings.json`
-- L2610-2751 15.2 `tests/golden/kits.json`
-- L2752-2758 15.3 Evidence golden (kit-b, lens requirement)
-- L2759-2768 15.4 Pasted-text cases
-- L2769-2801 15.5 Graph golden (kit-b, `report["graph"]`)
-- L2802-2817 15.6 Saved Neo4j Browser queries (`tests/test_browser_queries.py`)
+- L2646-2652 14. Phased build plan and verification gates
+- L2653-2667 Phase 0: Bootstrap
+- L2668-2693 Phase 1: Seed data, store and build
+- L2694-2709 Phase 2: Rules parser
+- L2710-2731 Phase 3: Evaluation engine
+- L2732-2752 Phase 4: CLI
+- L2753-2778 Phase 5: HTTP API
+- L2779-2795 Phase 6: Web UI
+- L2796-2809 Phase 7: Optional LLM extraction
+- L2810-2844 Phase 8: Agent and Neo4j tool access
+- L2845-2870 Phase 9: README, fresh-clone smoke test and submission
+- L2871-2872 15. Acceptance tests and golden expectations
+- L2873-2909 15.1 `tests/golden/parsed_listings.json`
+- L2910-3051 15.2 `tests/golden/kits.json`
+- L3052-3058 15.3 Evidence golden (kit-b, lens requirement)
+- L3059-3068 15.4 Pasted-text cases
+- L3069-3101 15.5 Graph golden (kit-b, `report["graph"]`)
+- L3102-3117 15.6 Saved Neo4j Browser queries (`tests/test_browser_queries.py`)
 
 **Demo, submission, handoff**
-- L2818-2831 16. Demo video script (about 1:55; the owner records it)
-- L2832-2845 17. Devpost submission checklist
-- L2846-2865 18. Risks and mitigations
-- L2866-2917 19. Codex handoff prompt
+- L3118-3130 16. Demo video script (about 1:45; the owner records it)
+- L3131-3152 17. Devpost submission checklist
+- L3153-3172 18. Risks and mitigations
+- L3173-3224 19. Codex handoff prompt
 <!-- /shard-pro:contents -->
 
 **This is the build plan for OpenAI Codex. Read `AGENTS.md` first; it holds the rules.**
