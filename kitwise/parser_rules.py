@@ -102,7 +102,10 @@ LENS_LIKE_RE = re.compile(
 GENERIC_KEYWORD_RES = (
     ("battery", re.compile(r"(?<![a-z0-9])(?:bat{1,2}[ae]?r{1,2}(?:y|ies|ys)|batts?)(?![a-z0-9])")),
     ("charger", re.compile(r"(?<![a-z0-9])(?:cha?r?ge?rs?)(?![a-z0-9])")),
-    ("memory_card", re.compile(r"(?<![a-z0-9])(?:memory cards?|\d+\s?gb cards?)(?![a-z0-9])")),
+    ("memory_card", re.compile(
+        r"(?<![a-z0-9])(?:memory cards?|\d+\s?gb cards?|"
+        r"(?:\d+(?:\s*x)?\s+cfexpress(?:\s+\d+\s?gb)?|cfexpress\s+\d+\s?gb)(?: cards?)?)(?![a-z0-9])"
+    )),
     ("adapter", re.compile(r"(?<![a-z0-9])adapters?(?![a-z0-9])")),
 )
 EXCLUDES_LENS_RE = re.compile(
@@ -400,7 +403,12 @@ _NO_MARK = re.compile("[ \t]*[\u274c\u2716\u2717\u2718\U0001F6AB\u26d4\u274e]\uf
 _YES_MARK_LEAD = re.compile("(^|\n)[ \t]*[\u2705\u2714\u2611\u2713]\ufe0f?[ \t]*")
 _YES_MARK = re.compile("[ \t]*[\u2705\u2714\u2611\u2713]\ufe0f?")
 # "16gb sd" and "64GB SDXC" name an SD card even without the word "card".
-_SD_SHORTHAND = re.compile(r"(?<![a-z0-9])\d+\s?gb\s?sd(?:hc|xc)?(?![a-z0-9])(?!\s*cards?(?![a-z0-9]))", re.IGNORECASE)
+_SD_SHORTHAND = re.compile(r"(?<![a-z0-9])\d+\s?(?:gb|gigs?)\s?sd(?:hc|xc)?(?![a-z0-9])(?!\s*cards?(?![a-z0-9]))", re.IGNORECASE)
+_CFE_TYPE = re.compile(r"\bcfe\s+(?:type\s+)?([ab])\b", re.IGNORECASE)
+# Capacity and brand alone may describe a USB drive. Ask when they form a bundle item.
+_UNSPECIFIED_STORAGE = re.compile(
+    r"(?:^|\b(?:with|includes?|including|and|w/)\s+|\+\s*)(\d+\s?gb sandisk|sandisk \d+\s?gb)\.?$"
+)
 
 
 def _sentences(paragraph: str) -> list[list[str]]:
@@ -415,6 +423,7 @@ def _sentences(paragraph: str) -> list[list[str]]:
     paragraph = _YES_MARK_LEAD.sub(r"\1", paragraph)
     paragraph = _YES_MARK.sub(" included", paragraph)
     paragraph = _SD_SHORTHAND.sub(lambda match: match.group(0) + " card", paragraph)
+    paragraph = _CFE_TYPE.sub(r"CFexpress type \1", paragraph)
     sentences: list[list[str]] = [[]]
     for index, part in enumerate(_CLAUSE_PARTS_RE.split(NEGATIVE_ANSWER_RE.sub(" not included.", paragraph))):
         if index % 2:
@@ -897,6 +906,9 @@ def parse_listing(listing_id: str, raw_text: str, vocab: Vocabulary) -> dict:
         _rated_sd_card(clause, offers, offer_start, unambiguous_kinds, is_negated, vocab)
         hits_before = len(generic_hits)
         _generic_keywords(clause, spans, unambiguous_kinds, generic_hits, tokens, is_negated, unresolved)
+        storage = _UNSPECIFIED_STORAGE.search(clause)
+        if storage:
+            unresolved.append(_unclear(storage.group(1), "memory_card"))
         if EVERYTHING_RE.search(clause) and any(offer["kind"] == "body" for offer in offers):
             named = {hit["kind"] for hit in generic_hits[hits_before:]} | set(unambiguous_kinds)
             for kind in ("battery", "charger"):

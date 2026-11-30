@@ -22,6 +22,34 @@ class ListingEdgeCaseTests(unittest.TestCase):
     def _parse(self, text: str) -> dict:
         return parse_listing("P1", text, self.vocab)
 
+    def test_card_shorthand_uses_only_the_stated_format(self) -> None:
+        for phrase, product in (("32 gigs SD", "generic-sd"), ("CFE B 256GB", "generic-cfexpress-b"),
+                                ("CFE A 80GB", "generic-cfexpress-a")):
+            with self.subTest(phrase=phrase):
+                offers = self._parse("Canon R5, " + phrase)["offers"]
+                self.assertEqual([offer["product_id"] for offer in offers], ["canon-eos-r5", product])
+
+        for phrase in ("3 CFexpress", "CFexpress 256GB"):
+            with self.subTest(phrase=phrase):
+                text = "Canon R5, " + phrase
+                self.assertEqual(self._parse(text)["offers"], [
+                    {"product_id": "canon-eos-r5", "position": 0, "includes": ["memory_card"]},
+                ])
+                report = _evaluate_text(self.store, self.vocab, text)
+                self.assertEqual(_requirement(report, "memory_card")["status"], "UNKNOWN")
+
+    def test_ambiguous_storage_and_card_features(self) -> None:
+        parsed = self._parse("Canon R5, 128GB SanDisk")
+        self.assertEqual(parsed["offers"][0]["includes"], [])
+        self.assertEqual([item["kind_hint"] for item in parsed["unresolved"]], ["memory_card"])
+        for phrase in ("2 CFexpress slots", "CFexpress 256GB reader", "128GB SanDisk USB drive"):
+            with self.subTest(phrase=phrase):
+                parsed = self._parse("Canon R5, " + phrase)
+                self.assertEqual(parsed["offers"][0]["includes"], [])
+                self.assertEqual(parsed["unresolved"], [])
+        parsed = self._parse("Canon R5, without CFexpress 256GB")
+        self.assertEqual(parsed["excluded"], ["memory_card"])
+
     def test_gigabytes_then_sd_is_an_sd_card(self) -> None:
         for text in ("Nikon D3500 + AF-P 18-55 VR kit lens, battery + charger, 16gb sd. $380",
                      "Nikon D3500 + AF-P 18-55 VR kit lens, battery + charger, 64GB SDXC. $380"):
