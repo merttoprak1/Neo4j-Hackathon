@@ -382,6 +382,61 @@ _SIZE_WORDS = {
 }
 
 
+# Series words a board's name can start with ("ASUS TUF Gaming", "MSI MAG", "ROG Strix"). "gaming" and "pro"
+# name a series only after a brand or another series word: "gaming b550 board" names no model.
+_BOARD_SERIES_WORDS = frozenset({"rog", "strix", "tuf", "prime", "proart", "mag", "mpg", "meg", "gaming", "pro"})
+_BOARD_COMMON_WORDS = frozenset({"gaming", "pro"})
+# Words in a board's name that do not identify a model on their own ("b650 wifi", "b550 v2").
+_BOARD_FEATURE_WORDS = frozenset({"wifi", "wi-fi", "wifi6", "wifi6e", "wifi7", "ax", "ac", "v2", "v3", "d4", "d5"})
+# Words that end a board's name after its chipset: joins, other parts, sizes, prices and sale words.
+_BOARD_NAME_STOP_RE = re.compile(
+    r"[+&].*|\d{2,}.*|.*\d(?:gb|tb|mhz|mt/s|w)|"
+    r"(?:and|with|w/?|or|for|in|on|from|to|the|an?|is|are|has|have|will|includes?|including|comes?|no|not|"
+    r"without|but|also|each|motherboards?|mobo|mb|board|mainboard|e-?atx|m-?atx|micro(?:-atx)?|mini(?:-itx)?|itx|"
+    r"atx|combo|bundle|kit|cpu|processor|ram|memory|gpu|graphics|ssd|nvme|hdd|psu|case|cooler|fans?|ddr[45]|"
+    r"am[45]|lga\d*|socket|chipset|new|used|mint|tested|working|works|excellent|good|great|condition|open|box|"
+    r"boxed|sealed|only|usd|obo|free|shipping|shipped|price|warranty|bios|updated|flashed|supports?|ready|ryzen|"
+    r"intel|amd|nvidia|core|rtx|gtx|rx|arc|radeon|geforce|[ri][3579](?:-.*)?|pc|build|rig|computer|desktop|"
+    r"tower|system|setup)"
+)
+_PC_WORDS = frozenset({"pc", "build", "rig", "computer", "desktop", "tower", "system", "setup"})
+
+
+def _board_name(
+    tokens: list[tuple[str, int, int]], start: int, end: int, vocab: PcVocabulary
+) -> tuple[str, tuple[int, int], bool]:
+    """Return a board's name around its chipset, its span, and whether the name identifies a model.
+
+    "gigabyte b650 eagle ax" and "asus tuf b650e-e wifi" name a model; "b650", "asus b650" and
+    "b650 wifi" name only a chipset, so the seller is asked which board it is.
+    """
+    index = next(i for i, (_word, first, last) in enumerate(tokens) if first <= start < last)
+    rest = tokens[index][0][end - tokens[index][1]:].strip("-")
+    named = len(re.sub(r"[^a-z]", "", rest)) >= 2  # "b650-plus", "b650-creator"; not "b550-a"
+    first = index
+    while first > 0 and index - first < 2 and tokens[first - 1][0] in _BOARD_SERIES_WORDS:
+        first -= 1
+    series = [word for word, _start, _end in tokens[first:index]]
+    brands = {keyword for keyword, _brand_id, _pattern in vocab.brand_keywords if " " not in keyword}
+    if first > 0 and tokens[first - 1][0] in brands:
+        first -= 1
+    elif series and set(series) <= _BOARD_COMMON_WORDS:
+        first, series = index, []
+    named = named or any(word not in _BOARD_COMMON_WORDS for word in series) or (bool(series) and first < index - len(series))
+    last = index
+    while last + 1 < len(tokens) and last - index < 5 and not _BOARD_NAME_STOP_RE.fullmatch(tokens[last + 1][0]):
+        last += 1
+    while last > index and last + 1 < len(tokens) and tokens[last + 1][0] in _PC_WORDS \
+            and tokens[last][0] in ("gaming", "custom"):
+        last -= 1  # "b550 gaming pc": "gaming" belongs to "gaming pc"
+    after = [word for word, _start, _end in tokens[index + 1:last + 1]]
+    named = named or any(word not in _BOARD_FEATURE_WORDS and not word.isdigit() for word in after)
+    span_start = tokens[first][1] if first < index else start
+    span_end = tokens[last][2]
+    words = [word for word, _start, _end in tokens[first:index]] + [tokens[index][0][start - tokens[index][1]:]] + after
+    return " ".join(words), (span_start, span_end), named
+
+
 def _with_brand(clause: str, start: int, words: str, kind: str, vocab: PcVocabulary) -> str:
     """Return ``words`` with the size or brand just before them: "240mm aio", "gigabyte motherboard"."""
     before = clause[:start].split()[-2:]
@@ -541,7 +596,16 @@ def parse_pc_listing(listing_id: str, raw_text: str, vocab: PcVocabulary) -> dic
                 if is_negated(match.span(), False) == OUT:
                     _add(excluded, kind)
                     continue
-                unresolved.append(_mention(match.group(0), kind, "no_match"))
+                if kind == "motherboard":
+                    # Quote the board's whole name ("gigabyte b650 eagle ax"), not just its chipset
+                    text, span, model_named = _board_name(tokens, match.start(), match.end(), vocab)
+                    spans.append(span)
+                    mention = _mention(text, kind, "no_match")
+                    if model_named:
+                        mention["model_named"] = True
+                    unresolved.append(mention)
+                else:
+                    unresolved.append(_mention(match.group(0), kind, "no_match"))
                 clause_kinds.add(kind)
         for kind, pattern in GENERIC_KIND_RES:
             for match in pattern.finditer(clause):
@@ -637,10 +701,15 @@ def _looks_complete(raw_text: str, kinds: set[str]) -> bool:
     return len(_MONEY_RE.findall(raw_text)) <= 1 and not PER_ITEM_PRICE_RE.search(raw_text)
 
 
-def _drop_repeats(items: list[dict]) -> list[dict]:
+_CHIPSET_CORE_RE = re.compile(r"(?<![a-z0-9])([abhxz]\d{3})")
+
+
+def _drop_repeats(items: list[dict], board_chipsets: set[str] = frozenset()) -> list[dict]:
     """Drop a "which model?" mention that a longer one of the same kind repeats ("b650" and "TUF B650-E").
 
     Sellers name a part in the title and again, more exactly, in the description: one question is enough.
+    A board known only by its chipset ("b650") is also dropped when the listing names a board with that
+    chipset, in the catalog (``board_chipsets``) or not ("Gigabyte B650M Aorus Elite AX").
     """
     open_reasons = ("no_match", "unknown_variant")
 
@@ -650,15 +719,26 @@ def _drop_repeats(items: list[dict]) -> list[dict]:
     def inside(short: list[str], long: list[str]) -> bool:
         return any(long[start:start + len(short)] == short for start in range(len(long) - len(short) + 1))
 
+    def chipset(item: dict) -> str | None:
+        found = _CHIPSET_CORE_RE.search(normalize(item["text"]))
+        return found.group(1) if found and item["kind_hint"] == "motherboard" else None
+
+    def bare_board(item: dict) -> bool:
+        return item["reason"] == "no_match" and chipset(item) is not None and not item.get("model_named")
+
     kept = []
     for index, item in enumerate(items):
         mine = words(item)
         repeated = item["reason"] in open_reasons and item["kind_hint"] and any(
             other_index != index and other["kind_hint"] == item["kind_hint"] and other["reason"] in open_reasons
             and (len(words(other)) > len(mine) and inside(mine, words(other))
-                 or ("".join(words(other)) == "".join(mine) and other_index < index))
+                 or ("".join(words(other)) == "".join(mine) and other_index < index)
+                 or (bare_board(item) and chipset(other) == chipset(item)
+                     and (other.get("model_named") or len("".join(words(other))) > len("".join(mine)))))
             for other_index, other in enumerate(items)
         )
+        if bare_board(item) and chipset(item) in board_chipsets:
+            repeated = True
         if not repeated:
             kept.append(item)
     return kept
@@ -699,21 +779,30 @@ def _finalize(
         final_offers.append({"product_id": offer["product_id"], "position": position, "includes": includes})
     seen: set[tuple[str, Any, str]] = set()
     final_unresolved: list[dict] = []
-    for item in _drop_repeats(unresolved):
+    board_chipsets = {
+        found.group(1)
+        for offer in offers if offer.get("kind") == "motherboard"
+        for alias in vocab.product_aliases.get(offer["product_id"], [])
+        for found in [_CHIPSET_CORE_RE.search(alias)] if found
+    }
+    for item in _drop_repeats(unresolved, board_chipsets):
         key = (item["text"], item["kind_hint"], item["reason"])
         if key in seen:
             continue
         seen.add(key)
         text = trim_trailing_words(PRICE_WORDS_RE.sub("", item["text"]).strip() or item["text"])
         suggestions = vocab.suggest(text, item["kind_hint"]) if item["reason"] in ("no_match", "unknown_variant") else []
-        final_unresolved.append({
+        entry = {
             "id": listing_id + "-U" + str(len(final_unresolved) + 1),
             "text": text,
             "kind_hint": item["kind_hint"],
             "reason": item["reason"],
             "candidates": sorted(item["candidates"]),
             "suggestions": suggestions,
-        })
+        }
+        if item.get("model_named"):
+            entry["model_named"] = True  # the seller named the model; the question asks for its specs instead
+        final_unresolved.append(entry)
     return {
         "id": listing_id,
         "title": _title(raw_text),

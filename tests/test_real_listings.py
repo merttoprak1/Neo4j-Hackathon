@@ -35,7 +35,7 @@ EXPECTED = {
     # Processor + board + RAM combos: the rest of the PC is missing, and the graphics card fix is from the
     # processor's era (an RTX 2060 for a Ryzen 5000, not a GTX 1070)
     "J5": ("UNKNOWN", ["amd-ryzen-7-5800x3d", "generic-ddr4"], [("no_match", "b550m")], []),
-    "J6": ("UNKNOWN", ["amd-ryzen-7-5800x3d", "generic-ddr4"], [("no_match", "b550")], []),
+    "J6": ("UNKNOWN", ["amd-ryzen-7-5800x3d", "generic-ddr4"], [("no_match", "aorus b550")], []),
     "J7": ("NEEDS_PARTS", ["amd-ryzen-7-5800x3d", "asus-rog-strix-b550-f-gaming"],
            [("no_match", "32 gb ram"), BIOS_5800X3D], COMBO_FIXES),
     "J8": ("NEEDS_PARTS", ["amd-ryzen-7-5800x3d", "msi-mag-b550-tomahawk-max-wifi"],
@@ -43,7 +43,9 @@ EXPECTED = {
     "J9": ("NEEDS_PARTS", ["amd-ryzen-7-5800x3d", "msi-b450-a-pro", "generic-ddr4"], [BIOS_5800X3D], COMBO_FIXES),
     "J10": ("NEEDS_PARTS", ["asrock-x570-phantom-gaming-4", "amd-ryzen-7-5800x3d", "generic-ddr4"], [BIOS_5800X3D],
             COMBO_FIXES),
-    "J11": ("UNKNOWN", ["amd-ryzen-7-5800x"], [("no_match", "32gb 2x16gb of 3200mhz"), ("no_match", "b550m")], []),
+    # "asus b550m zaku ii": the seller named the board, so the question quotes it whole and asks for its specs
+    "J11": ("UNKNOWN", ["amd-ryzen-7-5800x"], [("no_match", "32gb 2x16gb of 3200mhz"), ("no_match", "asus b550m zaku ii")],
+            []),
     "J12": ("UNKNOWN", ["amd-ryzen-5-5600x3d", "gpu-rtx-3080", "generic-ssd", "generic-ddr4"], [("prebuilt", "custom pc")], []),
     "J13": ("UNKNOWN", ["intel-core-i5-12600k", "gpu-rtx-3070"], [("prebuilt", "gaming pc")], []),
     "J14": ("UNKNOWN", ["intel-core-i5-12600k", "gpu-rtx-3070"], [("prebuilt", "full pc")], []),
@@ -201,13 +203,13 @@ HOLDOUT_EXPECTED = {
     "H3": ("UNKNOWN", ["gpu-rtx-4060", "amd-ryzen-5-7600x", "generic-nvme-ssd", "generic-ddr5"],
            [("no_match", "240mm aio"), COMPLETE_PC_BY_NAME], []),
     "H4": ("UNKNOWN", ["amd-ryzen-7-5700x3d"], [("no_match", "b550")], []),
-    "H5": ("UNKNOWN", ["amd-ryzen-7-5700x3d", "generic-ddr4"], [("no_match", "b550")], []),
-    "H6": ("UNKNOWN", ["amd-ryzen-7-5700x", "generic-ddr4"], [("no_match", "b550")], []),
+    "H5": ("UNKNOWN", ["amd-ryzen-7-5700x3d", "generic-ddr4"], [("no_match", "gigabyte b550")], []),
+    "H6": ("UNKNOWN", ["amd-ryzen-7-5700x", "generic-ddr4"], [("no_match", "msi b550")], []),
     "H7": ("UNKNOWN", ["amd-ryzen-7-5700x"], [("no_match", "32 gb 3200"), ("no_match", "b550")], []),
     "H8": ("UNKNOWN", ["amd-ryzen-5-5600x3d", "samsung-980-pro", "generic-ddr4"],
            [("no_match", "rx 6700"), ("no_match", "b550"), COMPLETE_PC_BY_NAME], []),
     "H9": ("UNKNOWN", ["amd-ryzen-7-5700x3d", "gpu-arc-b580"], [("no_match", "mid tower"), COMPLETE_PC_BY_NAME], []),
-    "H10": ("UNKNOWN", ["amd-ryzen-7-5700x", "generic-ddr4"], [("no_match", "b550m")], []),
+    "H10": ("UNKNOWN", ["amd-ryzen-7-5700x", "generic-ddr4"], [("no_match", "gigabyte b550m")], []),
     "H11": ("NO_BODY", ["amd-ryzen-7-5700x", "gpu-rtx-3060"], [], []),
     # "5700x 32gb ram" is a processor and a 32 GB kit, not 5,700 sticks
     "H12": ("UNKNOWN", ["amd-ryzen-7-5700x"], [("no_match", "32gb ram"), ("no_match", "b450")], []),
@@ -523,6 +525,49 @@ class NewRuleBoundaryTests(unittest.TestCase):
         for text in ("ASUS TUF Gaming B650-E WiFi $250", "ASUS TUF B650 E WIFI $250", "asus-tuf-gaming-b650-e-wifi $250"):
             with self.subTest(text=text):
                 self.assertEqual(self.pc_read(text), (["asus-tuf-gaming-b650-e-wifi"], []))
+
+    def test_a_named_board_outside_the_catalog_is_quoted_whole_and_asked_for_its_specs(self) -> None:
+        """Live listings Jawa 115049 and 23821: the seller names the exact board, which KITWISE does not know.
+        The question quotes the whole name and asks for what the fit check needs, not for the model again."""
+        def board_asks(text: str) -> list[tuple[str, str]]:
+            report = evaluate_pc(self.pc, kit_from_parsed([parse_pc_listing("T", text, self.pc_vocab)]))
+            return [(item["text"], item["ask_seller"]) for item in report["unknowns"] if item["kind_hint"] == "motherboard"]
+
+        self.assertEqual(
+            board_asks("Motherboard + CPU Bundle - Ryzen 5 7600X, GigaByte B650 Eagle AX\n$259.99"),
+            [("gigabyte b650 eagle ax", "Ask the seller for the memory type (DDR4 or DDR5) and size (ATX, Micro-ATX or "
+              "Mini-ITX) of the 'gigabyte b650 eagle ax', or check its spec sheet: KITWISE has no catalog entry for "
+              "this motherboard, so it cannot check its fit.")])
+        for text, name in (("ASUS TUF B650E-E WIFI + Ryzen 5 7600X3D $900", "asus tuf b650e-e wifi"),
+                           ("MSI PRO B760M-E WIFI $110", "msi pro b760m-e wifi"),
+                           ("ASUS Prime B650M-A II $130", "asus prime b650m-a ii"),
+                           ("Gigabyte X670 Aorus Elite AX $200", "gigabyte x670 aorus elite ax")):
+            with self.subTest(text=text):
+                asks = board_asks(text)
+                self.assertEqual([quote for quote, _ask in asks], [name])
+                self.assertNotIn("exact", asks[0][1])
+        # A chipset, alone or with only a brand or Wi-Fi, names no model: the seller is asked which board
+        for text, quote in (("Ryzen 7 5700X + B550 board $200", "b550"), ("asus b650 board $120", "asus b650"),
+                            ("MSI B650 WiFi $120", "msi b650 wifi"), ("gaming b550 board $90", "b550"),
+                            ("B550 gaming pc with RTX 3070 and Ryzen 5 5600 $700", "b550")):
+            with self.subTest(text=text):
+                self.assertEqual(board_asks(text), [(quote, "Ask the seller for the exact motherboard model: the listing "
+                                                            "says '%s'." % quote)])
+
+    def test_a_board_in_the_title_and_the_description_is_asked_about_once(self) -> None:
+        """Live listing Jawa 23821: "B650" in the title and "Gigabyte B650M Aorus Elite AX" below are one board."""
+        offers, asks = self.pc_read(
+            "Bundle! R5 7600 + B650 +32GB DDR5 5600 + 500GB NVME SSD\n"
+            "This combo will include the R5 7600, A Gigabyte B650M Aorus Elite AX Motherboard\n"
+            "As well as the original, unused AMD stock cooler for the CPU.\n$400.00")
+        self.assertEqual(offers, ["amd-ryzen-5-7600", "generic-nvme-ssd", "generic-ddr5", "amd-wraith-stealth"])
+        self.assertEqual(asks, [("no_match", "gigabyte b650m aorus elite ax")])
+        # A chipset in the title and a catalog board with it below: no question at all
+        self.assertEqual(self.pc_read("Ryzen 5 7600 + B650 combo\nIncludes MSI PRO B650-P WIFI $300"),
+                         (["amd-ryzen-5-7600", "msi-pro-b650-p-wifi"], []))
+        # Two chipsets stay two questions, and a different chipset is not dropped for a catalog board
+        self.assertEqual(self.pc_read("B550 board $80, B650M board $110")[1], [("no_match", "b550"), ("no_match", "b650m")])
+        self.assertEqual(self.pc_read("MSI PRO B650-P WIFI $150. Also a B550 board $80")[1], [("no_match", "b550")])
 
     def test_a_board_named_twice_is_asked_about_once(self) -> None:
         self.assertEqual(self.pc_read("Ryzen 7 7800X3D with a B650 board. The board is a B650-E. $400")[1],

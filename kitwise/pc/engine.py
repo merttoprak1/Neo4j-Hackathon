@@ -193,6 +193,11 @@ def _ask_seller(item: dict, candidate_names: list[str]) -> str:
     if reason == "gpu_length_unknown":
         return (f"Ask the seller for the exact model or the length of the {item['gpu_chip_name']} card: "
                 f"{item['case_name']} fits cards up to {_mm(item['max_gpu_length_mm'] or 0)}.")
+    if reason == "no_match" and item.get("model_named"):
+        # The seller named the board; KITWISE just does not know it. Ask for what the fit check needs.
+        return (f"Ask the seller for the memory type (DDR4 or DDR5) and size (ATX, Micro-ATX or Mini-ITX) of the "
+                f"'{text}', or check its spec sheet: KITWISE has no catalog entry for this {label}, so it cannot check "
+                "its fit.")
     if item.get("kind_hint") == "memory" and reason == "no_match":
         return f"Ask the seller whether the RAM ('{text}') is DDR4 or DDR5, desktop or laptop, and how many sticks."
     if reason == "no_match" and item.get("kind_hint"):
