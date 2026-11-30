@@ -17,7 +17,7 @@ BUILD = ROOT / "scripts" / "build_graph.py"
 
 EXPECTED_LABELS = {
     "Adapter": 9,
-    "Alias": 1356,
+    "Alias": 1357,
     "Battery": 19,
     "BatteryStandard": 15,
     "Body": 107,
@@ -38,7 +38,7 @@ EXPECTED_LABELS = {
 EXPECTED_RELATIONSHIPS = {
     "ACCEPTS_CARD": 140,
     "ACCEPTS_LENS_MOUNT": 12,
-    "ALIAS_OF": 1382,
+    "ALIAS_OF": 1383,
     "CANDIDATE": 2,
     "CHARGES": 15,
     "COVERS": 141,
@@ -90,8 +90,8 @@ class StoreTests(unittest.TestCase):
         self.assertTrue(Path(store_path()).is_file())
         with Store(store_path(), read_only=True) as store:
             stats = store.stats()
-        self.assertEqual(stats["nodes"], 1742)
-        self.assertEqual(stats["relationships"], 2672)
+        self.assertEqual(stats["nodes"], 1743)
+        self.assertEqual(stats["relationships"], 2673)
         self.assertEqual(stats["labels"], EXPECTED_LABELS)
         self.assertEqual(stats["relationship_types"], EXPECTED_RELATIONSHIPS)
 
@@ -105,8 +105,8 @@ class StoreTests(unittest.TestCase):
         stats = run_tool(["-m", "kitwise", "stats"])
         self.assertEqual(stats.returncode, 0, stats.stderr)
         payload = json.loads(stats.stdout)
-        self.assertEqual(payload["nodes"], 1742)
-        self.assertEqual(payload["relationships"], 2672)
+        self.assertEqual(payload["nodes"], 1743)
+        self.assertEqual(payload["relationships"], 2673)
         query = (
             "CALL () { MATCH (n) RETURN count(n) AS nodes } "
             "CALL () { MATCH ()-[r]->() RETURN count(r) AS relationships } "
@@ -115,7 +115,7 @@ class StoreTests(unittest.TestCase):
         result = run_tool(["-m", "kitwise", "query", query])
         self.assertEqual(result.returncode, 0, result.stderr)
         envelope = json.loads(result.stdout)
-        self.assertEqual(envelope["rows"], [{"nodes": 1742, "relationships": 2672}])
+        self.assertEqual(envelope["rows"], [{"nodes": 1743, "relationships": 2673}])
 
     def test_missing_store_exits_3(self) -> None:
         missing = str(ROOT / "data" / "missing-kitwise.rl")
@@ -133,10 +133,10 @@ class StoreTests(unittest.TestCase):
             second = Path(tmp) / "second.rl"
             first_summary = build(first)
             second_summary = build(second)
-            self.assertEqual(first_summary["nodes"], 1742)
-            self.assertEqual(first_summary["relationships"], 2672)
-            self.assertEqual(second_summary["nodes"], 1742)
-            self.assertEqual(second_summary["relationships"], 2672)
+            self.assertEqual(first_summary["nodes"], 1743)
+            self.assertEqual(first_summary["relationships"], 2673)
+            self.assertEqual(second_summary["nodes"], 1743)
+            self.assertEqual(second_summary["relationships"], 2673)
             with Store(str(first)) as built_a, Store(str(second)) as built_b, Store(store_path()) as committed:
                 fingerprint = built_a.fingerprint()
                 self.assertEqual(fingerprint, built_b.fingerprint())

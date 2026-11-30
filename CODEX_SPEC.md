@@ -155,9 +155,9 @@ Chatbots answer these questions with confident guesses. KITWISE answers from typ
 | Domain | Interchangeable-lens camera kits: bodies, lenses, mount adapters, batteries, chargers, memory cards |
 | Requirements checked per body | `lens`, `battery`, `charging`, `memory_card` (including whether an SD card is fast enough for the body's 4K video) |
 | Catalog | 310 products: 107 bodies (mirrorless Sony E, Canon RF, Nikon Z, Fujifilm X and Canon EF-M; Canon EF/EF-S and Nikon F DSLRs), 141 lenses (native, adapted Canon EF/EF-S and Nikon F, and third-party lenses sold in several mounts), 9 adapters, 19 batteries, 15 chargers, 19 memory cards |
-| Reference nodes | 8 mounts, 2 sensor formats, 15 battery standards, 5 card formats, 4 card speed classes, 17 brands, 1356 aliases |
+| Reference nodes | 8 mounts, 2 sensor formats, 15 battery standards, 5 card formats, 4 card speed classes, 17 brands, 1357 aliases |
 | Demo data | 14 listings (`L01`–`L14`, including realistic shorthand) and 8 kits (`kit-a`–`kit-h`) |
-| Store | `data/kitwise.rl`, single file: **1,742 nodes, 2,672 relationships** |
+| Store | `data/kitwise.rl`, single file: **1,743 nodes, 2,673 relationships** |
 | Surfaces | CLI, local web UI with an interactive **graph view**, JSON API, MCP for agents, and **Neo4j Browser** over Bolt (both through `relate serve`) |
 | Graph visuals | In-app graph view (§11.9); Neo4j Browser with saved queries (§12.3); Mermaid diagrams in the README (§13.1); optional NVL snapshot (§12.5) and optional push to Neo4j Sandbox or Aura (§12.4), both run by the owner |
 | Runtime | Python 3.9+ standard library plus `relate-db==1.2.0`; fully offline |
@@ -368,8 +368,8 @@ Eleven uniqueness constraints: Product, Brand, Mount, SensorFormat, BatteryStand
 | Nodes per label | | Relationships per type | |
 |---|---|---|---|
 | Adapter | 9 | ACCEPTS_CARD | 140 |
-| Alias | 1356 | ACCEPTS_LENS_MOUNT | 12 |
-| Battery | 19 | ALIAS_OF | 1382 |
+| Alias | 1357 | ACCEPTS_LENS_MOUNT | 12 |
+| Battery | 19 | ALIAS_OF | 1383 |
 | BatteryStandard | 15 | CANDIDATE | 2 |
 | Body | 107 | CHARGES | 15 |
 | Brand | 17 | COVERS | 141 |
@@ -384,12 +384,12 @@ Eleven uniqueness constraints: Product, Brand, Mount, SensorFormat, BatteryStand
 | SensorFormat | 2 | MADE_BY | 310 |
 | SpeedClass | 4 | MEETS | 3 |
 | UnresolvedMention | 3 | NEEDS_FOR_4K | 78 |
-| **Total distinct nodes** | **1742** | OFFERS | 19 |
+| **Total distinct nodes** | **1743** | OFFERS | 19 |
 | | | RATED | 9 |
 | | | SUGGESTED | 5 |
 | | | SUPPORTS_BATTERY | 12 |
 | | | USES_BATTERY | 107 |
-| | | **Total relationships** | **2672** |
+| | | **Total relationships** | **2673** |
 
 ---
 
@@ -490,7 +490,7 @@ Eleven uniqueness constraints: Product, Brand, Mount, SensorFormat, BatteryStand
     {"id": "nikon-z6", "brand": "nikon", "name": "Nikon Z6", "used_price_usd": 660, "used_price_low_usd": 560, "used_price_high_usd": 770, "price_basis": "market", "mount": "nikon-z", "sensor": "full-frame", "battery": "nikon-en-el15", "cards": ["xqd", "cfexpress-b"], "usb_charging": true, "sd_4k_min": null, "aliases": ["nikon z6", "nikon z 6", "z6"]},
     {"id": "nikon-z6-ii", "brand": "nikon", "name": "Nikon Z6 II", "used_price_usd": 970, "used_price_low_usd": 820, "used_price_high_usd": 1150, "price_basis": "market", "mount": "nikon-z", "sensor": "full-frame", "battery": "nikon-en-el15", "cards": ["xqd", "cfexpress-b", "sd"], "usb_charging": true, "sd_4k_min": "v30", "aliases": ["nikon z6 ii", "nikon z 6 ii", "nikon z6ii", "z6 ii", "z6ii"]},
     {"id": "nikon-z7", "brand": "nikon", "name": "Nikon Z7", "used_price_usd": 1100, "used_price_low_usd": 920, "used_price_high_usd": 1250, "price_basis": "market", "mount": "nikon-z", "sensor": "full-frame", "battery": "nikon-en-el15", "cards": ["xqd", "cfexpress-b"], "usb_charging": true, "sd_4k_min": null, "aliases": ["nikon z7", "nikon z 7", "z7"]},
-    {"id": "nikon-z50", "brand": "nikon", "name": "Nikon Z50", "used_price_usd": 490, "used_price_low_usd": 410, "used_price_high_usd": 570, "price_basis": "market", "mount": "nikon-z", "sensor": "aps-c", "battery": "nikon-en-el25", "cards": ["sd"], "usb_charging": true, "sd_4k_min": "v30", "aliases": ["nikon z50", "z50"]},
+    {"id": "nikon-z50", "brand": "nikon", "name": "Nikon Z50", "used_price_usd": 490, "used_price_low_usd": 410, "used_price_high_usd": 570, "price_basis": "market", "mount": "nikon-z", "sensor": "aps-c", "battery": "nikon-en-el25", "cards": ["sd"], "usb_charging": true, "sd_4k_min": "v30", "aliases": ["nikon z50", "nikon z 50", "z50"]},
     {"id": "nikon-zfc", "brand": "nikon", "name": "Nikon Zfc", "used_price_usd": 650, "used_price_low_usd": 540, "used_price_high_usd": 750, "price_basis": "market", "mount": "nikon-z", "sensor": "aps-c", "battery": "nikon-en-el25", "cards": ["sd"], "usb_charging": true, "sd_4k_min": "v30", "aliases": ["nikon zfc", "nikon z fc", "zfc", "z fc"]},
     {"id": "fujifilm-x-t2", "brand": "fujifilm", "name": "Fujifilm X-T2", "used_price_usd": 590, "used_price_low_usd": 500, "used_price_high_usd": 680, "price_basis": "market", "mount": "fujifilm-x", "sensor": "aps-c", "battery": "fujifilm-np-w126", "cards": ["sd"], "usb_charging": false, "sd_4k_min": "v30", "aliases": ["fujifilm x-t2", "fuji x-t2", "fujifilm xt2", "fuji xt2", "x-t2", "xt2"]},
     {"id": "fujifilm-x-t3", "brand": "fujifilm", "name": "Fujifilm X-T3", "used_price_usd": 790, "used_price_low_usd": 670, "used_price_high_usd": 920, "price_basis": "market", "mount": "fujifilm-x", "sensor": "aps-c", "battery": "fujifilm-np-w126", "cards": ["sd"], "usb_charging": true, "sd_4k_min": "v30", "aliases": ["fujifilm x-t3", "fuji x-t3", "fujifilm xt3", "fuji xt3", "x-t3", "xt3"]},
@@ -2195,7 +2195,7 @@ Tamron 28-75mm f/2.8 Di III for Nikon Z, $550
 |---|---|
 | `GET /`, `GET /index.html` | `web/index.html` |
 | `GET /static/app.js`, `GET /static/graph.js`, `GET /static/styles.css` | the file. This is a whitelist: anything else under `/static/` returns 404. |
-| `GET /api/health` | `{"ok": true, "store": "data/kitwise.rl", "relate_version": "1.2.0", "nodes": 1742, "relationships": 2672}` |
+| `GET /api/health` | `{"ok": true, "store": "data/kitwise.rl", "relate_version": "1.2.0", "nodes": 1743, "relationships": 2673}` |
 | `GET /api/stats` | the `stats()` result plus `fingerprint` |
 | `GET /api/parsers` | `available_providers()` |
 | `GET /api/kits` | the `LIST_KITS` rows |
@@ -2242,7 +2242,7 @@ Validation runs before any parsing. Mixing a link-only entry with real listings 
 - **Header:**
   - wordmark **KITWISE**;
   - tagline "Will these used camera parts work together? Answers from a graph, not a guess.";
-  - store badge from `/api/health`: `data/kitwise.rl · Relate 1.2.0 · 1742 nodes · 2672 relationships · read-only`.
+  - store badge from `/api/health`: `data/kitwise.rl · Relate 1.2.0 · 1743 nodes · 2673 relationships · read-only`.
 - **Main area:**
   - Width of 1024px or more: two columns, a 380px input panel and a fluid results panel.
   - Narrower: one column.
@@ -2570,7 +2570,7 @@ Paste used-camera listings. KITWISE tells you, from a graph and not a guess, whe
 <Python 3.9+; `pip install -r requirements.txt`; `python -m kitwise evaluate --kit kit-b`; `python -m kitwise serve` → http://127.0.0.1:8765; optional relate CLI install and DO_NOT_TRACK=1>
 
 ## Where the data lives
-`data/kitwise.rl`: the committed single-file Relate store (1,742 nodes, 2,672 relationships), built by `python scripts/build_graph.py --force` from `data/seed/catalog.json` and `data/seed/listings.json`.
+`data/kitwise.rl`: the committed single-file Relate store (1,743 nodes, 2,673 relationships), built by `python scripts/build_graph.py --force` from `data/seed/catalog.json` and `data/seed/listings.json`.
 ```
 
 Recommended sections after those, in this order:
@@ -2681,7 +2681,7 @@ python -m kitwise stats
 python -m unittest tests.test_store -v
 ```
 **Pass when:**
-- `rows` is `[{"nodes":1742,"relationships":2672}]`;
+- `rows` is `[{"nodes":1743,"relationships":2673}]`;
 - the label counts equal §4.5;
 - the tests pass.
 
@@ -2754,7 +2754,7 @@ python -m unittest tests.test_cli -v
   - sending both `listings` and `text` gives 400 `missing_text`;
   - 21 listings give 413 `too_many_listings`.
 - `scripts/smoke_api.py --port N`: a standard-library (`urllib`) smoke test against a running server. It sends only to `127.0.0.1`, prints one line per check, and exits 1 on the first failure. It checks four things:
-  1. `GET /api/health` reports 1742 nodes and 2672 relationships.
+  1. `GET /api/health` reports 1743 nodes and 2673 relationships.
   2. `GET /api/kits/kit-c/evaluate` returns verdict `NEEDS_PARTS`, with fix product ids `['nikon-en-el15', 'generic-xqd']`.
   3. `POST /api/evaluate` with the text of `examples/listings.txt` and parser `rules` returns report verdict `READY`.
   4. `GET /api/kits/nope/evaluate` returns status 404.
@@ -3129,7 +3129,7 @@ Row counts on the committed store, in file order:
 | Project description: the use case and what connects to what | README `## Use case` and `## How it uses Relate`; §4 graph model |
 | Public GitHub repo with a setup README | README §13 and Phase 9 smoke test |
 | GitHub topic `relate` (required), plus `relate-neo4j-hackathon` | Owner adds them under the repo's About → Topics |
-| Persistent Relate store | `data/kitwise.rl`, committed (1,742 nodes, 2,672 relationships) |
+| Persistent Relate store | `data/kitwise.rl`, committed (1,743 nodes, 2,673 relationships) |
 | Working code with Relate running | `python -m kitwise evaluate --kit kit-b`; the web UI and its graph view; the relate CLI gates |
 | "Explore in the browser", "connect when needed" (Relate features the hackathon highlights) | Neo4j Browser on the store over Bolt (§12.3); optional `relate push` to Neo4j (§12.4) |
 | Demo video up to 2 minutes or link to a working demo | §16 |

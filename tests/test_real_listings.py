@@ -491,6 +491,39 @@ class NewRuleBoundaryTests(unittest.TestCase):
                                  "asus-rog-strix-b550-f-gaming": [], "asrock-x570-phantom-gaming-4": [],
                                  "asus-tuf-gaming-b650-e-wifi": []})
 
+    def test_every_nikon_z_body_is_read_from_its_spaced_name(self) -> None:
+        """Nikon and eBay's catalog titles write "Nikon Z 50 20.9MP"; the Z50 was not read that way."""
+        catalog = json.loads((ROOT / "data" / "seed" / "catalog.json").read_text(encoding="utf-8"))
+        for body in catalog["bodies"]:
+            if not body["name"].startswith("Nikon Z"):
+                continue
+            spaced = body["name"].replace("Nikon Z", "Nikon Z ").replace("  ", " ")
+            with self.subTest(name=spaced):
+                offers = parse_listing("T", spaced + " 20.9MP Mirrorless Camera $500", self.camera_vocab)["offers"]
+                self.assertEqual([o["product_id"] for o in offers], [body["id"]])
+        # Live listing (eBay 168672128334): the body is read and the one fitting lens is named in the question
+        parsed = parse_listing("T", "Nikon Z 50 20.9MP with 16-50mm Lens, Battery, Charger, Camera Bag - MINT $560",
+                               self.camera_vocab)
+        self.assertEqual([o["product_id"] for o in parsed["offers"]], ["nikon-z50"])
+        self.assertEqual([(u["reason"], u["text"], u["candidates"]) for u in parsed["unresolved"]],
+                         [("ambiguous", "16-50mm lens", ["nikon-z-dx-16-50"])])
+        # The 50mm lens written without "mm" is still the lens, not the camera
+        for text in ("Nikon Z 50 f/1.8 S lens $450", "Nikon Z 50 1.8 S $400"):
+            with self.subTest(text=text):
+                offers = parse_listing("T", text, self.camera_vocab)["offers"]
+                self.assertEqual([o["product_id"] for o in offers], ["nikon-z-50-f18-s"])
+
+    def test_a_b650e_board_is_not_read_as_a_b650_board_variant(self) -> None:
+        """Live listing (Jawa 106154): ASUS sells a TUF GAMING B650E-E WIFI (B650E chipset) and a TUF GAMING
+        B650-E WIFI (B650). Only the second is in the catalog, so the first is asked about, not substituted."""
+        offers, asks = self.pc_read("ASUS TUF B650E-E WIFI + Ryzen 5 7600X3D + 32GB DDR5-6000 (NEW) $900")
+        self.assertNotIn("asus-tuf-gaming-b650-e-wifi", offers)
+        self.assertIn("motherboard", [item["kind_hint"] for item in
+                                      parse_pc_listing("T", "ASUS TUF Gaming B650E-E WiFi $300", self.pc_vocab)["unresolved"]])
+        for text in ("ASUS TUF Gaming B650-E WiFi $250", "ASUS TUF B650 E WIFI $250", "asus-tuf-gaming-b650-e-wifi $250"):
+            with self.subTest(text=text):
+                self.assertEqual(self.pc_read(text), (["asus-tuf-gaming-b650-e-wifi"], []))
+
     def test_a_board_named_twice_is_asked_about_once(self) -> None:
         self.assertEqual(self.pc_read("Ryzen 7 7800X3D with a B650 board. The board is a B650-E. $400")[1],
                          [("no_match", "b650-e")])

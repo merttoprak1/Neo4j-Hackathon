@@ -53,9 +53,9 @@ The relate CLI is optional. `python -m kitwise` and the tests do not need it. Ne
 
 ## Where the data lives
 
-`data/kitwise.rl`: the committed single-file Relate store (1,742 nodes, 2,672 relationships), built by `python scripts/build_graph.py --force` from `data/seed/catalog.json` and `data/seed/listings.json`.
+`data/kitwise.rl`: the committed single-file Relate store (1,743 nodes, 2,673 relationships), built by `python scripts/build_graph.py --force` from `data/seed/catalog.json` and `data/seed/listings.json`.
 
-The file is the catalog (310 products), 1356 aliases, 14 demo listings, and 8 demo kits. Every product has a researched used-price range (see [docs/price-sources.md](docs/price-sources.md)). Rebuilding changes the file bytes even when the content is the same. Compare `python -m kitwise stats` fingerprints, not a hash of the file. Do not commit a scratch store, `neo4j.env` or `kitwise.env`.
+The file is the catalog (310 products), 1357 aliases, 14 demo listings, and 8 demo kits. Every product has a researched used-price range (see [docs/price-sources.md](docs/price-sources.md)). Rebuilding changes the file bytes even when the content is the same. Compare `python -m kitwise stats` fingerprints, not a hash of the file. Do not commit a scratch store, `neo4j.env` or `kitwise.env`.
 
 `data/pc.rl`: the PC parts store (1,805 nodes, 2,773 relationships), built by `python scripts/build_pc_graph.py --force` from `data/seed/pc_catalog.json` and `data/seed/pc_listings.json`. It holds 343 PC parts, 1,288 aliases, 29 demo listings and 6 demo builds. `scripts/pc_catalog_source.py` writes the catalog JSON and lists where its numbers come from. See [PC parts](#pc-parts).
 

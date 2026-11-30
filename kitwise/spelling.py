@@ -10,7 +10,8 @@ catalog does not need every spelling:
 - Focal lengths: "50mm" also matches "50", as in "Nikkor Z 50 1.8 S".
 - Stabilization: "IS" may come before STM or USM ("ef-s 18-135mm stm" matches "EF-S 18-135mm IS STM").
 - Separators: a space in an alias also matches a hyphen ("eos r6" matches "eos-r6"). A hyphen
-  next to a letter is optional ("x-t3" matches "xt3" and "x t3"). A space may sit between a
+  next to a letter is optional ("x-t3" matches "xt3" and "x t3"), except before a final "e" after
+  digits: "b650-e" is a board variant and "b650e" the B650E chipset. A space may sit between a
   digit and the letter after it ("f4l" matches "f4 l"), and, in a hyphenated model code, a
   space or hyphen between a letter and the digit after it ("x-t3" matches "x-t 3", "xt-3").
 """
@@ -39,7 +40,8 @@ def _token_pattern(token: str) -> str:
         previous = token[index - 1] if index else ""
         following = token[index + 1] if index + 1 < len(token) else ""
         if character == "-" and (previous.isalpha() or following.isalpha()):
-            out.append(r"[ \-]?")
+            # "b650-e" is a board variant, but "b650e" is the B650E chipset: that hyphen (or a space) must be there
+            out.append(r"[ \-]" if previous.isdigit() and token[index + 1:] == "e" else r"[ \-]?")
             continue
         if previous.isdigit() and character.isalpha():
             out.append(" ?")

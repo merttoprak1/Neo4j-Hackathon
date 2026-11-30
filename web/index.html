@@ -120,7 +120,7 @@
 
         <section class="stats-band" aria-label="The graph in numbers">
           <div><strong>310</strong><span>camera parts</span></div>
-          <div><strong data-health="nodes">1742</strong><span>camera graph nodes</span></div>
+          <div><strong data-health="nodes">1743</strong><span>camera graph nodes</span></div>
           <div><strong>343</strong><span>PC parts</span></div>
           <div><strong data-pc-health="nodes">1770</strong><span>PC graph nodes</span></div>
         </section>
@@ -437,7 +437,7 @@ relate / kitwise-demo</pre>
         <div class="page-body">
           <ol class="pipeline">
             <li class="pipe-step"><span class="pipe-icon"><svg class="icon"><use href="#i-clipboard"></use></svg></span><div><p class="pipe-kicker">Step 1 · Read</p><h2>Read the listing</h2><p>An offline rules parser picks out model names, shorthand such as “A7III”, “batts” or “chrgr”, the price, and phrases like “body only” or “no charger”. With a Gemini key, Gemini reads the listing too, including odd wording and other languages. The two readings are merged: the AI can add what the rules missed but never remove what they found, and a disagreement becomes a question for the seller. Either way, it only lists what the text says.</p></div></li>
-            <li class="pipe-step"><span class="pipe-icon"><svg class="icon"><use href="#i-link"></use></svg></span><div><p class="pipe-kicker">Step 2 · Match</p><h2>Match each mention to one product</h2><p>Every mention is compared with the names sellers actually use for catalog products: 1,356 for cameras and 1,288 for PC parts. If it matches exactly one product, it is in. If it matches none, or more than one, it stays UNKNOWN, with the closest products as suggestions.</p></div></li>
+            <li class="pipe-step"><span class="pipe-icon"><svg class="icon"><use href="#i-link"></use></svg></span><div><p class="pipe-kicker">Step 2 · Match</p><h2>Match each mention to one product</h2><p>Every mention is compared with the names sellers actually use for catalog products: 1,357 for cameras and 1,288 for PC parts. If it matches exactly one product, it is in. If it matches none, or more than one, it stays UNKNOWN, with the closest products as suggestions.</p></div></li>
             <li class="pipe-step"><span class="pipe-icon"><svg class="icon"><use href="#i-graph"></use></svg></span><div><p class="pipe-kicker">Step 3 · Check</p><h2>Follow the connections</h2><p>For every camera body, Cypher queries walk the Relate graph to answer four questions. Does a lens fit, directly or through an adapter, and does it cover the sensor? Is there a battery from the right family? Is there a way to charge it? Is there a memory card of the right format, fast enough for 4K? For a PC, the same queries ask seven questions per motherboard: processor and BIOS, RAM, graphics, storage, cooling, case clearances and power.</p></div></li>
             <li class="pipe-step"><span class="pipe-icon"><svg class="icon"><use href="#i-scale"></use></svg></span><div><p class="pipe-kicker">Step 4 · Decide</p><h2>Turn the checks into one verdict</h2><p>Fixed rules, applied in a fixed order, combine the checks. Once a body is known, a missing part outranks an unknown one. Warnings, such as charging only over USB, don't block READY.</p></div></li>
             <li class="pipe-step"><span class="pipe-icon"><svg class="icon"><use href="#i-route"></use></svg></span><div><p class="pipe-kicker">Step 5 · Explain</p><h2>Show the answer and the proof</h2><p>The report lists the cheapest fix for each missing part, the items that won't work, the questions to ask the seller, and the graph path behind every check.</p></div></li>
@@ -455,8 +455,8 @@ relate / kitwise-demo</pre>
             <h2 id="graph-title">Inside the graph</h2>
             <p>Compatibility is a set of relationships, so KITWISE stores it as one. A lens fits a body when a path connects them.</p>
             <ul class="chip-row" aria-label="Graph size">
-              <li class="stat-chip"><strong data-health="nodes">1742</strong> nodes</li>
-              <li class="stat-chip"><strong data-health="relationships">2672</strong> relationships</li>
+              <li class="stat-chip"><strong data-health="nodes">1743</strong> nodes</li>
+              <li class="stat-chip"><strong data-health="relationships">2673</strong> relationships</li>
               <li class="stat-chip"><strong>107</strong> bodies</li>
               <li class="stat-chip"><strong>141</strong> lenses</li>
               <li class="stat-chip"><strong>9</strong> adapters</li>
