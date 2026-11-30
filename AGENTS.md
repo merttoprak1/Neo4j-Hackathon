@@ -77,7 +77,7 @@ KITWISE checks whether used camera parts bought from marketplace listings will w
   - If something is missing, stop and ask the owner.
 - **Phases:** build in the phase order of spec §14. End every phase by running its gate commands and pasting their output. Do not start the next phase until the gate passes.
 - **Golden files:** never edit `tests/golden/*` or the expectations in spec §15 to make a test pass. If an expectation looks wrong, stop and explain why.
-- **Seed data:** do not change camera facts in `data/seed/catalog.json` unless a task asks for it. They are curated. Prices are illustrative.
+- **Seed data:** do not change camera facts in `data/seed/catalog.json` unless a task asks for it. They are curated. Prices are researched ranges: change them in `scripts/camera_prices.py` or `scripts/pc_prices.py` (see `docs/price-sources.md`), never by hand.
 - **No CDNs:** never load external fonts, scripts or styles in `web/`. Judges must be able to run the demo offline.
 - **README:** keep the exact section headings from spec §13. `python scripts/check_readme.py` enforces them.
 - **Style:**

@@ -192,7 +192,10 @@ def merge_parses(
         item["id"] = rules["id"] + "-U" + str(number)
 
     notes = (llm.get("llm_notes") or {}).get("read_as") or []
+    merged_read_as = [note for note in rules.get("read_as") or [] if note["product_id"] in offered]
+    extra = {"read_as": merged_read_as} if merged_read_as else {}
     return {
+        **extra,
         "id": rules["id"],
         "title": rules["title"],
         "raw_text": rules["raw_text"],

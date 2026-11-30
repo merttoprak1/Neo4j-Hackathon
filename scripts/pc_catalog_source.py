@@ -3,7 +3,9 @@
 Run ``python scripts/pc_catalog_source.py`` after editing a fact here, then rebuild the store with
 ``python scripts/build_pc_graph.py --force``. ``--check`` fails when the JSON and this file differ.
 
-Facts are curated for the demo and prices are illustrative used prices. Sources for the numbers:
+Facts are curated for the demo. Prices are researched used-price ranges from scripts/pc_prices.py
+(sources in docs/price-sources.md); the price argument the helpers below still take is the old
+illustrative figure and is replaced by that table when the catalog is written. Sources for the facts:
 
 - Case clearances: maker spec pages (Corsair 4000D Airflow; NZXT H5 Flow 2022 and 2024 spec articles;
   Cooler Master MasterBox NR200P and Q300L; Fractal Design North; Lian Li Lancool 216). Where a maker gives
@@ -23,6 +25,11 @@ from __future__ import annotations
 import json
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from pc_prices import price_for  # noqa: E402
+from price_rules import apply  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 CATALOG_PATH = REPO_ROOT / "data" / "seed" / "pc_catalog.json"
@@ -781,6 +788,50 @@ drive("kingston-kc3000", "Kingston KC3000 (NVMe)", "kingston", ["m2-nvme"], None
 drive("seagate-barracuda", "Seagate BarraCuda hard drive", "seagate", ["sata"], None, 40, ["seagate barracuda", "barracuda"])
 drive("wd-blue-hdd", "WD Blue hard drive", "wd", ["sata"], None, 25, ["wd blue hdd", "wd blue hard drive"])
 
+# ---------------------------------------------------------------- third pass: parts named in real 2026 listings
+# Added 2026-11-30 from tests/fixtures/real_listings_2026.json. A board's BIOS readiness stays empty unless its
+# name says it (MSI "MAX" B450 boards run Ryzen 3000), so KITWISE asks about the BIOS instead of assuming it.
+
+ryzen("5600X3D", 5, "zen3", "am4", False, None, 105, 240)
+ryzen("5700X3D", 7, "zen3", "am4", False, None, 105, 280)
+board("msi-b450-a-pro", "MSI B450-A PRO", "msi", "am4", "b450", "atx", "ddr4", 4, 70, ["b450-a pro"])
+board("msi-b450-a-pro-max", "MSI B450-A PRO MAX", "msi", "am4", "b450", "atx", "ddr4", 4, 75, ["b450-a pro max"],
+      bios_ready=("zen2",))
+board("msi-mag-b550-tomahawk-max-wifi", "MSI MAG B550 Tomahawk MAX WIFI", "msi", "am4", "b550", "atx", "ddr4", 4, 120,
+      ["mag b550 tomahawk max wifi", "b550 tomahawk max wifi", "mag b550 tomahawk max", "b550 tomahawk max"])
+# The original B550-F Gaming, its Wi-Fi version and the 2021 "Wi-Fi II" share socket, size, memory and slots.
+board("asus-rog-strix-b550-f-gaming", "ASUS ROG Strix B550-F Gaming (Wi-Fi or Wi-Fi II)", "asus", "am4", "b550", "atx",
+      "ddr4", 4, 130, ["rog strix b550-f gaming wifi ii", "rog strix b550-f gaming wifi", "rog strix b550-f gaming",
+                       "strix b550-f gaming", "strix b550-f", "b550-f gaming"])
+board("asrock-x570-phantom-gaming-4", "ASRock X570 Phantom Gaming 4", "asrock", "am4", "x570", "atx", "ddr4", 4, 100,
+      ["x570 phantom gaming 4", "x570 asrock phantom gaming 4"])
+board("asus-tuf-gaming-b650-e-wifi", "ASUS TUF Gaming B650-E WIFI", "asus", "am5", "b650", "atx", "ddr5", 4, 160,
+      ["tuf gaming b650-e wifi", "tuf gaming b650-e", "tuf b650-e"])
+
+# Release years, so a graphics card suggested for a processor comes from the same era (spec §8.3).
+CHIP_YEARS = {
+    "gtx-1070": 2016, "gtx-1080": 2016, "gtx-1080-ti": 2017,
+    "rtx-2070": 2018, "rtx-2080": 2018, "rtx-2080-ti": 2018, "rtx-2060": 2019, "rtx-2060-super": 2019,
+    "rtx-2070-super": 2019, "rtx-2080-super": 2019, "gtx-1660-ti": 2019, "gtx-1660-super": 2019,
+    "rtx-3060-ti": 2020, "rtx-3070": 2020, "rtx-3080": 2020, "rtx-3090": 2020, "rtx-3060": 2021, "rtx-3070-ti": 2021,
+    "rtx-3080-ti": 2021, "rtx-3050": 2022, "rtx-3090-ti": 2022,
+    "rtx-4080": 2022, "rtx-4090": 2022, "rtx-4060": 2023, "rtx-4060-ti": 2023, "rtx-4070": 2023, "rtx-4070-ti": 2023,
+    "rtx-4070-super": 2024, "rtx-4070-ti-super": 2024, "rtx-4080-super": 2024,
+    "rtx-5070": 2025, "rtx-5070-ti": 2025, "rtx-5080": 2025, "rtx-5090": 2025,
+    "rx-6800": 2020, "rx-6800-xt": 2020, "rx-6900-xt": 2020, "rx-6600": 2021, "rx-6600-xt": 2021, "rx-6700-xt": 2021,
+    "rx-6650-xt": 2022, "rx-6750-xt": 2022, "rx-6950-xt": 2022, "rx-7900-xt": 2022, "rx-7900-xtx": 2022,
+    "rx-7600": 2023, "rx-7700-xt": 2023, "rx-7800-xt": 2023, "rx-7900-gre": 2023, "rx-9070": 2025, "rx-9070-xt": 2025,
+    "arc-a750": 2022, "arc-a770": 2022, "arc-b580": 2024,
+}
+GENERATION_YEARS = {
+    "zen-plus": 2018, "zen2": 2019, "zen3": 2020, "zen4": 2022, "zen4-x3d": 2023, "zen4-apu": 2024, "zen5": 2024,
+    "zen5-x3d": 2024, "comet-lake": 2020, "rocket-lake": 2021, "alder-lake": 2021, "raptor-lake": 2022,
+    "raptor-lake-refresh": 2023, "arrow-lake": 2024,
+}
+for _chip in chips:
+    _chip["release_year"] = CHIP_YEARS[_chip["id"]]
+
+
 # Sellers drop the brand prefix: "3060ti", "4070s", "4070 ti super", "6700xt". NVIDIA numbers never collide with a
 # Ryzen number, so the bare form is safe; an AMD number is bare only with its XT/XTX/GRE suffix ("7600" is also a Ryzen).
 def bare_forms(alias: str, vendor: str) -> list[str]:
@@ -807,10 +858,14 @@ for gpu_row in gpus:
                 if extra not in gpu_row["aliases"]:
                     gpu_row["aliases"].append(extra)
 
+for _group, _rows in (("cpus", cpus), ("motherboards", boards), ("memory", memory), ("gpus", gpus), ("psus", psus),
+                      ("cases", cases), ("coolers", coolers), ("storage", storage)):
+    _rows[:] = [apply(_row, price_for(_row, _group)) for _row in _rows]
+
 catalog = {
     "brands": [{"id": i, "name": n, "keywords": k} for i, n, k in brands],
     "sockets": [{"id": i, "name": n, "keywords": k} for i, n, k in sockets],
-    "cpu_generations": [{"id": i, "name": n} for i, n in generations],
+    "cpu_generations": [{"id": i, "name": n, "release_year": GENERATION_YEARS[i]} for i, n in generations],
     "chipsets": [{"id": i, "name": n, "socket_id": s} for i, n, s, _support in chipsets],
     "chipset_support": [
         {"chipset_id": i, "generation_id": g, "bios_update": needs}

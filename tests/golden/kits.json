@@ -14,7 +14,7 @@
   },
   "kit-b": {
     "verdict": "NEEDS_PARTS",
-    "headline": "Not ready: 2 parts missing, about $102 more to complete.",
+    "headline": "Not ready: 2 parts missing, about $83–123 more to complete.",
     "req": {"canon-eos-r6": [["MISSING", "adapter_needed"], ["OK", "included_with_body"], ["WARN", "usb_in_camera_only"], ["MISSING", "none_in_kit"]]},
     "caveats": {},
     "fixes": [["canon-eos-r6", "lens", "canon-ef-eos-r", "buy_adapter", 90.0], ["canon-eos-r6", "memory_card", "sandisk-extreme-sd-64", "buy_memory_card", 12.0]],
@@ -27,7 +27,7 @@
   },
   "kit-c": {
     "verdict": "NEEDS_PARTS",
-    "headline": "Not ready: 2 parts missing, about $85 more to complete.",
+    "headline": "Not ready: 2 parts missing, about $58–115 more to complete.",
     "req": {"nikon-z6": [["WARN", "adapter_in_kit"], ["MISSING", "none_in_kit"], ["WARN", "usb_in_camera_only"], ["MISSING", "none_in_kit"]]},
     "caveats": {"nikon-z6": {"lens": ["manual_focus_only"]}},
     "fixes": [["nikon-z6", "battery", "nikon-en-el15", "buy_battery", 45.0], ["nikon-z6", "memory_card", "generic-xqd", "buy_memory_card", 40.0]],
@@ -53,7 +53,7 @@
   },
   "kit-e": {
     "verdict": "NEEDS_PARTS",
-    "headline": "Not ready: 2 parts missing, about $42 more to complete.",
+    "headline": "Not ready: 2 parts missing, about $28–58 more to complete.",
     "req": {"fujifilm-x-t2": [["UNKNOWN", "none_in_kit"], ["OK", "included_with_body"], ["MISSING", "none_in_kit"], ["MISSING", "none_in_kit"]]},
     "caveats": {},
     "fixes": [["fujifilm-x-t2", "charging", "fujifilm-bc-w126s", "buy_charger", 30.0], ["fujifilm-x-t2", "memory_card", "sandisk-extreme-sd-64", "buy_memory_card", 12.0]],
@@ -74,7 +74,7 @@
     "unknowns": [],
     "what_if": [],
     "did_you_mean": [],
-    "suggestions": [["sony-a6000", ["sony-fe-50-f18"], ["canon-ef-50-f18-stm"], 2], ["sony-a6100", ["sony-fe-50-f18"], ["canon-ef-50-f18-stm"], 2], ["sony-zv-e10", ["sony-fe-50-f18"], ["canon-ef-50-f18-stm"], 2]],
+    "suggestions": [["sony-a6000", ["sony-fe-50-f18"], ["canon-ef-50-f18-stm"], 2], ["sony-a7-ii", ["sony-fe-50-f18"], ["canon-ef-50-f18-stm"], 2], ["sony-zv-e10", ["sony-fe-50-f18"], ["canon-ef-50-f18-stm"], 2]],
     "cost": [225.0, 0.0, 225.0, 0.0, 0, true]
   },
   "kit-g": {
@@ -92,7 +92,7 @@
   },
   "kit-h": {
     "verdict": "NEEDS_PARTS",
-    "headline": "Not ready: 1 part missing, about $12 more to complete.",
+    "headline": "Not ready: 1 part missing, about $8–18 more to complete.",
     "req": {"nikon-z6-ii": [["OK", "direct"], ["OK", "kit_item"], ["OK", "kit_item"], ["MISSING", "none_in_kit"]]},
     "caveats": {},
     "fixes": [["nikon-z6-ii", "memory_card", "sandisk-extreme-sd-64", "buy_memory_card", 12.0]],

@@ -14,10 +14,13 @@ from kitwise.negation import (
     inclusion,
     list_words,
 )
-from kitwise.queries import ALIAS_VOCABULARY, BRAND_KEYWORDS
+from kitwise.queries import ALIAS_VOCABULARY, BRAND_KEYWORDS, LENS_SPECS
 from kitwise.spelling import alias_pattern, ends_in_generation, number_after
 
-CLAUSE_SPLIT_RE = re.compile(r"[\n;!?()]|(?<!\d),|,(?!\d{3}(?!\d))|(?<!\d)\.(?!\d)|\s-\s")
+# " - " separates clauses, except inside a spaced focal range ("24 - 50mm").
+CLAUSE_SPLIT_RE = re.compile(
+    r"[\n;!?()]|(?<!\d),|,(?!\d{3}(?!\d))|(?<!\d)\.(?!\d)|(?<!\d)\s-\s|\s-\s(?!\d{1,3}\s?[mM][mM](?![a-zA-Z0-9]))"
+)
 PARAGRAPH_SPLIT_RE = re.compile(r"\n[ \t]*\n")
 NEGATIVE_ANSWER_RE = re.compile(
     r"[?:][ \t]*(?:nope|nah|no|none)(?=[ \t]*(?:[.,!?;\r\n$]|$))", re.IGNORECASE
@@ -37,7 +40,7 @@ _FAULT_LIST_WORDS = frozenset({
     "or", "and", "nor", "any", "signs", "of", ",", "/", "issues", "problems",
 })
 # "Sony 85 1.8": a focal length and an aperture name a lens even without "mm" or "f".
-FOCAL_APERTURE_RE = re.compile(r"(?<![a-z0-9.\-])\d{2,3}(?:-\d{2,3})?(?:mm)? f?\d{1,2}\.\d(?![a-z0-9.])")
+FOCAL_APERTURE_RE = re.compile(r"(?<![a-z0-9.\-])\d{2,3}(?:-\d{2,3})?(?:mm)? (?:f ?)?\d{1,2}\.\d(?![a-z0-9.])")
 # A thread size names a cap, filter or hood, not a lens: "58mm lens cap", "UV filter 58mm".
 LENS_ACCESSORY_AFTER_RE = re.compile(
     r"^\s+(?:lens\s+)?(?:caps?|filters?|hoods?|(?:step[ -]?(?:up|down)\s+)?rings?|threads?|uv|cpl|nd\d*|polari[sz]ers?)(?![a-z0-9])"
@@ -56,7 +59,25 @@ SD_SPEED_RE = re.compile(r"(?<![a-z0-9])(v90|v60|v30|u3|v10|u1|class 10|c10)(?![
 SD_SPEED_PRODUCTS = {"v90": "generic-sd-v90", "v60": "generic-sd-v60", "v30": "generic-sd-v30", "u3": "generic-sd-v30",
                      "v10": "generic-sd-v10", "u1": "generic-sd-v10", "class 10": "generic-sd-v10", "c10": "generic-sd-v10"}
 # "kit lens" names a lens without saying which one.
-UNNAMED_LENS_RE = re.compile(r"(?<![a-z0-9])(?<!no )(?<!without )(?:kit|stock|standard) lens(?:es)?(?![a-z0-9])")
+UNNAMED_LENS_RE = re.compile(
+    r"(?<![a-z0-9])(?<!no )(?<!without )(?:(?:kit|stock|standard) lens(?:es)?"
+    r"|(?:and|with|plus|w|includes?|including)(?: an?| the| one| its)? lens(?:es)?)(?![a-z0-9])"
+    r"(?! (?:caps?|hoods?|cloth|pen|filters?|bag|case|pouch|mount|box|adapters?|cleaning|wipes?))"
+)
+# A lens named by its spec: "24-70mm f4", "50 f 1.8", "85mm 1.4". A whole-number aperture needs its "f",
+# so "50mm 2 batteries" is not a 50mm f/2.
+LENS_SPEC_RE = re.compile(
+    r"(?<![a-z0-9.\-])(\d{1,3}(?:-\d{1,3})?)(?:mm)? ?(?:f ?(\d{1,2}(?:\.\d)?)|(\d\.\d))(?![a-z0-9.])"
+)
+LENS_NAME_FOCAL_RE = re.compile(r"(\d{1,3}(?:-\d{1,3})?)mm")
+LENS_NAME_APERTURE_RE = re.compile(r"[fF]/(\d+(?:\.\d+)?)")
+# Words around a lens spec that do not name a model ("with", "lens", "kit").
+SPEC_FILLER = frozenset({
+    "a", "an", "the", "and", "with", "w", "w/", "plus", "its", "one", "lens", "lenses", "kit", "includes",
+    "including", "also", "original", "mm", "f",
+})
+# Words that end a quoted mention without naming anything: "Sigma 24-70mm lens and".
+TRAILING_WORDS = frozenset({"and", "with", "plus", "w", "w/", "&", "+", "or", "the", "a", "an", "of", "for"})
 # "$450" becomes "usd 450" in a clause; an "ask the seller" line should not quote the price.
 PRICE_WORDS_RE = re.compile(r"(?:^| )usd(?: \d[\d.,]*k?)?(?= |$)")
 # "with everything" and "everything included" cover the battery and charger a camera comes with
@@ -106,6 +127,30 @@ NAME_DESCRIPTORS = frozenset({
 })
 
 
+# A focal range written with a dash of any kind, spaced or not: "24 - 50mm", "24\u201350mm", "24 \u2013 50mm".
+FOCAL_DASH_RE = re.compile(r"(?<![\d.])(\d{1,3}) ?[\-\u2010-\u2015\u2212] ?(\d{1,3})mm(?![a-z0-9])")
+# An aperture range written with a typographic dash: "f/3.5\u20135.6".
+APERTURE_DASH_RE = re.compile(r"(?<![a-z0-9])(f\d{1,2}(?:\.\d)?) ?[\u2010-\u2015\u2212] ?(?=\d)")
+# A focal range written with a space: "24 50mm". _join_focal_range decides whether it is one.
+FOCAL_SPACE_RE = re.compile(r"(?<![a-z0-9.,$/\-])(\d{1,3}) (\d{2,3})mm(?![a-z0-9])")
+
+
+def _join_focal_range(match: re.Match[str]) -> str:
+    """Read "24 50mm" as the zoom range "24-50mm", but leave a count or a list of primes alone.
+
+    The short end must be 8mm or more ("2 50mm lenses" is a count), the long end at least 1.5 times
+    it and at most 800mm, and the word before must not be a number or a price ("35 50 85mm" lists
+    three primes; "$24 50mm" is a price).
+    """
+    short, long_ = int(match.group(1)), int(match.group(2))
+    before = match.string[:match.start()].split()
+    previous = before[-1] if before else ""
+    if short < 8 or long_ > 800 or long_ < 1.5 * short or previous in ("usd", "x") \
+            or re.fullmatch(r"\d{1,3}(?:mm)?", previous):
+        return match.group(0)
+    return "%s-%smm" % (match.group(1), match.group(2))
+
+
 def normalize(text: str) -> str:
     """Return the catalog form of ``text``."""
     normalized = text.replace("\u03b1", "a").replace("\u0391", "a").lower()
@@ -113,6 +158,9 @@ def normalize(text: str) -> str:
     normalized = re.sub(r"(?<![\d.])(\d{2,3}(?:-\d{2,3})?(?:\s?mm)?)\s?/\s?(\d{1,2}(?:\.\d)?)(?![\d/])", r"\1 f\2", normalized)
     normalized = re.sub(r"(?<![\d.:])1:(?=\d)", "f", normalized)
     normalized = re.sub(r"(\d)\s+mm\b", r"\1mm", normalized)
+    normalized = FOCAL_DASH_RE.sub(r"\1-\2mm", normalized)
+    normalized = APERTURE_DASH_RE.sub(r"\1-", normalized)
+    normalized = FOCAL_SPACE_RE.sub(_join_focal_range, normalized)
     normalized = re.sub(r"[^a-z0-9./+\-]+", " ", normalized)
     return re.sub(r"\s+", " ", normalized).strip()
 
@@ -163,10 +211,31 @@ class AliasEntry:
         return None
 
 
+class LensSpec:
+    """A catalog lens's focal length, maximum aperture, mounts and name words."""
+
+    def __init__(self, product_id: str, focal: str, aperture: float, mounts: list[str], words: set[str]) -> None:
+        self.product_id = product_id
+        self.focal = focal
+        self.aperture = aperture
+        self.mounts = mounts
+        self.words = words
+
+
+def _words(text: str) -> set[str]:
+    words = set(normalize(text).split(" "))
+    return words | {part for word in words for part in word.split("-")}
+
+
 class Vocabulary:
     """Alias and brand phrases loaded from the graph."""
 
-    def __init__(self, aliases: list[AliasEntry], brand_keywords: list[tuple[str, str, re.Pattern[str]]]) -> None:
+    def __init__(
+        self,
+        aliases: list[AliasEntry],
+        brand_keywords: list[tuple[str, str, re.Pattern[str]]],
+        mount_rows: list[dict] | None = None,
+    ) -> None:
         self.aliases = aliases
         self.brand_keywords = brand_keywords
         self.list_words = list_words(
@@ -186,6 +255,22 @@ class Vocabulary:
         for row in aliases:
             if not row.generic and len(row.product_ids) == 1:
                 self._cores.setdefault(self._core(row.alias), set()).add(row.product_ids[0])
+        # Lens specs and body mounts (LENS_SPECS), for "Nikon Z6 II with 24-70mm f/4 lens".
+        self.body_mounts: dict[str, list[str]] = {}
+        self.lens_specs: list[LensSpec] = []
+        for row in mount_rows or []:
+            product_id, mounts = str(row["product_id"]), [str(mount) for mount in row["mounts"]]
+            if row["kind"] == "body":
+                self.body_mounts[product_id] = mounts
+                continue
+            focal = LENS_NAME_FOCAL_RE.search(row["name"])
+            aperture = LENS_NAME_APERTURE_RE.search(row["name"])
+            if not focal or not aperture:
+                continue
+            words = _words(row["name"])
+            for text in self.product_aliases.get(product_id, []) + list(row["mount_keywords"] or []):
+                words |= _words(text)
+            self.lens_specs.append(LensSpec(product_id, focal.group(1), float(aperture.group(1)), mounts, words))
 
     def _core(self, text: str) -> str:
         return "".join(self._core_words(text)).replace("-", "")
@@ -272,7 +357,7 @@ class Vocabulary:
             keyword = str(row["keyword"])
             if keyword:
                 brands.append((keyword, str(row["brand_id"]), _phrase_pattern(keyword)))
-        return cls(aliases, brands)
+        return cls(aliases, brands, store.run(LENS_SPECS))
 
     def suggest(self, text: str, kind_hint: str | None) -> list[str]:
         """Return up to ``SUGGEST_LIMIT`` product ids for an unresolved mention."""
@@ -464,6 +549,15 @@ def _note_offer(
         nongeneric_kinds.add(kind)
 
 
+# Words that may join a list of cameras: "for Nikon Z5, Z6 / Z7 and Z8".
+LIST_JOIN_WORDS = frozenset({"and", "or", "&", "/", ",", "+", "the"})
+
+
+def _continues_list(gap: str, list_words: frozenset) -> bool:
+    """Return True when only joining words or brand names sit between two camera names."""
+    return all(word in LIST_JOIN_WORDS or word in list_words for word in re.findall(r"[a-z0-9&+/]+|,", gap))
+
+
 def _apply_matches(
     matches: list[tuple[int, int, AliasEntry]],
     clause: str,
@@ -473,7 +567,9 @@ def _apply_matches(
     unambiguous_kinds: set[str],
     excluded: list[str] | None = None,
     is_negated: NegationCheck | None = None,
+    brand_words: frozenset = frozenset(),
 ) -> None:
+    reference_end: int | None = None  # where the last camera named as a target ("lens for Nikon Z5") ends
     for index, (start, end, row) in enumerate(matches):
         kind = row.kind
         if is_negated is not None:
@@ -517,6 +613,9 @@ def _apply_matches(
         offer = {"product_id": row.product_ids[0], "kind": kind}
         if kind == "body" and is_negated is not None:
             status = body_role(clause[:start], clause[end:], index > 0)
+            if status is None and reference_end is not None and _continues_list(clause[reference_end:start], brand_words):
+                status = "reference"  # "lens for Nikon Z5 Z6 Z7": every camera in the list is a target
+            reference_end = end if status == "reference" else None
             if status:
                 offer.update(body_status=status, body_evidence=clause)
         offers.append(offer)
@@ -723,7 +822,7 @@ def _finalize(
     final_unresolved = []
     for number, item in enumerate(kept, start=1):
         reason = item["reason"]
-        text = PRICE_WORDS_RE.sub("", item["text"]).strip() or item["text"]
+        text = trim_trailing_words(PRICE_WORDS_RE.sub("", item["text"]).strip() or item["text"])
         if reason in ("no_match", "unknown_variant"):
             suggestions = vocab.suggest(text, item["kind_hint"])
         else:
@@ -781,7 +880,7 @@ def parse_listing(listing_id: str, raw_text: str, vocab: Vocabulary) -> dict:
         offer_start = len(offers)
         _apply_matches(
             specific_matches, clause, offers, unresolved, nongeneric_kinds, unambiguous_kinds,
-            excluded, is_negated,
+            excluded, is_negated, frozenset(vocab._brand_words),
         )
         sale_context.observe(clause, offers[offer_start:])
         generic_rows = [
@@ -830,6 +929,7 @@ def parse_listing(listing_id: str, raw_text: str, vocab: Vocabulary) -> dict:
     if blocked and not any(offer["kind"] == "body" for offer in usable):
         generic_hits.clear()  # the battery or charger of a faulty or absent camera raises no "which camera?" question
     _resolve_ambiguous_from_listing(raw_text, unresolved, usable, vocab)
+    read_as = _read_lens_specs(unresolved, usable, vocab)
     title = normalize(_title(raw_text))
     if NOT_FOR_SALE_RE.search(title):
         for offer in list(usable):
@@ -863,7 +963,8 @@ def parse_listing(listing_id: str, raw_text: str, vocab: Vocabulary) -> dict:
         for clause, _context in _clause_contexts(raw_text):
             match = UNNAMED_LENS_RE.search(clause)
             if match:
-                unresolved.append({"text": match.group(0), "kind_hint": "lens", "reason": "no_match", "candidates": []})
+                text = match.group(0) if match.group(0).split(" ")[0] in ("kit", "stock", "standard") else "the lens"
+                unresolved.append({"text": text, "kind_hint": "lens", "reason": "no_match", "candidates": []})
                 break
     parsed = _finalize(
         listing_id,
@@ -879,6 +980,10 @@ def parse_listing(listing_id: str, raw_text: str, vocab: Vocabulary) -> dict:
     )
     if blocked:
         parsed["excluded_product_ids"] = sorted(blocked)
+    offered = {offer["product_id"] for offer in parsed["offers"]}
+    read_as = [note for note in read_as if note["product_id"] in offered]
+    if read_as:
+        parsed["read_as"] = read_as  # lenses read by their spec and the camera: shown as "read as" lines
     return parsed
 
 
@@ -920,6 +1025,81 @@ def _rated_sd_card(
     offers[start:] = [offer for offer in clause_offers if offer["product_id"] != "generic-sd"]
     offers.append({"product_id": product_id, "kind": "memory_card"})
     unambiguous_kinds.add("memory_card")
+
+
+def trim_trailing_words(text: str) -> str:
+    """Drop joining words at the end of a quoted mention: "sigma 24-70mm lens and" -> "sigma 24-70mm lens"."""
+    words = text.split(" ")
+    while len(words) > 1 and words[-1] in TRAILING_WORDS:
+        words.pop()
+    return " ".join(words)
+
+
+def _lens_phrase(text: str) -> str:
+    """Quote a lens mention without the words around it: "with 24-50mm lens usa" -> "24-50mm lens"."""
+    words = text.split(" ")
+    if "lens" in words[1:]:
+        words = words[:words.index("lens", 1) + 1]
+    while len(words) > 1 and words[0] in SPEC_FILLER - {"lens", "kit", "mm", "f"}:
+        words.pop(0)
+    return trim_trailing_words(" ".join(words))
+
+
+def _read_lens_specs(unresolved: list[dict], offers: list[dict], vocab: Vocabulary) -> list[dict]:
+    """Read a lens named only by its spec ("24-70mm f/4 lens") by the camera sold with it.
+
+    The mention becomes a lens when exactly one catalog lens has that focal length and maximum aperture,
+    mounts on a camera in the same listing, and has the mention's other words in its name. Several such
+    lenses make it an "ambiguous" mention that names them. Return one "read as" note per lens read.
+    """
+    body_for_mount: dict[str, str] = {}
+    for offer in offers:
+        if offer["kind"] == "body":
+            for mount in vocab.body_mounts.get(offer["product_id"], []):
+                body_for_mount.setdefault(mount, offer["product_id"])
+    notes: list[dict] = []
+    if not body_for_mount:
+        return notes
+    for item in list(unresolved):
+        if item["kind_hint"] != "lens" or item["reason"] != "no_match":
+            continue
+        # "w 24-50mm usd 1": a price after the lens names no model
+        text = PRICE_WORDS_RE.sub("", item["text"]).strip() or item["text"]
+        match = LENS_SPEC_RE.search(text)
+        focal_only = None if match else LENS_LIKE_RE.search(text)
+        if not match and not focal_only:
+            continue
+        found_match = match or focal_only
+        focal = found_match.group(0).replace("mm", "") if focal_only else match.group(1)
+        aperture = None if focal_only else float(match.group(2) or match.group(3))
+        after = text[found_match.end():].split()
+        if "lens" in after:
+            after = after[:after.index("lens")]  # "24-50mm lens usa": the words after "lens" describe the sale
+        # "-5.6" ends a variable aperture ("18-135mm f3.5-5.6"); it names no other model
+        rest = [word for word in text[:found_match.start()].split() + after
+                if word not in SPEC_FILLER and not re.fullmatch(r"-?[\d.]+", word)]
+        found = [
+            lens for lens in vocab.lens_specs
+            if lens.focal == focal and (aperture is None or lens.aperture == aperture)
+            and any(mount in body_for_mount for mount in lens.mounts)
+            and all(word in lens.words for word in rest)
+        ]
+        if focal_only:
+            # A focal length alone ("Z5 with 24-50mm lens") is never read as a product, but when one catalog
+            # lens fits, the question names it so the seller (or the buyer) can confirm it.
+            if len(found) == 1:
+                item.update(text=_lens_phrase(text), reason="ambiguous", candidates=[found[0].product_id])
+            continue
+        if len(found) == 1:
+            lens = found[0]
+            unresolved.remove(item)
+            offers.append({"product_id": lens.product_id, "kind": "lens"})
+            body_id = next(body_for_mount[mount] for mount in lens.mounts if mount in body_for_mount)
+            notes.append({"text": _lens_phrase(text), "product_id": lens.product_id, "body_id": body_id})
+        elif found:
+            item.update(text=_lens_phrase(text), reason="ambiguous",
+                        candidates=sorted(lens.product_id for lens in found))
+    return notes
 
 
 def _resolve_ambiguous_from_listing(

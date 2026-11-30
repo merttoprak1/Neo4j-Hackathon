@@ -151,8 +151,21 @@ def _opens_list(tokens: list[str], fillers: frozenset[str]) -> bool:
     return bool(LIST_CUE_RE.search(" ".join(tokens[:end])))
 
 
+CONTRACTION_STEMS = frozenset({
+    "don", "doesn", "didn", "isn", "wasn", "aren", "weren", "can", "couldn", "won", "wouldn", "shouldn",
+    "haven", "hasn", "hadn", "ain",
+})
+
+
+def _contractions_only(tokens: list[str]) -> list[str]:
+    """Blank a lone "t" unless it ends a contraction: "don t" doubts, "T-Force" does not."""
+    return [token if token != "t" or (index and tokens[index - 1] in CONTRACTION_STEMS) else ""
+            for index, token in enumerate(tokens)]
+
+
 def doubtful(before: list[str], after: list[str]) -> bool:
     """Return True when a doubt word sits within ``DOUBT_WINDOW`` tokens of the item."""
+    before, after = _contractions_only(before), _contractions_only(after)
     for token in reversed(before[-DOUBT_WINDOW:]):
         if token in DOUBT_BARRIERS:
             break

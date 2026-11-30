@@ -34,7 +34,7 @@ class PcServerTests(unittest.TestCase):
         status, health = self.call("GET", "/api/pc/health")
         self.assertEqual((status, health["store"], health["ok"]), (200, "data/pc.rl", True))
         status, stats = self.call("GET", "/api/pc/stats")
-        self.assertEqual(stats["labels"]["Product"], 335)
+        self.assertEqual(stats["labels"]["Product"], 343)
         self.assertEqual(len(stats["fingerprint"]), 64)
         status, kits = self.call("GET", "/api/pc/kits")
         self.assertEqual([kit["kit_id"] for kit in kits], ["pc-a", "pc-b", "pc-c", "pc-d", "pc-e", "pc-f"])
@@ -94,8 +94,9 @@ class PcBrowserQueryTests(unittest.TestCase):
         statements = snapshot.browser_statements((ROOT / "docs" / "pc-browser-queries.cypher").read_text(encoding="utf-8"))
         with Store(str(ROOT / "data" / "pc.rl")) as store:
             counts = tuple(len(store.run(statement)) for statement in statements)
-        # board edges, two sockets, B550 BIOS chips, MAX boards, LGA1700 kits, two B760M-A boards, pc-b listings, case sizes
-        self.assertEqual(counts, (7, 2, 10, 3, 11, 2, 4, 49))
+        # board edges, two sockets, B550 BIOS chips (Zen 3, with the 5600X3D and 5700X3D), MAX boards (with the
+        # B450-A PRO MAX), LGA1700 kits, two B760M-A boards, pc-b listings, case sizes
+        self.assertEqual(counts, (7, 2, 12, 4, 11, 2, 4, 49))
 
     def test_serve_bolt_serves_either_store_on_localhost(self) -> None:
         text = (ROOT / "scripts" / "serve_bolt.sh").read_text(encoding="utf-8")

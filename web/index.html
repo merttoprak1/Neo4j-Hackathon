@@ -120,9 +120,9 @@
 
         <section class="stats-band" aria-label="The graph in numbers">
           <div><strong>310</strong><span>camera parts</span></div>
-          <div><strong data-health="nodes">1742</strong><span>camera graph nodes</span></div>
-          <div><strong>335</strong><span>PC parts</span></div>
-          <div><strong data-pc-health="nodes">1770</strong><span>PC graph nodes</span></div>
+          <div><strong data-health="nodes">1743</strong><span>camera graph nodes</span></div>
+          <div><strong>343</strong><span>PC parts</span></div>
+          <div><strong data-pc-health="nodes">1805</strong><span>PC graph nodes</span></div>
         </section>
 
         <section class="section" aria-labelledby="catalogs-title">
@@ -133,7 +133,7 @@
           </div>
           <div class="feature-grid pair-grid">
             <article class="feature"><span class="tile-icon"><svg class="icon"><use href="#i-camera"></use></svg></span><h3>Camera kits</h3><p>107 bodies, 141 lenses, adapters, batteries, chargers and memory cards from Sony, Canon, Nikon, Fujifilm and more. Four checks per body: lens, battery, charging and memory card. From <code>data/kitwise.rl</code>.</p><p><a class="link-arrow" href="#/check">Check a camera kit<svg class="icon"><use href="#i-arrow-right"></use></svg></a></p></article>
-            <article class="feature"><span class="tile-icon"><svg class="icon"><use href="#i-tower"></use></svg></span><h3>PC builds</h3><p>71 processors, 59 motherboards, 91 graphics cards, RAM, coolers, cases, power supplies and drives from 30 brands. Seven checks per motherboard: processor and BIOS, RAM, graphics, storage, cooling, case and power. From <code>data/pc.rl</code>.</p><p><a class="link-arrow" href="/pc">Check a PC build<svg class="icon"><use href="#i-arrow-right"></use></svg></a></p></article>
+            <article class="feature"><span class="tile-icon"><svg class="icon"><use href="#i-tower"></use></svg></span><h3>PC builds</h3><p>73 processors, 65 motherboards, 91 graphics cards, RAM, coolers, cases, power supplies and drives from 30 brands. Seven checks per motherboard: processor and BIOS, RAM, graphics, storage, cooling, case and power. From <code>data/pc.rl</code>.</p><p><a class="link-arrow" href="/pc">Check a PC build<svg class="icon"><use href="#i-arrow-right"></use></svg></a></p></article>
           </div>
         </section>
 
@@ -437,7 +437,7 @@ relate / kitwise-demo</pre>
         <div class="page-body">
           <ol class="pipeline">
             <li class="pipe-step"><span class="pipe-icon"><svg class="icon"><use href="#i-clipboard"></use></svg></span><div><p class="pipe-kicker">Step 1 · Read</p><h2>Read the listing</h2><p>An offline rules parser picks out model names, shorthand such as “A7III”, “batts” or “chrgr”, the price, and phrases like “body only” or “no charger”. With a Gemini key, Gemini reads the listing too, including odd wording and other languages. The two readings are merged: the AI can add what the rules missed but never remove what they found, and a disagreement becomes a question for the seller. Either way, it only lists what the text says.</p></div></li>
-            <li class="pipe-step"><span class="pipe-icon"><svg class="icon"><use href="#i-link"></use></svg></span><div><p class="pipe-kicker">Step 2 · Match</p><h2>Match each mention to one product</h2><p>Every mention is compared with the names sellers actually use for catalog products: 1,356 for cameras and 1,261 for PC parts. If it matches exactly one product, it is in. If it matches none, or more than one, it stays UNKNOWN, with the closest products as suggestions.</p></div></li>
+            <li class="pipe-step"><span class="pipe-icon"><svg class="icon"><use href="#i-link"></use></svg></span><div><p class="pipe-kicker">Step 2 · Match</p><h2>Match each mention to one product</h2><p>Every mention is compared with the names sellers actually use for catalog products: 1,357 for cameras and 1,288 for PC parts. If it matches exactly one product, it is in. If it matches none, or more than one, it stays UNKNOWN, with the closest products as suggestions.</p></div></li>
             <li class="pipe-step"><span class="pipe-icon"><svg class="icon"><use href="#i-graph"></use></svg></span><div><p class="pipe-kicker">Step 3 · Check</p><h2>Follow the connections</h2><p>For every camera body, Cypher queries walk the Relate graph to answer four questions. Does a lens fit, directly or through an adapter, and does it cover the sensor? Is there a battery from the right family? Is there a way to charge it? Is there a memory card of the right format, fast enough for 4K? For a PC, the same queries ask seven questions per motherboard: processor and BIOS, RAM, graphics, storage, cooling, case clearances and power.</p></div></li>
             <li class="pipe-step"><span class="pipe-icon"><svg class="icon"><use href="#i-scale"></use></svg></span><div><p class="pipe-kicker">Step 4 · Decide</p><h2>Turn the checks into one verdict</h2><p>Fixed rules, applied in a fixed order, combine the checks. Once a body is known, a missing part outranks an unknown one. Warnings, such as charging only over USB, don't block READY.</p></div></li>
             <li class="pipe-step"><span class="pipe-icon"><svg class="icon"><use href="#i-route"></use></svg></span><div><p class="pipe-kicker">Step 5 · Explain</p><h2>Show the answer and the proof</h2><p>The report lists the cheapest fix for each missing part, the items that won't work, the questions to ask the seller, and the graph path behind every check.</p></div></li>
@@ -455,8 +455,8 @@ relate / kitwise-demo</pre>
             <h2 id="graph-title">Inside the graph</h2>
             <p>Compatibility is a set of relationships, so KITWISE stores it as one. A lens fits a body when a path connects them.</p>
             <ul class="chip-row" aria-label="Graph size">
-              <li class="stat-chip"><strong data-health="nodes">1742</strong> nodes</li>
-              <li class="stat-chip"><strong data-health="relationships">2672</strong> relationships</li>
+              <li class="stat-chip"><strong data-health="nodes">1743</strong> nodes</li>
+              <li class="stat-chip"><strong data-health="relationships">2673</strong> relationships</li>
               <li class="stat-chip"><strong>107</strong> bodies</li>
               <li class="stat-chip"><strong>141</strong> lenses</li>
               <li class="stat-chip"><strong>9</strong> adapters</li>
@@ -576,7 +576,8 @@ relate / kitwise-demo</pre>
               <li><strong>Only catalog products.</strong> The catalog covers 72 mirrorless bodies on Sony E, Canon RF, Nikon Z and Fujifilm X. An EOS R5 C stays UNKNOWN in both reading modes.</li>
               <li><strong>Unusual wording.</strong> KITWISE reads “Charger? nah” and “everything but the charger” as exclusions. If the wording leaves an accessory unclear, KITWISE asks the seller.</li>
               <li><strong>Unnamed cards.</strong> “128GB memory card” leaves the format unknown. State the format, for example SD, XQD or CFexpress Type B, so KITWISE can check it.</li>
-              <li><strong>Names it has never seen.</strong> A model code it can't match, such as “R8” or “G9 II”, is reported as UNKNOWN. A name spelled out in words, such as “Zed 6 mark two”, can be missed altogether.</li>
+              <li><strong>Names it has never seen.</strong> A model code it can't match, such as “OM-1” or “G9 II”, is reported as UNKNOWN. A name spelled out in words, such as “Zed 6 mark two”, can be missed altogether.</li>
+              <li><strong>A lens named only by its spec</strong>, as in “Z6 II with 24-70mm f/4”, is read only when exactly one catalog lens with that focal length and aperture fits the camera, and What KITWISE read says “Read … as …” so you can check it. A focal length alone (“with 24-50mm lens”) is never read as a product; when one catalog lens fits, the question names it for you or the seller to confirm.</li>
               <li><strong>A number right after a model name</strong>, as in “Z6 2”, is never guessed. It stays UNKNOWN.</li>
               <li><strong>Facts and prices are curated for this demo.</strong> See <a href="#/legal">Disclaimer &amp; privacy</a>.</li>
             </ul>
@@ -623,7 +624,7 @@ relate / kitwise-demo</pre>
           <section class="page-section" aria-labelledby="coverage-title">
             <h2 id="coverage-title">What's covered</h2>
             <p>A curated catalog of 107 camera bodies: 72 mirrorless bodies on the Sony E, Canon RF, Nikon Z and Fujifilm X systems (the current generations from 2018 up to the Sony a7R VI of May 2026), 5 Canon EOS M bodies, and 30 popular Canon and Nikon DSLRs. It adds 141 lenses, 9 adapters, 19 batteries, 15 chargers and 19 memory cards (including CompactFlash) that go with them. Bodies come from Canon, Nikon, Sony and Fujifilm; lenses also from Sigma, Tamron, Samyang and Viltrox; adapters from Canon, Nikon, Metabones, Fringer and Sigma; memory cards from SanDisk, Lexar, Kingston, ProGrade Digital and Sony. Older DSLRs (such as the original 5D and 7D, the D800 and D7100), Fujifilm GFX bodies, Panasonic and OM System cameras, cinema-only bodies, flashes, grips and filters aren't covered, and anything outside the catalog is reported as UNKNOWN.</p>
-            <p>The PC catalog has 335 parts from 30 brands. There are 71 processors, from Ryzen 2000 to 9000 on AM4 and AM5, and Intel 10th to 14th gen and Core Ultra on LGA1200, LGA1700 and LGA1851. There are 59 motherboards and 91 graphics cards, from the GTX 10 series to the RTX 50 series, Radeon RX 6000 to 9000, and Intel Arc. The rest are 19 RAM kits, 26 coolers, 18 cases, 31 power supplies and 20 drives. Laptops, older sockets and parts outside the catalog are reported as UNKNOWN.</p>
+            <p>The PC catalog has 343 parts from 30 brands. There are 73 processors, from Ryzen 2000 to 9000 on AM4 and AM5, and Intel 10th to 14th gen and Core Ultra on LGA1200, LGA1700 and LGA1851. There are 65 motherboards and 91 graphics cards, from the GTX 10 series to the RTX 50 series, Radeon RX 6000 to 9000, and Intel Arc. The rest are 19 RAM kits, 26 coolers, 18 cases, 31 power supplies and 20 drives. Laptops, older sockets and parts outside the catalog are reported as UNKNOWN.</p>
           </section>
 
           <section class="page-section" aria-labelledby="faq-title">
@@ -631,7 +632,7 @@ relate / kitwise-demo</pre>
             <div class="faq">
               <details><summary>Can I paste a link to a listing?<svg class="icon chev"><use href="#i-chevron"></use></svg></summary><p>No. KITWISE works offline and never visits marketplaces. Copy the listing's text (title, description and price) and paste that instead.</p></details>
               <details><summary>What if it doesn't recognize something?<svg class="icon chev"><use href="#i-chevron"></use></svg></summary><p>Usually it says so: the item stays UNKNOWN, KITWISE suggests the closest catalog products, and it gives you the question to ask the seller. Unusual wording can still slip through, so check <strong>What KITWISE read</strong> in the report. The <a href="#/guide">Guide</a> lists the known limits.</p></details>
-              <details><summary>Are the prices real?<svg class="icon chev"><use href="#i-chevron"></use></svg></summary><p>No. Prices are illustrative estimates for this demo, not live market data. Always check the actual price with the seller.</p></details>
+              <details><summary>Are the prices real?<svg class="icon chev"><use href="#i-chevron"></use></svg></summary><p>They are researched ranges, not live prices. Each part shows a used-price range from US listings, collected on 29 November 2026. Asking prices are the listings live that day, and PC sold prices cover the 30 to 90 days before it, back to 31 August 2026: eBay asking and sold prices for PC parts, and Used Camera Hub market prices for camera bodies and lenses (the site does not say what period those cover). Parts with no market data, such as camera batteries, cards and PC cases, show an estimated range. Always check the actual price with the seller.</p></details>
               <details><summary>Does it use AI?<svg class="icon chev"><use href="#i-chevron"></use></svg></summary><p>Yes, if you add a key. Without one, KITWISE reads listings with an offline rules parser. With a free Gemini key, it reads them with Gemini too and merges the two readings. The AI only lists what a listing mentions. The graph makes every decision. See the <a href="#/guide">Guide</a>.</p></details>
               <details><summary>Is my data stored or shared?<svg class="icon chev"><use href="#i-chevron"></use></svg></summary><p>KITWISE does not save your listings. In Rules mode, the text stays on your computer. With a configured key, the page selects Gemini and sends listing text to Google. You can select Rules before pasting. See <a href="#/legal">Disclaimer &amp; privacy</a> for details.</p></details>
               <details><summary>Can I trust the verdict for a purchase?<svg class="icon chev"><use href="#i-chevron"></use></svg></summary><p>Treat it as a well-informed second opinion. The catalog is curated for this demo and can be incomplete, so confirm with the seller or the manufacturer before you buy.</p></details>
@@ -655,7 +656,7 @@ relate / kitwise-demo</pre>
           <nav class="toc" aria-label="On this page">
             <p class="toc-title">On this page</p>
             <button type="button" data-scroll="legal-advice">Not purchase advice</button>
-            <button type="button" data-scroll="legal-prices">Prices are estimates</button>
+            <button type="button" data-scroll="legal-prices">Prices are ranges</button>
             <button type="button" data-scroll="legal-catalog">Catalog limits</button>
             <button type="button" data-scroll="legal-affiliation">No affiliation</button>
             <button type="button" data-scroll="legal-privacy">Your privacy</button>
@@ -668,14 +669,14 @@ relate / kitwise-demo</pre>
               <p>KITWISE's answers come from a curated catalog and fixed rules. They can be wrong or incomplete, and they don't account for a product's condition, firmware, region or the seller's honesty. Always confirm compatibility with the seller or the manufacturer before you buy.</p>
             </section>
             <section id="legal-prices" class="legal-section">
-              <h2><svg class="icon"><use href="#i-cart"></use></svg>Prices are estimates</h2>
-              <p>Every price is an illustrative estimate for this demo. KITWISE doesn't check live marketplace prices, availability, shipping or fees. Totals marked “not final” include unknowns or unpriced listings.</p>
+              <h2><svg class="icon"><use href="#i-cart"></use></svg>Prices are ranges</h2>
+              <p>Every price is a used-price range from US listings collected on 29 November 2026 (PC sold prices go back to 31 August 2026); parts with no market data carry an estimated range. KITWISE doesn't check live marketplace prices, availability, shipping or fees. Totals marked “not final” include unknowns or unpriced listings.</p>
             </section>
             <section id="legal-catalog" class="legal-section">
               <h2><svg class="icon"><use href="#i-book"></use></svg>Catalog limits</h2>
               <ul>
                 <li>Only products in the catalog are known. Everything else is reported as UNKNOWN.</li>
-                <li>PC parts: BIOS support is set per chipset, so a board made after a processor launched may still be asked about. A graphics card named only by its chip ("RTX 3080") has no known length.</li>
+                <li>PC parts: BIOS support is set per chipset, and per board only where the maker confirms it (MSI's B450 MAX boards run Ryzen 3000 out of the box), so a board made after a processor launched may still be asked about. A graphics card named only by its chip ("RTX 3080") has no known length.</li>
                 <li>The offline reader reads English listings and common wording. The <a href="#/guide">Guide</a> lists what it can't read yet.</li>
                 <li>The 4K card speed is the minimum for each body's standard 4K recording. Higher-bitrate modes can need faster cards.</li>
                 <li>Batteries are grouped by family. Some bodies charge in camera only with the newest member of a family.</li>
@@ -738,7 +739,7 @@ relate / kitwise-demo</pre>
         </nav>
       </div>
       <div class="footer-bottom">
-        <p><svg class="icon"><use href="#i-database"></use></svg><span>Every answer comes from <code>data/kitwise.rl</code> (cameras) or <code>data/pc.rl</code> (PC parts) through Relate, offline. Prices are illustrative estimates. Facts are curated for this demo; verify before buying.</span></p>
+        <p><svg class="icon"><use href="#i-database"></use></svg><span>Every answer comes from <code>data/kitwise.rl</code> (cameras) or <code>data/pc.rl</code> (PC parts) through Relate, offline. Prices are used-price ranges from US listings collected on 29 November 2026, not live quotes. Facts are curated for this demo; verify before buying.</span></p>
         <p>An entry for the Relate by Neo4j Hackathon.</p>
       </div>
     </footer>

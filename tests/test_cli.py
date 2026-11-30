@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 KIT_B_TEXT = """\
 KITWISE | Canon R6 with an EF lens | NEEDS_PARTS
-Not ready: 2 parts missing, about $102 more to complete.
+Not ready: 2 parts missing, about $83–123 more to complete.
 
 Canon EOS R6
   lens         MISSING  Canon EF 50mm f/1.8 STM needs Canon Mount Adapter EF-EOS R to fit Canon EOS R6.
@@ -25,13 +25,14 @@ Canon EOS R6
                         path: Canon EOS R6 -ACCEPTS_CARD-> SD / SDHC / SDXC
 
 Cheapest fixes
-  + Buy Canon Mount Adapter EF-EOS R (~$90) so Canon EF 50mm f/1.8 STM fits Canon EOS R6
-  + Buy SanDisk Extreme SDXC 64GB (V30) (~$12) for Canon EOS R6
+  + Buy Canon Mount Adapter EF-EOS R (~$75–105) so Canon EF 50mm f/1.8 STM fits Canon EOS R6
+  + Buy SanDisk Extreme SDXC 64GB (V30) (~$8–18) for Canon EOS R6
 
 Won't work
   ! Canon LP-E17 battery is the Canon LP-E17 type; no body in this kit uses it.
 
-Cost: listed $1,265 | to complete +$102 | estimated $1,367 | avoidable $30
+Cost: listed $1,265 | to complete +$83–123 | estimated $1,348–1,388 | avoidable $30
+Used-price ranges from US listings, collected 29 November 2026; the sold prices behind them go back to 31 August 2026.
 """
 
 LISTING_FLAGS = [
