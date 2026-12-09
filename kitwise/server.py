@@ -42,6 +42,9 @@ _PARSERS = {"rules", "gemini"}
 _KIT_PATH = re.compile(r"^/api/kits/([a-z0-9-]{1,40})/evaluate$")
 _PC_KIT_PATH = re.compile(r"^/api/pc/kits/([a-z0-9-]{1,40})/evaluate$")
 _WEB = Path(__file__).resolve().parents[1] / "web"
+# The page's fonts, served from web/fonts so the site needs no network. The name allows no "/" or "..".
+_FONT_PATH = re.compile(r"^/static/fonts/([a-z0-9-]{1,60}\.woff2)$")
+_WOFF2 = "font/woff2"
 _PAGES = {
     "/": (_WEB / "index.html", _HTML),
     "/index.html": (_WEB / "index.html", _HTML),
@@ -50,6 +53,7 @@ _PAGES = {
     "/pc.html": (_WEB / "pc.html", _HTML),
     "/static/pc.js": (_WEB / "pc.js", _JS),
     "/static/graph.js": (_WEB / "graph.js", _JS),
+    "/static/motion.js": (_WEB / "motion.js", _JS),
     "/static/styles.css": (_WEB / "styles.css", _CSS),
 }
 
@@ -235,6 +239,11 @@ def _dispatch(store: Any, method: str, path: str, body: bytes, read_gemini: Gemi
         if method != "GET":
             return _method_not_allowed()
         return _read_page(*_PAGES[route])
+    font = _FONT_PATH.match(route)
+    if font:
+        if method != "GET":
+            return _method_not_allowed()
+        return _read_page(_WEB / "fonts" / font.group(1), _WOFF2)
     if route.startswith("/static/"):
         return _not_found()
     if route in ("/api/health", "/api/stats", "/api/parsers", "/api/kits"):

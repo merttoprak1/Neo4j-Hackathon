@@ -89,7 +89,7 @@ In the browser, the site opens on its home page. Choose Check a camera kit to se
 
 ## See the graph
 
-Four diagrams of the models the verdicts use: two for cameras, two for PC parts. GitHub renders them. The web UI loads nothing from a CDN.
+Four diagrams of the models the verdicts use: two for cameras, two for PC parts. GitHub renders them. The web UI loads nothing from a CDN; its fonts ship in `web/fonts`.
 
 ### Cameras
 
@@ -396,6 +396,8 @@ The [public listing sample](tests/fixtures/public_listing_titles.json) contains 
 ## License
 
 Apache License 2.0. See `LICENSE`.
+
+The web UI's fonts are served from `web/fonts` so the page works offline: Newsreader (headings), IBM Plex Sans (text) and IBM Plex Mono (numbers and labels), each under the SIL Open Font License 1.1, with its license file beside it.
 
 ## Owner steps
 
