@@ -181,12 +181,8 @@
     return node;
   }
 
-  /* Showing a report. Instead of the report appearing at once, KITWISE shows the four steps it really
-     takes, with real figures (listings, nodes and relationships, the verdict), then the report unfolds
-     section by section: the verdict prints, the checks follow, the graph draws itself, and the fixes
-     and questions come last. It plays when the checker first opens with a report, when a demo kit is
-     clicked, and when listings are added or checked in "Paste listings". Editing a pasted listing and
-     confirming a seller's answer update the report in place. */
+  /* Pasted listings show the live check steps before the report appears.
+     Demo kits open their report directly. */
   var STEPS = [
     "Reading the listings",
     "Matching each mention to one catalog product",
@@ -210,12 +206,11 @@
     var errorAlert = document.getElementById("error-alert");
     var input = document.getElementById("listings-input");
     var cards = document.getElementById("listing-cards");
-    var checkView = document.querySelector('[data-view="check"]');
     var store = window.location.pathname.indexOf("/pc") === 0 ? "data/pc.rl" : "data/kitwise.rl";
     var timers = [];
     var run = 0;
     var panel = null;
-    if (!results || !report || !verdict) {
+    if (!results || !report || !verdict || window.KitwiseDemo) {
       return;
     }
 
@@ -240,7 +235,7 @@
       panel = null;
     }
 
-    function buildPanel(title, listings) {
+    function buildPanel() {
       var head = make("p", "stage-head");
       var steps = make("ol", "stage-steps");
       var bar = make("div", "stage-bar");
@@ -249,14 +244,14 @@
       head.appendChild(make("span", null, "Checking"));
       head.appendChild(make("span", null, store));
       panel.appendChild(head);
-      panel.appendChild(make("p", "stage-title", title));
+      panel.appendChild(make("p", "stage-title", "Your listings"));
       STEPS.forEach(function (words, index) {
         var step = make("li", "stage-step");
         var done = make("span", "stage-done");
         step.appendChild(make("span", "stage-no", "0" + (index + 1)));
         step.appendChild(make("span", "stage-what", words));
         done.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>';
-        done.appendChild(make("span", "stage-fact", index === 0 && listings ? listings : ""));
+        done.appendChild(make("span", "stage-fact"));
         step.appendChild(done);
         steps.appendChild(step);
       });
@@ -266,25 +261,11 @@
       results.insertBefore(panel, results.firstChild);
     }
 
-    /* A demo kit opened from a link: its name and listing count come in as soon as the list marks it. */
-    function refreshFromKit() {
-      var kit = selectedKit();
-      var first = panel && panel.querySelector(".stage-step .stage-fact");
-      if (!panel || !panel.hasAttribute("data-kit") || !kit.found) {
-        return;
-      }
-      panel.querySelector(".stage-title").textContent = kit.title;
-      if (first && !first.textContent && kit.listings) {
-        first.textContent = kit.listings;
-      }
-    }
-
     function setStep(index, state, fact) {
       var step = panel && panel.querySelectorAll(".stage-step")[index];
       if (!step) {
         return;
       }
-      refreshFromKit();
       step.classList.remove("is-active");
       step.classList.add(state);
       if (fact) {
@@ -351,21 +332,15 @@
       }, 420); /* .stage.is-leaving in styles.css */
     }
 
-    /* options: title, listings (the first step's figure, if known now), waitForRender (a new report is
-       on its way, as opposed to one already on the page). */
-    function stage(options) {
+    function pasted() {
       var mine;
-      var arrived = !options.waitForRender;
+      var arrived = false;
       var waiting = null;
       var watcher;
       reset();
       run += 1;
       mine = run;
-      buildPanel(options.title, options.listings);
-      if (options.kit) {
-        panel.setAttribute("data-kit", "");
-        later(refreshFromKit, 150);
-      }
+      buildPanel();
       results.classList.add("is-staging");
       setStep(0, "is-active");
       watcher = new MutationObserver(function () {
@@ -391,8 +366,8 @@
         watcher.observe(errorAlert, { attributes: true, attributeFilter: ["hidden"] });
       }
       later(function () {
-        var pasted = cards ? cards.querySelectorAll(".listing-card").length : 0;
-        setStep(0, "is-done", !options.listings && pasted ? pasted + (pasted === 1 ? " listing" : " listings") : "");
+        var listingCount = cards ? cards.querySelectorAll(".listing-card").length : 0;
+        setStep(0, "is-done", listingCount ? listingCount + (listingCount === 1 ? " listing" : " listings") : "");
         setStep(1, "is-active");
       }, STEP_MS);
       later(function () { setStep(1, "is-done"); setStep(2, "is-active"); }, STEP_MS * 2);
@@ -440,21 +415,6 @@
       }, STEP_MS * 3);
     }
 
-    function selectedKit() {
-      var card = list && list.querySelector('.kit-card[aria-pressed="true"]');
-      var meta = card && card.querySelector(".kit-meta");
-      var listed = meta && /\d+\s+listings?/.exec(meta.textContent);
-      return {
-        found: !!(card && card.querySelector(".kit-name")),
-        title: card && card.querySelector(".kit-name") ? card.querySelector(".kit-name").textContent : "",
-        listings: listed ? listed[0] : ""
-      };
-    }
-
-    function pasted() {
-      stage({ title: "Your listings", listings: "", waitForRender: true });
-    }
-
     /* A paste or an added listing starts a check only if it adds cards (a bare link does not). */
     function pastedIfCardsChange() {
       var changed = false;
@@ -470,44 +430,13 @@
       }, 80);
     }
 
-    /* The checker's first showing with a report: the camera page's check view the first time it opens
-       (its demo kit loads while the home page is up), or the PC page opened on a demo build link. */
-    function firstOpen() {
-      var kit;
-      if (window.location.hash === "#paste") {
-        return;
-      }
-      kit = selectedKit();
-      stage({ title: kit.title, listings: kit.listings, kit: true, waitForRender: !verdict.children.length || busy() });
-    }
-    if (checkView) {
-      if (!checkView.hidden) {
-        firstOpen();
-      } else {
-        var viewWatcher = new MutationObserver(function () {
-          if (!checkView.hidden) {
-            viewWatcher.disconnect();
-            firstOpen();
-          }
-        });
-        viewWatcher.observe(checkView, { attributes: true, attributeFilter: ["hidden"] });
-      }
-    } else if (/^#kit=/.test(window.location.hash)) {
-      firstOpen();
-    }
-
-    /* A click in the demo list. Capture: this runs before the page's own handler starts the request. */
+    /* Selecting a demo kit cancels any pasted-listing animation still in progress. */
     if (list) {
       list.addEventListener("click", function (event) {
         var card = event.target.closest && event.target.closest(".kit-card");
-        var meta = card && card.querySelector(".kit-meta");
-        var listed = meta && /\d+\s+listings?/.exec(meta.textContent);
-        if (card && !card.disabled) {
-          stage({
-            title: card.querySelector(".kit-name") ? card.querySelector(".kit-name").textContent : "Demo kit",
-            listings: listed ? listed[0] : "",
-            waitForRender: true
-          });
+        if (card && !card.disabled && panel) {
+          run += 1;
+          reset();
         }
       }, true);
     }

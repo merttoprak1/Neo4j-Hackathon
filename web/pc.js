@@ -297,6 +297,9 @@
       progress.appendChild(el("span", null, working + " of " + reqs.length + " checks work"));
       host.appendChild(progress);
     }
+    host.style.animation = "none";
+    void host.offsetWidth;
+    host.style.animation = "";
   }
 
   function renderRequirement(requirement) {
