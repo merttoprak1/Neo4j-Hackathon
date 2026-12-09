@@ -102,6 +102,9 @@
   function plural(count, one, many) { return count + " " + (count === 1 ? one : many); }
 
   function getJSON(url, options) {
+    if (window.KitwiseDemo) {
+      return window.KitwiseDemo.getJSON(url, options);
+    }
     return fetch(url, options).then(function (response) {
       return response.json().then(function (payload) {
         if (!response.ok) {
@@ -620,7 +623,7 @@
       document.querySelectorAll("[data-store-text]").forEach(function (node) { node.textContent = text; });
       document.querySelectorAll(".store-pill").forEach(function (node) { node.classList.add("is-live"); });
     }).catch(function (error) {
-      $("store-badge-text").textContent = "PC store not open";
+      $("store-badge-text").textContent = window.KitwiseDemo ? "Demo reports unavailable" : "PC store not open";
       showError(error);
     });
     getJSON("/api/pc/kits").then(function (rows) {

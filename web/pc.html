@@ -110,7 +110,7 @@
                 <svg class="icon"><use href="#i-sparkles"></use></svg>Demo builds
               </button>
               <button type="button" role="tab" id="tab-paste" aria-selected="false" aria-controls="panel-paste" tabindex="-1">
-                <svg class="icon"><use href="#i-clipboard"></use></svg>Paste listings
+                <svg class="icon"><use href="#i-clipboard"></use></svg><span data-local-only>Paste listings</span><span data-demo-only>Run locally</span>
               </button>
             </div>
             <div id="panel-kits" class="tabpanel" role="tabpanel" aria-labelledby="tab-kits">
@@ -118,6 +118,7 @@
               <div id="kit-list" class="kit-list"></div>
             </div>
             <div id="panel-paste" class="tabpanel" role="tabpanel" aria-labelledby="tab-paste" hidden>
+              <p class="panel-intro" data-demo-only>To check your own listings, <a href="README.md#setup-and-run">run KITWISE on your computer</a>.</p>
               <div class="paste-zone" id="paste-zone">
                 <label for="listings-input" class="paste-label">
                   <svg class="icon"><use href="#i-clipboard"></use></svg>
@@ -140,7 +141,8 @@
                 <svg class="icon"><use href="#i-graph"></use></svg>
               </div>
               <h2>Check a PC build before you buy</h2>
-              <p>Pick a demo build or paste listings. KITWISE follows the real connections — sockets, chipsets and BIOS support, RAM types, board sizes, card lengths, cooler heights and power — and tells you what works, what's missing and what to ask the seller.</p>
+              <p data-local-only>Pick a demo build or paste listings. KITWISE follows the real connections — sockets, chipsets and BIOS support, RAM types, board sizes, card lengths, cooler heights and power — and tells you what works, what's missing and what to ask the seller.</p>
+              <p data-demo-only>Pick a demo build to see which parts fit, which parts are missing, and how the graph reached its verdict.</p>
             </div>
             <div id="error-alert" class="state-card error-state" role="alert" hidden>
               <span class="error-icon" aria-hidden="true"><svg class="icon"><use href="#i-alert"></use></svg></span>
@@ -201,7 +203,7 @@
           <ul>
             <li><a href="/#/check">Check a camera kit</a></li>
             <li><a href="/pc">Check a PC build</a></li>
-            <li><a href="/#paste">Paste listings</a></li>
+            <li><a href="/#paste"><span data-local-only>Paste listings</span><span data-demo-only>Run locally</span></a></li>
             <li><a href="/#/how">How it works</a></li>
             <li><a href="/#/guide">Guide</a></li>
           </ul>

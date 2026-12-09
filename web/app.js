@@ -197,6 +197,9 @@
   }
 
   function getJSON(url, options) {
+    if (window.KitwiseDemo) {
+      return window.KitwiseDemo.getJSON(url, options);
+    }
     return fetch(url, options).then(function (response) {
       return response.json().then(function (body) {
         if (!response.ok) {
@@ -394,7 +397,7 @@
         current.focus();
       }
     } else {
-      $("listings-input").focus();
+      $(window.KitwiseDemo ? "demo-setup" : "listings-input").focus();
     }
   }
 
@@ -2082,12 +2085,14 @@
     setModifierKey();
     loadTheme();
     bindTabs();
-    bindPaste();
+    if (!window.KitwiseDemo) {
+      bindPaste();
+    }
     bindResults();
     renderCards();
     document.querySelector(".segmented").setAttribute("data-active", "kits");
     getJSON("/api/health").then(renderHealth).catch(function (error) {
-      $("store-badge-text").textContent = "Local graph unavailable";
+      $("store-badge-text").textContent = window.KitwiseDemo ? "Demo reports unavailable" : "Local graph unavailable";
       showError(error);
     });
     /* The PC parts graph lives in its own store; its node count fills the home page band. */
@@ -2099,7 +2104,9 @@
         }
       });
     }).catch(function () { /* the PC store is optional */ });
-    getJSON("/api/parsers").then(renderParsers).catch(showError);
+    if (!window.KitwiseDemo) {
+      getJSON("/api/parsers").then(renderParsers).catch(showError);
+    }
     getJSON("/api/kits").then(function (kits) {
       var known = start.kit && kits.some(function (kit) { return kit.kit_id === start.kit; });
       renderKits(kits);

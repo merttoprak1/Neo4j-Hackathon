@@ -61,6 +61,8 @@ The file is the catalog (310 products), 1357 aliases, 14 demo listings, and 8 de
 
 ## Demo
 
+Try the [KITWISE online demo](https://merttoprak1.github.io/Neo4j-Hackathon/) to explore the camera and PC reports, graph paths and seller confirmations. Use the local app to check your own listings.
+
 **Try the seller confirmation demo.** Run `python3 start.py` and open `http://127.0.0.1:8765/#kit=kit-d`. The Fujifilm X-T3 and Sigma 30mm start at `UNKNOWN` because the listing omits the lens mount.
 
 1. In **Ask the seller**, select the **Fujifilm X** version. The kit is `READY` at **$810**. The report still flags the unknown SD card speed for 4K.

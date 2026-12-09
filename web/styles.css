@@ -145,6 +145,9 @@
 /* ---------------------------------------------------------------- base */
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
+html:not([data-pages-demo]) [data-demo-only],
+html[data-pages-demo] [data-local-only],
+html[data-pages-demo] #panel-paste > :not([data-demo-only]) { display: none !important; }
 html { overflow-x: clip; -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
