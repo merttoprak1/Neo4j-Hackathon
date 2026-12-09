@@ -7,6 +7,7 @@
   <title>KITWISE · Will these used camera or PC parts work together?</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/motion.js"></script>
 </head>
 <body>
   <!-- Icon set: drawn for KITWISE, inline so the page works offline. -->
@@ -94,19 +95,22 @@
       <div class="view" data-view="home">
         <section class="hero" aria-labelledby="home-title">
           <div class="hero-copy">
-            <p class="eyebrow-pill"><svg class="icon"><use href="#i-sparkles"></use></svg>Built on Relate · works offline</p>
-            <h1 id="home-title" tabindex="-1">Know your used camera kit or PC build works <span class="hl">before you pay.</span></h1>
+            <p class="kicker"><span class="kicker-no">Used-gear check</span><span>Cameras · PC parts</span><span>Built on Relate, works offline</span></p>
+            <h1 id="home-title" tabindex="-1">Know your used camera kit or PC build works <em>before you pay.<svg class="swoosh" viewBox="0 0 300 24" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path pathLength="1" d="M4 15 C 52 9, 118 6, 178 8 C 222 9.5, 262 12.5, 296 9"/></svg></em></h1>
             <p class="lead">Paste the listings you're looking at. KITWISE follows the real connections between the parts, from lens mounts and battery families to CPU sockets, RAM types and case clearances, then tells you what works, what's missing, the cheapest fix and what to ask the seller.</p>
             <div class="hero-ctas">
-              <a class="btn btn-primary btn-lg" href="#/check"><svg class="icon"><use href="#i-camera"></use></svg>Check a camera kit</a>
-              <a class="btn btn-soft btn-lg" href="/pc"><svg class="icon"><use href="#i-tower"></use></svg>Check a PC build</a>
-              <a class="btn btn-ghost btn-lg" href="#/how">How it works</a>
+              <a class="btn-cta btn-cta-primary" href="#/check">
+                <span class="cta-kicker"><svg class="icon"><use href="#i-camera"></use></svg>Cameras · 4 checks</span>
+                <span class="cta-title">Check a camera kit</span>
+                <svg class="icon cta-arrow"><use href="#i-arrow-right"></use></svg>
+              </a>
+              <a class="btn-cta" href="/pc">
+                <span class="cta-kicker"><svg class="icon"><use href="#i-tower"></use></svg>PC parts · 7 checks</span>
+                <span class="cta-title">Check a PC build</span>
+                <svg class="icon cta-arrow"><use href="#i-arrow-right"></use></svg>
+              </a>
             </div>
-            <ul class="trust-row">
-              <li><svg class="icon"><use href="#i-lock"></use></svg>No account, no tracking</li>
-              <li><svg class="icon"><use href="#i-database"></use></svg>Runs on your computer</li>
-              <li><svg class="icon"><use href="#i-shield"></use></svg>Never guesses</li>
-            </ul>
+            <p class="hero-fineprint">No account, no tracking · Runs on your computer · Never guesses</p>
           </div>
           <div class="hero-visual">
             <div class="preview-card" id="home-preview" aria-live="polite">
@@ -127,41 +131,41 @@
 
         <section class="section" aria-labelledby="catalogs-title">
           <div class="section-head">
-            <p class="eyebrow">Two catalogs, one engine</p>
+            <p class="eyebrow"><span class="sec-no">01</span>Two catalogs, one engine</p>
             <h2 id="catalogs-title">Cameras and PCs, checked the same way</h2>
             <p>Each catalog is its own Relate file. The reader, the rules for every verdict and the report are the same.</p>
           </div>
           <div class="feature-grid pair-grid">
-            <article class="feature"><span class="tile-icon"><svg class="icon"><use href="#i-camera"></use></svg></span><h3>Camera kits</h3><p>107 bodies, 141 lenses, adapters, batteries, chargers and memory cards from Sony, Canon, Nikon, Fujifilm and more. Four checks per body: lens, battery, charging and memory card. From <code>data/kitwise.rl</code>.</p><p><a class="link-arrow" href="#/check">Check a camera kit<svg class="icon"><use href="#i-arrow-right"></use></svg></a></p></article>
-            <article class="feature"><span class="tile-icon"><svg class="icon"><use href="#i-tower"></use></svg></span><h3>PC builds</h3><p>73 processors, 65 motherboards, 91 graphics cards, RAM, coolers, cases, power supplies and drives from 30 brands. Seven checks per motherboard: processor and BIOS, RAM, graphics, storage, cooling, case and power. From <code>data/pc.rl</code>.</p><p><a class="link-arrow" href="/pc">Check a PC build<svg class="icon"><use href="#i-arrow-right"></use></svg></a></p></article>
+            <article class="feature"><h3>Camera kits</h3><p>107 bodies, 141 lenses, adapters, batteries, chargers and memory cards from Sony, Canon, Nikon, Fujifilm and more. Four checks per body: lens, battery, charging and memory card. From <code>data/kitwise.rl</code>.</p><p><a class="link-arrow" href="#/check">Check a camera kit<svg class="icon"><use href="#i-arrow-right"></use></svg></a></p></article>
+            <article class="feature"><h3>PC builds</h3><p>73 processors, 65 motherboards, 91 graphics cards, RAM, coolers, cases, power supplies and drives from 30 brands. Seven checks per motherboard: processor and BIOS, RAM, graphics, storage, cooling, case and power. From <code>data/pc.rl</code>.</p><p><a class="link-arrow" href="/pc">Check a PC build<svg class="icon"><use href="#i-arrow-right"></use></svg></a></p></article>
           </div>
         </section>
 
         <section class="section" aria-labelledby="why-title">
           <div class="section-head">
-            <p class="eyebrow">Why it matters</p>
+            <p class="eyebrow"><span class="sec-no">02</span>Why it matters</p>
             <h2 id="why-title">Used gear rarely arrives as a working kit</h2>
             <p>Build a kit from three sellers and the parts have to agree with each other. These are the misses that cost people money.</p>
           </div>
-          <p class="grid-label"><svg class="icon"><use href="#i-camera"></use></svg>Camera kits</p>
+          <p class="grid-label">Camera kits</p>
           <div class="problem-grid">
-            <article class="problem-card fam-optics"><span class="tile-icon"><svg class="icon"><use href="#i-lens"></use></svg></span><h3>The wrong mount</h3><p>A lens made for another system won't attach, or it needs an adapter that can limit autofocus.</p></article>
-            <article class="problem-card fam-power"><span class="tile-icon"><svg class="icon"><use href="#i-battery"></use></svg></span><h3>The wrong battery</h3><p>Batteries look alike but come in families that don't swap between bodies.</p></article>
-            <article class="problem-card fam-power"><span class="tile-icon"><svg class="icon"><use href="#i-plug"></use></svg></span><h3>No way to charge</h3><p>Some bodies charge over USB. Others are stuck without the right charger.</p></article>
-            <article class="problem-card fam-storage"><span class="tile-icon"><svg class="icon"><use href="#i-card"></use></svg></span><h3>A card that won't do</h3><p>The wrong format won't fit, and a slow SD card can't keep up with 4K video.</p></article>
+            <article class="problem-card fam-optics"><h3>The wrong mount</h3><p>A lens made for another system won't attach, or it needs an adapter that can limit autofocus.</p></article>
+            <article class="problem-card fam-power"><h3>The wrong battery</h3><p>Batteries look alike but come in families that don't swap between bodies.</p></article>
+            <article class="problem-card fam-power"><h3>No way to charge</h3><p>Some bodies charge over USB. Others are stuck without the right charger.</p></article>
+            <article class="problem-card fam-storage"><h3>A card that won't do</h3><p>The wrong format won't fit, and a slow SD card can't keep up with 4K video.</p></article>
           </div>
-          <p class="grid-label"><svg class="icon"><use href="#i-tower"></use></svg>PC builds</p>
+          <p class="grid-label">PC builds</p>
           <div class="problem-grid">
-            <article class="problem-card fam-optics"><span class="tile-icon"><svg class="icon"><use href="#i-cpu"></use></svg></span><h3>The wrong socket or BIOS</h3><p>An AM5 chip won't go in an AM4 board, and a newer chip on an older board may need a BIOS update first.</p></article>
-            <article class="problem-card fam-storage"><span class="tile-icon"><svg class="icon"><use href="#i-ram"></use></svg></span><h3>The wrong RAM</h3><p>DDR5 won't fit a DDR4 board, and laptop RAM won't fit a desktop.</p></article>
-            <article class="problem-card fam-power"><span class="tile-icon"><svg class="icon"><use href="#i-gpu"></use></svg></span><h3>A card too long for the case</h3><p>A 358 mm RTX 4090 doesn't fit a case built for 330 mm cards, and neither does a tall cooler.</p></article>
-            <article class="problem-card fam-power"><span class="tile-icon"><svg class="icon"><use href="#i-plug"></use></svg></span><h3>A power supply too weak</h3><p>A 650 W supply can't run a card that asks for 850 W, and an ATX supply won't fit an SFX case.</p></article>
+            <article class="problem-card fam-optics"><h3>The wrong socket or BIOS</h3><p>An AM5 chip won't go in an AM4 board, and a newer chip on an older board may need a BIOS update first.</p></article>
+            <article class="problem-card fam-storage"><h3>The wrong RAM</h3><p>DDR5 won't fit a DDR4 board, and laptop RAM won't fit a desktop.</p></article>
+            <article class="problem-card fam-power"><h3>A card too long for the case</h3><p>A 358 mm RTX 4090 doesn't fit a case built for 330 mm cards, and neither does a tall cooler.</p></article>
+            <article class="problem-card fam-power"><h3>A power supply too weak</h3><p>A 650 W supply can't run a card that asks for 850 W, and an ATX supply won't fit an SFX case.</p></article>
           </div>
         </section>
 
         <section class="section" aria-labelledby="steps-title">
           <div class="section-head">
-            <p class="eyebrow">How it works</p>
+            <p class="eyebrow"><span class="sec-no">03</span>How it works</p>
             <h2 id="steps-title">Three steps, no forms</h2>
             <p>No account, no fields to fill in, no special format.</p>
           </div>
@@ -175,23 +179,23 @@
 
         <section class="section" aria-labelledby="features-title">
           <div class="section-head">
-            <p class="eyebrow">What you get</p>
+            <p class="eyebrow"><span class="sec-no">04</span>What you get</p>
             <h2 id="features-title">Everything you need to decide</h2>
             <p>One report per kit, built to be read in seconds.</p>
           </div>
           <div class="feature-grid">
-            <article class="feature"><span class="tile-icon"><svg class="icon"><use href="#i-check-circle"></use></svg></span><h3>A verdict at a glance</h3><p>Ready, needs parts, unknown or no body, with the total cost of the finished kit.</p></article>
-            <article class="feature"><span class="tile-icon"><svg class="icon"><use href="#i-cart"></use></svg></span><h3>The cheapest fix</h3><p>When a part is missing, the lowest-priced catalog item that closes the gap.</p></article>
-            <article class="feature"><span class="tile-icon"><svg class="icon"><use href="#i-message"></use></svg></span><h3>Questions for the seller</h3><p>When a listing is vague, you get the exact question to ask instead of a guess.</p></article>
-            <article class="feature"><span class="tile-icon"><svg class="icon"><use href="#i-route"></use></svg></span><h3>Proof for every answer</h3><p>Each check opens into the graph path that decided it. Nothing is hidden.</p></article>
-            <article class="feature"><span class="tile-icon"><svg class="icon"><use href="#i-lock"></use></svg></span><h3>Private by default</h3><p>Rules mode keeps listings on your computer. Gemini mode sends listing text to Google.</p></article>
-            <article class="feature"><span class="tile-icon"><svg class="icon"><use href="#i-help"></use></svg></span><h3>Honest about limits</h3><p>A product that doesn't match exactly one catalog item stays UNKNOWN, with the question to ask. KITWISE asks instead of guessing.</p></article>
+            <article class="feature"><h3>A verdict at a glance</h3><p>Ready, needs parts, unknown or no body, with the total cost of the finished kit.</p></article>
+            <article class="feature"><h3>The cheapest fix</h3><p>When a part is missing, the lowest-priced catalog item that closes the gap.</p></article>
+            <article class="feature"><h3>Questions for the seller</h3><p>When a listing is vague, you get the exact question to ask instead of a guess.</p></article>
+            <article class="feature"><h3>Proof for every answer</h3><p>Each check opens into the graph path that decided it. Nothing is hidden.</p></article>
+            <article class="feature"><h3>Private by default</h3><p>Rules mode keeps listings on your computer. Gemini mode sends listing text to Google.</p></article>
+            <article class="feature"><h3>Honest about limits</h3><p>A product that doesn't match exactly one catalog item stays UNKNOWN, with the question to ask. KITWISE asks instead of guessing.</p></article>
           </div>
         </section>
 
         <section class="section" aria-labelledby="verdicts-title">
           <div class="section-head">
-            <p class="eyebrow">Verdicts</p>
+            <p class="eyebrow"><span class="sec-no">05</span>Verdicts</p>
             <h2 id="verdicts-title">Four possible answers</h2>
             <p>Every report ends in exactly one of these, chosen by fixed rules over the graph.</p>
           </div>
@@ -209,8 +213,8 @@
             <p>Eight camera kits and six PC builds are ready to open. No setup, no sign-in.</p>
           </div>
           <div class="cta-actions">
-            <a class="btn btn-invert btn-lg" href="#/check">Camera demo kits<svg class="icon"><use href="#i-arrow-right"></use></svg></a>
-            <a class="btn btn-ghost-invert btn-lg" href="/pc">PC demo builds</a>
+            <a class="btn btn-primary btn-lg" href="#/check">Camera demo kits<svg class="icon"><use href="#i-arrow-right"></use></svg></a>
+            <a class="btn btn-soft btn-lg" href="/pc">PC demo builds</a>
           </div>
         </section>
       </div>
