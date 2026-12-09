@@ -7,3 +7,11 @@ data/.building-*.rl
 neo4j.env
 kitwise.env
 .DS_Store
+
+# Local development tools and generated planning notes
+/.grok/
+/_bmad/
+/_bmad-output/
+/skills-lock.json
+/.memlog.md
+/.playwright-mcp/
