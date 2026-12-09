@@ -532,7 +532,11 @@
     state.source = { kind: "kit", id: id, choices: choices || [] };
     if (window.history && window.history.replaceState) { window.history.replaceState(null, "", "#kit=" + id); }
     Array.prototype.forEach.call(document.querySelectorAll(".kit-card"), function (card) {
-      card.setAttribute("aria-pressed", card.getAttribute("data-kit-id") === id ? "true" : "false");
+      var selected = card.getAttribute("data-kit-id") === id;
+      card.setAttribute("aria-pressed", selected ? "true" : "false");
+      if (selected && window.matchMedia("(max-width: 1099px)").matches) {
+        $("kit-list").scrollTop = card.offsetTop;
+      }
     });
     return request.then(renderReport).catch(showError);
   }
@@ -632,6 +636,8 @@
       /* "/pc#kit=pc-c" opens that demo build: a link that shows one verdict. */
       if (wanted && (rows || []).some(function (kit) { return kit.kit_id === wanted[1]; })) {
         selectKit(wanted[1], []);
+      } else if (window.KitwiseDemo && rows.some(function (kit) { return kit.kit_id === "pc-e"; })) {
+        selectKit("pc-e", []);
       }
     }).catch(showError);
   }

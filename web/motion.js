@@ -15,12 +15,12 @@
 
   /* What rises into view, and what draws its top rule, as the page scrolls. */
   var REVEAL = [
-    ".section-head", ".grid-label", ".problem-card", ".feature", ".step", ".verdict-card", ".cta-band",
+    ".section-head", ".feature", ".step", ".verdict-card", ".cta-band",
     ".stats-band > div", ".page-hero > :not(.eyebrow)", ".pipe-step", ".page-section > h2", ".page-section > p",
     ".info-card", ".tech-grid li", ".faq", ".legal-section", ".limit-list li", ".callout", ".table-wrap"
   ];
-  var RULES = [".section", ".cta-band", ".problem-card", ".feature", ".step", ".verdict-card", ".info-card", ".tech-grid li"];
-  var STAGGERED = [".problem-grid", ".feature-grid", ".steps", ".verdict-grid", ".stats-band", ".tech-grid", ".info-grid"];
+  var RULES = [".section", ".cta-band", ".feature", ".step", ".verdict-card", ".info-card", ".tech-grid li"];
+  var STAGGERED = [".feature-grid", ".steps", ".verdict-grid", ".stats-band", ".tech-grid", ".info-grid"];
 
   function all(selector, scope) {
     return Array.prototype.slice.call((scope || document).querySelectorAll(selector));
@@ -194,10 +194,10 @@
     "Deciding the verdict"
   ];
   /* Pacing: each step of the check slip, the pause on the finished slip, and when each report
-     section comes in after it (verdict, checks, graph, fixes, the rest). */
-  var STEP_MS = 700;
-  var PAUSE_MS = 600;
-  var UNFOLD_MS = [0, 460, 1050, 1600, 1950];
+     section comes in after it, starting with the verdict and seller questions. */
+  var STEP_MS = 350;
+  var PAUSE_MS = 220;
+  var UNFOLD_MS = [0, 120, 240, 360, 480];
   /* If no check starts this long after the slip reaches "Walking the graph" (a link-only paste, say),
      the slip steps aside. */
   var GIVE_UP_MS = 2500;

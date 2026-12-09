@@ -97,9 +97,9 @@ Line numbers are lines of this file; read a section by its range. Edits shift th
 
 **Demo, submission, handoff**
 - L3118-3130 16. Demo video script (about 1:45; the owner records it)
-- L3131-3152 17. Devpost submission checklist
-- L3153-3172 18. Risks and mitigations
-- L3173-3224 19. Codex handoff prompt
+- L3131-3158 17. Devpost submission checklist
+- L3159-3178 18. Risks and mitigations
+- L3179-3230 19. Codex handoff prompt
 <!-- /shard-pro:contents -->
 
 **This is the build plan for OpenAI Codex. Read `AGENTS.md` first; it holds the rules.**
@@ -3123,7 +3123,7 @@ Row counts on the committed store, in file order:
 | 0:15 | Show `UNKNOWN` and the two rows in **Ask the seller**. Copy the question. | "The Sigma comes in Fujifilm X and Sony E versions. The seller left out the mount. Here is the exact question to ask." |
 | 0:31 | Select **Fujifilm X**. Show `READY`, $810 and the 4K card warning. | "If the seller confirms Fujifilm X, the kit is ready for photos at $810. The card speed still needs confirmation for 4K." |
 | 0:51 | Open **Show graph path** on the lens check. | "Relate follows the lens and body to the same mount. It also checks that the lens covers the sensor." |
-| 1:06 | Clear the confirmation. Select **Sony E**. Show `NEEDS_PARTS`, the $120 fix and $210 avoidable spend. | "If the seller confirms Sony E, that lens will not fit. Relate finds a $120 replacement and flags the $210 listing I can skip." |
+| 1:06 | Clear the confirmation. Select **Sony E**. Show `NEEDS_PARTS`, the $125–175 fix and $210 avoidable spend. | "If the seller confirms Sony E, that lens will not fit. Relate finds a $125–175 replacement and flags the $210 listing I can skip." |
 | 1:29 | Show the read-only Relate store and the README quick start. | "Both results come from the same embedded Relate file. The demo runs locally without an API key." |
 
 ---
@@ -3142,11 +3142,17 @@ Row counts on the committed store, in file order:
 
 ### Devpost description draft
 
-**KITWISE · Check used camera kits before you buy**
+**KITWISE · Will these used parts work together?**
 
-Buyers often combine listings from several sellers. A kit can look complete and still have a lens from the wrong mount, an incompatible battery or a card that is too slow for video. Paste the listings into KITWISE to see what fits, which parts are missing and what to ask the seller. Confirm a version in the report to see how it changes the verdict and cost.
+A seller lists a Sigma 30mm lens for $210. You’ve found a $600 Fujifilm X-T3. The lens name looks right, but the seller left out its mount. KITWISE asks one question that changes the purchase. Confirm Fujifilm X and the $810 kit is ready for photos. Confirm Sony E and KITWISE flags the $210 you can skip, finds a compatible alternative for $125–175 and shows the graph path behind the decision.
 
-KITWISE embeds Relate 1.2.0 in a Python app and opens the store read-only. Cypher follows mounts, adapters, sensor coverage, battery models and card formats. The report shows those paths and estimates the lowest-priced catalog fix. The default listing reader works offline. Optional Gemini extracts mentions from listing text. OpenAI Codex assisted with development and testing.
+KITWISE reads secondhand camera and PC listings. It checks mounts, adapters, sensor coverage, batteries and cards for cameras, and sockets, BIOS support, memory, clearances and power for PCs. If a mention is ambiguous, the buyer can compare versions and see the cost of each choice.
+
+We embedded Relate 1.2.0 in Python and committed two read-only, single-file graphs with 653 products. Cypher evaluates compatibility, missing parts and catalog fixes. The browser draws each path with JavaScript and SVG. The offline reader needs no key. Optional Google Gemini (`gemini-2.5-flash` with Flash fallbacks) extracts mentions from camera listings, which are checked against the text and graph aliases. OpenAI Codex assisted with development, testing and deployment.
+
+[Watch the 1:51 demo](https://youtu.be/Wz1324iPt4Y) · [Try the lens example](https://merttoprak1.github.io/Neo4j-Hackathon/#kit=kit-d) · [Compare DDR4 and DDR5 boards](https://merttoprak1.github.io/Neo4j-Hackathon/pc.html#kit=pc-e)
+
+The online demo serves 14 examples evaluated by Relate at build time. To check your own listings, [clone the repository](https://github.com/merttoprak1/Neo4j-Hackathon#setup-and-run) and run `python3 start.py` or `py start.py` on Windows. The README explains how to inspect both stores and enable Gemini.
 
 ---
 

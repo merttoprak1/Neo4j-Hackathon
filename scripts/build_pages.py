@@ -78,6 +78,11 @@ def _export_web(output: Path) -> None:
         page = page.replace('<html lang="en">', '<html lang="en" data-pages-demo>')
         page = page.replace('="/static/', '="./static/').replace('href="/#', 'href="./#')
         page = page.replace('href="/pc"', 'href="./pc.html"')
+        page = page.replace('href="/pc#', 'href="./pc.html#')
+        page = page.replace(
+            "<!-- Online demo video -->",
+            '<a href="https://youtu.be/Wz1324iPt4Y">Watch the demo</a>',
+        )
         page = page.replace('href="README.md#setup-and-run"', f'href="{SETUP_URL}"')
         first_script = '  <script src="./static/'
         demo_script = '  <script src="./static/pages-demo.js"></script>\n'

@@ -170,11 +170,13 @@
   /* Centre of the 16px gap above (dir 0) or below (dir 1) the row that holds y. */
   function gapY(y, dir) { return 24 + (Math.floor((y - 24) / 56) + dir) * 56 - 8; }
 
-  /* Deterministic label spot: along the curve, else in a row gap; never over a node or earlier label. */
+  /* Try the curve first. Beside a "TO BUY" badge, the nearest clear gap may be off the curve. */
   function placeLabel(pts, width, taken) {
-    var i, j, p, ys, box;
-    for (i = 0; i < LABEL_TRIES.length; i += 1) {
-      p = cubic.apply(null, [LABEL_TRIES[i]].concat(pts));
+    var j, ys, box;
+    var points = LABEL_TRIES.map(function (t) { return cubic.apply(null, [t].concat(pts)); });
+    var mid = points[0];
+    points.push({ x: mid.x - width / 2, y: mid.y }, { x: mid.x + width / 2, y: mid.y });
+    for (var p of points) {
       ys = [p.y, gapY(p.y, 0), gapY(p.y, 1)];
       for (j = 0; j < ys.length; j += 1) {
         box = { x: p.x - width / 2, y: ys[j] - 8, w: width, h: 16 };
@@ -184,7 +186,7 @@
         }
       }
     }
-    return cubic.apply(null, [0.5].concat(pts));
+    return mid;
   }
 
   function hasKey(set, key) { return !!(set && typeof set.has === "function" && set.has(key)); }

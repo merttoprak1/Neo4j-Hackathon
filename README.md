@@ -1,19 +1,22 @@
 # KITWISE
-Paste listings for used camera gear or PC parts. KITWISE answers from a graph, not a guess: whether the parts form a working kit, what's missing, the cheapest fix, and what to ask the seller. Cameras and PCs are two catalogs checked by one engine, each in its own Relate file.
+
+Check whether used camera gear or PC parts will work together before you pay. KITWISE shows what fits, what’s missing, the cheapest catalog fix and what to ask the seller.
+
+[Watch the demo](https://youtu.be/Wz1324iPt4Y) · [Try a camera kit](https://merttoprak1.github.io/Neo4j-Hackathon/#kit=kit-d) · [Try a PC build](https://merttoprak1.github.io/Neo4j-Hackathon/pc.html#kit=pc-e) · [Run locally](#setup-and-run)
 
 ## Use case
 
-A hobbyist is building one camera kit from several used listings (eBay, Facebook Marketplace, a local classified). The usual misses are a lens for the wrong mount, an adapter that drops autofocus, a battery from the wrong family, a body that cannot charge over USB sold without a charger, an SD card bundled with a camera that only takes XQD, or a "fast enough" card that is too slow for 4K. Listings are short: "A7III w/ 2 batts + chrgr, $1.1k obo", or a lens named only by its zoom range.
+A used Fujifilm X-T3 costs $600. A seller offers a Sigma 30mm lens for $210 but leaves out the mount. Should you buy both? KITWISE asks which version the seller has. The Fujifilm X version completes the kit. The Sony E version leaves you looking for another lens.
 
-KITWISE answers from typed relationships. It checks, for each body, a lens (including a multi-hop adapter path and sensor coverage), a battery, charging, and a memory card (including whether an SD card meets that body's standard 4K speed). When a mention does not resolve to exactly one catalog product, that mention stays unresolved and the report says what to ask the seller. Once a body is known, a missing part makes the kit NEEDS PARTS even if another mention is still unresolved.
-
-The same hobbyist building a PC from used parts (r/hardwareswap, eBay, a local classified) hits the same kind of miss. A Ryzen 7000 chip doesn't fit an AM4 board. DDR5 doesn't fit a DDR4 board. A Ryzen 5000 chip on an early B550 board needs a BIOS update. A 358 mm RTX 4090 doesn't fit a 330 mm case. A 650 W supply is too weak for a card that asks for 850 W. Here the listings are "3060ti + 5600x + b550m ds3h + 16gb ddr4 bundle 380$" or "[H] RTX 3080 FE [W] PayPal". For each motherboard, KITWISE checks the processor (socket, and chipset support with or without a BIOS update), RAM, graphics, storage, cooling (including Intel mounting kits), the case (board size, card length, cooler height, radiator, supply size) and power.
+The same problem comes up when buying PC parts. Two motherboards can share a model name while taking different generations of RAM. KITWISE checks the exact variant, shows the connection behind each decision and flags purchases you can skip.
 
 ## How it uses Relate
 
-- Mode: single file per catalog (`data/kitwise.rl` for cameras, `data/pc.rl` for PC parts)
-- Why this mode: each catalog is one file a judge can clone and open with `relate --read-only`. The same artifact serves the app, the CLI and MCP, and the app opens both files read-only. Camera and PC parts share no nodes, so each catalog stays a separate file.
-- What the graph models: for cameras, the product labels Body, Lens, Adapter, Battery, Charger and MemoryCard, plus Mount, SensorFormat, BatteryStandard, CardFormat, SpeedClass, Alias, Listing and Kit. Fit is a path. A body and a lens share a mount, or an adapter sits between them (`FITS_BODY_MOUNT` / `ACCEPTS_LENS_MOUNT`) and the lens image circle covers the sensor. Battery family, charger, card format and 4K speed class are relationships too. For PC parts, the labels are Cpu, Motherboard, Memory, Gpu, Psu, Case, Cooler and Storage, plus Socket, Chipset, CpuGeneration, MemoryType, FormFactor, PsuFormFactor, StorageInterface and GpuChip. A processor fits when it shares the board's socket and the board's chipset `SUPPORTS_GENERATION` of it, with or without a BIOS update. Clearances (card length, cooler height, radiator size) are properties checked in Cypher. In both catalogs, UNKNOWN is a first-class answer, not a guess.
+- Mode: single file per catalog, `data/kitwise.rl` for cameras and `data/pc.rl` for PC parts.
+- Why this mode: the app, CLI and MCP can inspect the same committed graph read-only. Cloning the repo gives you both catalogs and every demo listing.
+- What the graph models: Cypher follows a lens through its mount and any adapter to a camera body, then checks sensor coverage. For a PC, it checks socket and chipset support, memory type, case clearances and power. [See the graph](#see-the-graph) for the full models.
+
+An ambiguous listing stays `UNKNOWN` until the buyer confirms a version. The offline parser and optional Gemini reader extract mentions. Relate evaluates the parts and prices.
 
 ## Setup and run
 
@@ -61,14 +64,14 @@ The file is the catalog (310 products), 1357 aliases, 14 demo listings, and 8 de
 
 ## Demo
 
-Try the [KITWISE online demo](https://merttoprak1.github.io/Neo4j-Hackathon/) to explore the camera and PC reports, graph paths and seller confirmations. Use the local app to check your own listings.
+[Watch the walkthrough](https://youtu.be/Wz1324iPt4Y) or [open the interactive demo](https://merttoprak1.github.io/Neo4j-Hackathon/). GitHub Pages serves reports generated from both Relate files at build time. [Run locally](#setup-and-run) to evaluate new listings.
 
-**Try the seller confirmation demo.** Run `python3 start.py` and open `http://127.0.0.1:8765/#kit=kit-d`. The Fujifilm X-T3 and Sigma 30mm start at `UNKNOWN` because the listing omits the lens mount.
+**[Which Sigma lens is it?](https://merttoprak1.github.io/Neo4j-Hackathon/#kit=kit-d)** The camera kit starts at `UNKNOWN` because the listing omits the lens mount.
 
 1. In **Ask the seller**, select the **Fujifilm X** version. The kit is `READY` at **$810**. The report still flags the unknown SD card speed for 4K.
 2. Choose **Clear confirmation**, then select the **Sony E** version. The report returns `NEEDS_PARTS` and finds a compatible lens for about $125–175. It flags the $210 Sony E listing as avoidable spend.
 
-The same controls work with pasted listings. For a first verdict from the command line, run:
+The same controls work with pasted listings in the local app. For a first verdict from the command line, run:
 
 ```bash
 export DO_NOT_TRACK=1
@@ -85,9 +88,9 @@ python -m kitwise evaluate --file examples/listings.txt
 
 That file evaluates to `READY`.
 
-**PC parts demo.** Open `http://127.0.0.1:8765/pc#kit=pc-e`. The listing names the MSI PRO B760M-A WIFI, which comes in a DDR4 and a DDR5 version. The report shows that the DDR5 version won't take the listed DDR4 RAM and the DDR4 version fits. Select the DDR4 version and the build is `READY`. The six PC demo builds are listed under [PC parts](#pc-parts).
+**[Which motherboard is it?](https://merttoprak1.github.io/Neo4j-Hackathon/pc.html#kit=pc-e)** The listing names the MSI PRO B760M-A WIFI, which comes in a DDR4 and a DDR5 version. The report shows that the DDR5 version won't take the listed DDR4 RAM and the DDR4 version fits. Select the DDR4 version and the build is `READY`. The six PC demo builds are listed under [PC parts](#pc-parts).
 
-In the browser, the site opens on its home page. Choose Check a camera kit to see kit-b, which is NEEDS PARTS, or choose Paste listings, then Try an example, to see this file's READY verdict and its graph path.
+![KITWISE graph showing the Canon EF lens, adapter and EOS R6 connection](docs/kitwise-graph.png)
 
 ## See the graph
 
@@ -283,7 +286,7 @@ The listing text then goes to Google. On Gemini's free tier, Google may use it t
 python -m kitwise evaluate --file examples/messy.txt --parser gemini
 ```
 
-With no key, `--parser gemini` returns the rules verdict without contacting the network. Gemini is the only LLM reader; an earlier version also offered Anthropic, OpenAI and a local Ollama model.
+With no key, `--parser gemini` returns the rules verdict without contacting the network. Gemini is the only LLM reader.
 
 **How well each reader does.** `python scripts/compare_readers.py` scores the rules parser on 80 unusual listings with known answers (`tests/fixtures/reader_cases.json`); add `--llm gemini` to score Gemini alone and Gemini merged with the rules (`--cached-only` rescores saved answers without new calls). Each detail (body, lens, battery, charger, memory card) is correct, asked (UNKNOWN or a question for the seller), missed, or wrong.
 
@@ -299,11 +302,11 @@ In that run, the merge sent one extra question to the seller when the two reader
 
 | Reader set | Correct | Asked | Missed | Wrong |
 | --- | --- | --- | --- | --- |
-| A | 70 | 17 | 4 | 0 |
-| B | 75 | 18 | 3 | 0 |
-| C | 58 | 8 | 2 | 0 |
+| A | 73 | 18 | 0 | 0 |
+| B | 78 | 18 | 0 | 0 |
+| C | 59 | 9 | 0 | 0 |
 
-**Free quota.** Google limits free requests per model per day. In the run above, `gemini-2.5-flash` refused after roughly two dozen requests, and KITWISE moved on to the next Flash model by itself. When every model is out of quota, KITWISE reads with the rules alone and the listing says so. A demo or a day of normal use fits easily in the free tier.
+The current offline reader resolved 210 of 255 labeled details and asked for clarification on 45. These counts describe the 80 test listings. The earlier Gemini comparison used a smaller sample and an earlier parser.
 
 ## PC parts
 
@@ -367,7 +370,7 @@ python scripts/compare_readers.py
 
 `scripts/check_readme.py` prints `README OK` when this file has the required opening and a See the graph section. `scripts/smoke_fresh_clone.sh` clones this checkout into a temp directory, installs `requirements.txt` in a new virtual environment, runs the tests, builds a temporary store, and checks that its content fingerprint equals `python -m kitwise stats` on the committed `data/kitwise.rl`. It deletes the temp directory when it finishes.
 
-The PC parts side has 111 tests. Three groups check the whole catalog, not examples:
+Three groups of PC tests cover the full catalog.
 
 - **Recognition** (`tests/test_pc_recognition.py`): each of the 1,288 aliases of the 343 parts is read alone, in capitals inside a sentence, after its brand, with hyphens, and in a "GPU: ..." line. Then 400 seeded random listings of 2 to 6 parts must find every part and add none.
 - **Oracle** (`tests/test_pc_oracle.py`): each rule is written a second time in plain Python from the catalog JSON. About 14,000 part pairs are checked against the Cypher, and the two must agree. The pairs are every processor on every board, every RAM kit, cooler, drive and case on every board, and every card, cooler and supply in every case. The cheapest fix for every bare board is checked too.
@@ -392,7 +395,7 @@ The [public listing sample](tests/fixtures/public_listing_titles.json) contains 
 - The rules parser accepts common model spellings such as "R6 mk2" and "x-t 3". A bare number after a model name ("Z6 2") or an unmatched model code ("G9 II") stays UNKNOWN. The EOS R5 C stays UNKNOWN in both reading modes. Gemini can help with other languages and unusual wording. Each listing's Includes and Excluded lines show what KITWISE read.
 - The Sigma 30mm f/1.4 is sold in Sony E and Fujifilm X mounts, and the Tamron 28-75mm G2 in Sony E and Nikon Z. A mount hint in the same phrase picks one. A hint in another clause leaves the name ambiguous, and the answer is UNKNOWN.
 - The catalog is curated: 107 bodies (72 mirrorless Sony E, Canon RF, Nikon Z and Fujifilm X bodies covering the current generations from 2018 to the Sony a7R VI of May 2026, 5 Canon EOS M bodies, and 30 popular Canon EF/EF-S and Nikon F DSLRs) and 141 lenses, plus the adapters, batteries, chargers, and cards that go with them. Older DSLRs (the original 5D and 7D, the D800 and D7100), most Nikon E-type lenses, Fujifilm GFX, cinema-only bodies such as the Nikon ZR, flashes, grips, and filters are not covered. Anything outside the catalog is UNKNOWN, with an ask-the-seller line and the closest catalog products.
-- The PC catalog is curated: 343 parts from 30 brands. That is 73 processors (Ryzen 2000 to 9000 on AM4 and AM5; Intel 10th to 14th gen and Core Ultra on LGA1200, LGA1700 and LGA1851) and 65 motherboards. It has 91 graphics cards: one per chip whose card model is not stated (GTX 10 to RTX 50, RX 6000 to 9000, Arc), plus Founders Edition, AMD reference and popular partner cards. The rest are 19 RAM kits, 20 drives, 26 coolers, 18 cases and 31 power supplies. BIOS support is set per chipset, so a board made after a processor launched can still be asked about. Some ATX cases take an SFX supply with a bracket. The catalog does not model that, so it never suggests it. Older sockets (LGA1200, AM3), laptops, and case or GPU sag accessories are not covered. The parser reads one item per named part: "2x Vengeance LPX 16GB" counts as one kit, and a second, unnamed drive in a clause that already names one ("870 EVO SSD and a 2TB hard drive") is not listed.
+- The PC catalog is curated: 343 parts from 30 brands. That is 73 processors (Ryzen 2000 to 9000 on AM4 and AM5; Intel 10th to 14th gen and Core Ultra on LGA1200, LGA1700 and LGA1851) and 65 motherboards. It has 91 graphics cards: one per chip whose card model is not stated (GTX 10 to RTX 50, RX 6000 to 9000, Arc), plus Founders Edition, AMD reference and popular partner cards. The rest are 19 RAM kits, 20 drives, 26 coolers, 18 cases and 31 power supplies. BIOS support is set per chipset, so a board made after a processor launched can still be asked about. Some ATX cases take an SFX supply with a bracket. The catalog does not model that, so it never suggests it. Older sockets outside the catalog (such as AM3), laptops, and case or GPU sag accessories are not covered. The parser reads one item per named part: "2x Vengeance LPX 16GB" counts as one kit, and a second, unnamed drive in a clause that already names one ("870 EVO SSD and a 2TB hard drive") is not listed.
 - No marketplace scraping, accounts, or logins. The app never writes the store.
 
 ## License
@@ -403,12 +406,7 @@ The web UI's fonts are served from `web/fonts` so the page works offline: Newsre
 
 ## Owner steps
 
-These are for the repository owner. They are not done. Nothing in this repository makes the GitHub repo public, adds topics, records a video, or submits the project.
-
-- Make the GitHub repository public.
-- Add the GitHub topics `relate` and `relate-neo4j-hackathon`.
-- Record the seller confirmation demo (about 1:45) and add the link under Demo. [Recording script](CODEX_SPEC.md#16-demo-video-script-about-145-the-owner-records-it)
-- Submit the project on Devpost.
+GitHub Actions rebuilds the [online demo](https://merttoprak1.github.io/Neo4j-Hackathon/) on pushes to `main`. To preview the same export, run `python -m scripts.build_pages _site` with an empty output directory, then `python -m http.server 8000 --bind 127.0.0.1 --directory _site`.
 
 ## For coding agents
 

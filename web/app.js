@@ -469,6 +469,9 @@
     document.querySelectorAll(".kit-card").forEach(function (card) {
       var on = state.mode === "kit" && card.getAttribute("data-kit-id") === state.selectedKit;
       card.setAttribute("aria-pressed", on ? "true" : "false");
+      if (on && window.matchMedia("(max-width: 1099px)").matches) {
+        $("kit-list").scrollTop = card.offsetTop;
+      }
     });
   }
 
@@ -1898,7 +1901,7 @@
     var open = el("a", "btn btn-soft btn-sm pv-open");
     host.textContent = "";
     live.appendChild(el("span", "live-dot"));
-    live.appendChild(document.createTextNode("Live from the graph"));
+    live.appendChild(document.createTextNode(window.KitwiseDemo ? "Relate demo report" : "Live from the graph"));
     head.appendChild(live);
     head.appendChild(el("span", "pv-kit", (report.kit && report.kit.name) || "Demo kit"));
     host.appendChild(head);
