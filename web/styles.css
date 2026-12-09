@@ -1401,7 +1401,9 @@ a.btn { text-decoration: none; }
    figures, then the report unfolds section by section */
 .results.is-staging #report, .results.is-staging #loading, .results.is-staging #empty-state { display: none !important; }
 .report > .kw-wait { display: none !important; }
-.report > .kw-in { animation: fade-up 640ms var(--ease-out) backwards; }
+/* These cards already animate when revealed. Overriding their animation here
+   would restart it when the temporary staging class is cleared. */
+.report > .kw-in:not(.verdict):not(.action-card) { animation: fade-up 640ms var(--ease-out) backwards; }
 .stage { padding: 22px 26px 24px; animation: print 800ms var(--ease-out) backwards; }
 .stage.is-leaving { animation: stage-out 420ms var(--ease-out) forwards; }
 .stage-head {
