@@ -21,6 +21,11 @@
     body: "camera", lens: "lens", adapter: "link", battery: "battery",
     charger: "plug", memory_card: "card"
   };
+  /* Line drawings in the page's sprite (#d-...), one per kind of part. */
+  var KIND_DRAWINGS = {
+    body: "body", lens: "lens", adapter: "adapter", battery: "battery",
+    charger: "charger", memory_card: "card"
+  };
   var STATUS = {
     OK: { icon: "check-circle", word: "OK" },
     WARN: { icon: "alert", word: "Warning" },
@@ -108,6 +113,18 @@
     svg.setAttribute("aria-hidden", "true");
     svg.setAttribute("focusable", "false");
     use.setAttribute("href", "#i-" + name);
+    svg.appendChild(use);
+    return svg;
+  }
+
+  function drawing(name, className) {
+    var svg = document.createElementNS(SVG_NS, "svg");
+    var use = document.createElementNS(SVG_NS, "use");
+    svg.setAttribute("class", "drawing" + (className ? " " + className : ""));
+    svg.setAttribute("viewBox", "0 0 64 44");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    use.setAttribute("href", "#d-" + name);
     svg.appendChild(use);
     return svg;
   }
@@ -495,7 +512,7 @@
     chip.appendChild(document.createTextNode(VERDICT_WORDS[info.verdict] || info.verdict));
     meta.appendChild(chip);
     meta.appendChild(el("span", null, "·"));
-    meta.appendChild(el("span", null, moneyRange(info.total, info.totalHigh) + (info.complete ? "" : "+")));
+    meta.appendChild(el("span", "money", moneyRange(info.total, info.totalHigh) + (info.complete ? "" : "+")));
   }
 
   function rememberKit(id, report) {
@@ -1230,39 +1247,39 @@
     }, []);
   }
 
-  function statTile(label, value, note, extra, high) {
-    var tile = el("div", "stat" + (extra ? " " + extra : ""));
-    var number = el("p", "stat-value");
-    tile.appendChild(el("p", "stat-label", label));
-    tile.appendChild(number);
+  /* One cell of the spec plate under the readout: a label, a value, a note. */
+  function plateCell(label, value, note, extra) {
+    var cell = el("div", "plate-cell" + (extra ? " " + extra : ""));
+    cell.appendChild(el("dt", null, label));
+    cell.appendChild(el("dd", null, value));
     if (note) {
-      tile.appendChild(el("p", "stat-note", note));
+      cell.appendChild(el("small", null, note));
     }
-    if (high != null && Math.round(Number(high) || 0) !== Math.round(Number(value) || 0)) {
-      number.textContent = moneyRange(value, high);
-    } else {
-      countUp(number, value);
-    }
-    return tile;
+    return cell;
   }
 
-  function checksProgress(reqs) {
-    var progress = el("div", "verdict-progress");
-    var bar = el("div", "checks-bar");
+  /* One lamp per check, numbered like the channels of a tester. */
+  function channelStrip(report) {
+    var list = el("ol", "channels");
+    var reqs = allRequirements(report);
     var working = reqs.filter(function (req) {
       return req.status === "OK" || req.status === "WARN";
     }).length;
-    bar.setAttribute("aria-hidden", "true");
-    reqs.forEach(function (req, index) {
-      var seg = el("span", "st-" + req.status);
-      seg.title = (REQ_LABELS[req.requirement] || req.requirement) + ": " +
-        ((STATUS[req.status] || {}).word || req.status);
-      seg.style.animationDelay = (index * 60) + "ms";
-      bar.appendChild(seg);
+    var many = (report.bodies || []).length > 1;
+    list.setAttribute("aria-label", working + " of " + reqs.length + " checks work");
+    (report.bodies || []).forEach(function (body) {
+      (body.requirements || []).forEach(function (req, index) {
+        var name = REQ_LABELS[req.requirement] || req.requirement;
+        var item = el("li", "ch st-" + req.status);
+        item.title = (many ? (body.name || "") + " · " : "") + name + ": " + ((STATUS[req.status] || {}).word || req.status);
+        item.appendChild(el("span", "ch-code", "CH" + (index + 1)));
+        item.appendChild(el("span", "lamp st-" + req.status));
+        item.appendChild(el("span", "ch-name", name));
+        list.appendChild(item);
+      });
     });
-    progress.appendChild(bar);
-    progress.appendChild(el("span", null, working + " of " + reqs.length + " checks work"));
-    return progress;
+    list.appendChild(el("li", "ch-sum", working + " of " + reqs.length + " work"));
+    return list;
   }
 
   function renderVerdict(report) {
@@ -1270,42 +1287,43 @@
     var cost = report.cost || {};
     var kit = report.kit || {};
     var verdict = report.verdict || "";
-    var top = el("div", "verdict-top");
-    var main = el("div", "verdict-main");
-    var badge = el("span", "verdict-badge");
+    var head = el("div", "ro-head");
+    var main = el("div", "ro-main");
+    var readout = el("div", "ro-window st-" + verdict);
     var words = el("div");
-    var stats = el("div", "stat-row");
+    var plate = el("dl", "plate");
     var reqs = allRequirements(report);
     var listings = (report.listings || []).length;
     var unpriced = Number(cost.unpriced_listings) || 0;
     var fixes = (report.fixes || []).length;
     host.className = "card verdict st-" + verdict;
     host.textContent = "";
-    top.appendChild(el("p", "eyebrow", kit.name ? kit.name : "Your listings"));
-    top.appendChild(withIcon(el("span", "chip-soft"), "database", "Checked in the graph"));
+    head.appendChild(el("p", "eyebrow", kit.name ? kit.name : "Your listings"));
+    head.appendChild(el("span", "chip-soft", "Checked in the graph"));
     if (!cost.complete) {
-      top.appendChild(withIcon(el("span", "chip-soft"), "info", "Not final: unknowns or unpriced listings"));
+      head.appendChild(el("span", "chip-soft", "Not final: unknowns or unpriced listings"));
     }
-    host.appendChild(top);
-    badge.setAttribute("aria-hidden", "true");
-    badge.appendChild(icon(VERDICT_ICONS[verdict] || "help"));
-    main.appendChild(badge);
-    words.appendChild(el("p", "verdict-label", verdictLabel(verdict)));
+    host.appendChild(head);
+    readout.setAttribute("aria-hidden", "true");
+    readout.appendChild(el("span", "lamp st-" + verdict));
+    readout.appendChild(el("span", "ro-word", verdictLabel(verdict)));
+    main.appendChild(readout);
+    words.appendChild(el("p", "verdict-label visually-hidden", verdictLabel(verdict)));
     words.appendChild(el("h2", "verdict-headline", report.headline || ""));
     main.appendChild(words);
     host.appendChild(main);
-    stats.appendChild(statTile("Listed", cost.listed_total_usd,
+    plate.appendChild(plateCell("Listed", money(cost.listed_total_usd),
       plural(listings, "listing", "listings") + (unpriced ? " · " + unpriced + " unpriced" : "")));
-    stats.appendChild(statTile("To complete", cost.fixes_low_usd,
-      fixes ? plural(fixes, "part", "parts") + " to buy" : "Nothing to buy", null, cost.fixes_high_usd));
-    stats.appendChild(statTile("Estimated", cost.estimated_low_usd,
-      cost.complete ? "Kit total" : "Not final", "is-total", cost.estimated_high_usd));
+    plate.appendChild(plateCell("To complete", moneyRange(cost.fixes_low_usd, cost.fixes_high_usd),
+      fixes ? plural(fixes, "part", "parts") + " to buy" : "Nothing to buy"));
+    plate.appendChild(plateCell("Estimated", moneyRange(cost.estimated_low_usd, cost.estimated_high_usd),
+      cost.complete ? "Kit total" : "Not final", "is-total"));
     if (Number(cost.avoidable_spend_usd) > 0) {
-      stats.appendChild(statTile("Avoidable", cost.avoidable_spend_usd, "Spent on parts that won't work", "is-avoid"));
+      plate.appendChild(plateCell("Avoidable", money(cost.avoidable_spend_usd), "Spent on parts that won't work", "is-avoid"));
     }
-    host.appendChild(stats);
+    host.appendChild(plate);
     if (reqs.length) {
-      host.appendChild(checksProgress(reqs));
+      host.appendChild(channelStrip(report));
     }
     replay(host);
   }
@@ -1323,7 +1341,7 @@
       var reqs = body.requirements || [];
       var attention = reqs.filter(function (req) { return req.status !== "OK"; }).length;
       mark.setAttribute("aria-hidden", "true");
-      mark.appendChild(icon("camera"));
+      mark.appendChild(drawing("body"));
       text.appendChild(el("h3", null, body.name || "Body"));
       text.appendChild(el("p", null, plural(reqs.length, "check", "checks") + " · " +
         (attention ? attention + " need attention" : "all clear")));
@@ -1342,9 +1360,12 @@
   function fixCallout(fix) {
     var callout = el("div", "fix-callout");
     var text = el("p", "fix-text");
-    callout.appendChild(icon("cart"));
+    callout.appendChild(drawing(KIND_DRAWINGS[fix.kind] || "card"));
     text.appendChild(el("small", null, "Cheapest fix"));
-    text.appendChild(document.createTextNode(fix.label));
+    text.appendChild(el("span", "fix-name", fix.name || fix.label));
+    if (fix.name && fix.label) {
+      text.appendChild(el("span", "fix-why", fix.label));
+    }
     callout.appendChild(text);
     if (fix.used_price_usd != null) {
       callout.appendChild(el("span", "price", moneyRange(fix.used_price_low_usd, fix.used_price_high_usd) + (fix.price_basis === "estimate" ? " est." : "")));
@@ -1363,7 +1384,7 @@
     var foot;
     row.style.setProperty("--i", String(index));
     row.setAttribute("data-requirement", requirement.requirement || "");
-    label.appendChild(icon(REQ_ICONS[requirement.requirement] || "info"));
+    head.appendChild(el("span", "ch-code", "CH" + (index + 1)));
     label.appendChild(document.createTextNode(name));
     head.appendChild(label);
     head.appendChild(statusChip(requirement.status));
@@ -1393,11 +1414,11 @@
     return row;
   }
 
-  function actionRow(iconName, tone, title, sub, text) {
+  function actionRow(iconName, tone, title, sub, text, art) {
     var row = el("li", "row");
     var mark = el("span", "row-icon" + (tone ? " " + tone : ""));
     var bodyText = el("div", "row-body");
-    mark.appendChild(icon(iconName));
+    mark.appendChild(art ? drawing(art) : icon(iconName));
     if (sub) {
       bodyText.appendChild(el("p", "row-sub", sub));
     }
@@ -1429,7 +1450,7 @@
     cardHead(host, "cart", "Cheapest fixes", "The cheapest way to complete this kit",
       button("btn btn-soft btn-sm", "copy", "Copy list", { "data-copy-text": lines.join("\n") }));
     fixes.forEach(function (fix) {
-      var item = actionRow(KIND_ICONS[fix.kind] || "cart", "", fix.name, null, fix.label);
+      var item = actionRow(KIND_ICONS[fix.kind] || "cart", "", fix.name, null, fix.label, KIND_DRAWINGS[fix.kind]);
       if (fix.used_price_usd != null) {
         item.row.appendChild(el("span", "price", moneyRange(fix.used_price_low_usd, fix.used_price_high_usd) + (fix.price_basis === "estimate" ? " est." : "")));
       }
@@ -1455,7 +1476,7 @@
     items.forEach(function (item) {
       var ids = item.listing_ids || [];
       var sub = ids.length ? (ids.length === 1 ? "Listing " : "Listings ") + ids.join(", ") : null;
-      var built = actionRow(KIND_ICONS[item.kind] || "x-circle", "c-missing", item.name, sub, item.detail);
+      var built = actionRow(KIND_ICONS[item.kind] || "x-circle", "c-missing", item.name, sub, item.detail, KIND_DRAWINGS[item.kind]);
       var block = evidenceBlock(item.evidence, item.name || "this item");
       var actions;
       if (block) {
@@ -1906,8 +1927,10 @@
     head.appendChild(el("span", "pv-kit", (report.kit && report.kit.name) || "Demo kit"));
     host.appendChild(head);
     badge.setAttribute("aria-hidden", "true");
-    badge.appendChild(icon(VERDICT_ICONS[report.verdict] || "help"));
-    words.appendChild(el("p", "verdict-label", verdictLabel(report.verdict)));
+    badge.className = "ro-window pv-badge st-" + report.verdict;
+    badge.appendChild(el("span", "lamp st-" + report.verdict));
+    badge.appendChild(el("span", "ro-word", verdictLabel(report.verdict)));
+    words.appendChild(el("p", "verdict-label visually-hidden", verdictLabel(report.verdict)));
     words.appendChild(el("p", "pv-headline", report.headline || ""));
     verdict.appendChild(badge);
     verdict.appendChild(words);

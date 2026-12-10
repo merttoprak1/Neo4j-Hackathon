@@ -127,41 +127,32 @@
     return node;
   }
 
-  function cubic(t, x0, y0, x1, y1, x2, y2, x3, y3) {
-    var u = 1 - t;
-    return {
-      x: u * u * u * x0 + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * x3,
-      y: u * u * u * y0 + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y3
-    };
-  }
-
-  /* Cubic Bézier from the side of the source box that faces the target. */
-  function curve(source, target) {
-    var x1, y1, x2, y2, span, c1x, c1y, c2x, c2y;
+  /* Orthogonal wire, like a wiring diagram: out of the box side, along a lane between the columns, in.
+     Each edge gets its own lane (lane 0..4) so parallel wires don't sit on top of each other. */
+  function wire(source, target, lane) {
+    var x1, y1, x2, y2, mid, pts;
+    var shift = (lane % 5) * 7 - 14;
     if (source.column !== target.column) {
       x1 = source.column < target.column ? source.x + BOX_W : source.x;
       x2 = source.column < target.column ? target.x : target.x + BOX_W;
       y1 = source.y + BOX_H / 2;
       y2 = target.y + BOX_H / 2;
-      span = Math.max(40, Math.abs(x2 - x1) * 0.45);
-      c1x = x1 + (x2 >= x1 ? span : -span);
-      c1y = y1;
-      c2x = x2 - (x2 >= x1 ? span : -span);
-      c2y = y2;
+      mid = Math.round((x1 + x2) / 2 + (Math.abs(target.column - source.column) > 1 ? 0 : shift));
+      if (Math.abs(target.column - source.column) > 1) {
+        mid = Math.round((source.column < target.column ? x2 : x1) - 24 + shift);
+      }
+      pts = y1 === y2 ? [[x1, y1], [x2, y2]] : [[x1, y1], [mid, y1], [mid, y2], [x2, y2]];
     } else {
-      x1 = source.x + BOX_W / 2;
-      x2 = target.x + BOX_W / 2;
-      y1 = source.y <= target.y ? source.y + BOX_H : source.y;
-      y2 = source.y <= target.y ? target.y : target.y + BOX_H;
-      span = Math.max(24, Math.abs(y2 - y1) * 0.45);
-      c1x = x1 + 36;
-      c1y = y1 + (y2 >= y1 ? span : -span);
-      c2x = x2 + 36;
-      c2y = y2 - (y2 >= y1 ? span : -span);
+      x1 = source.x + BOX_W;
+      x2 = target.x + BOX_W;
+      y1 = source.y + BOX_H / 2;
+      y2 = target.y + BOX_H / 2;
+      mid = x1 + 18 + Math.abs(shift);
+      pts = [[x1, y1], [mid, y1], [mid, y2], [x2, y2]];
     }
     return {
-      d: "M " + x1 + " " + y1 + " C " + c1x + " " + c1y + " " + c2x + " " + c2y + " " + x2 + " " + y2,
-      pts: [x1, y1, c1x, c1y, c2x, c2y, x2, y2]
+      d: "M " + pts.map(function (pt) { return pt[0] + " " + pt[1]; }).join(" L "),
+      pts: pts
     };
   }
 
@@ -170,12 +161,15 @@
   /* Centre of the 16px gap above (dir 0) or below (dir 1) the row that holds y. */
   function gapY(y, dir) { return 24 + (Math.floor((y - 24) / 56) + dir) * 56 - 8; }
 
-  /* Try the curve first. Beside a "TO BUY" badge, the nearest clear gap may be off the curve. */
+  /* Put the label on the wire's longest run; beside a "TO BUY" badge, the nearest clear gap may be off it. */
   function placeLabel(pts, width, taken) {
-    var j, ys, box;
-    var points = LABEL_TRIES.map(function (t) { return cubic.apply(null, [t].concat(pts)); });
-    var mid = points[0];
-    points.push({ x: mid.x - width / 2, y: mid.y }, { x: mid.x + width / 2, y: mid.y });
+    var j, ys, box, best = 0, mid, points;
+    pts.slice(1).forEach(function (pt, i) {
+      var a = pts[i], len = Math.abs(pt[0] - a[0]) + Math.abs(pt[1] - a[1]);
+      if (len > best) { best = len; mid = { x: (a[0] + pt[0]) / 2, y: (a[1] + pt[1]) / 2 }; }
+    });
+    mid = mid || { x: pts[0][0], y: pts[0][1] };
+    points = [mid, { x: mid.x, y: mid.y - 20 }, { x: mid.x, y: mid.y + 20 }, { x: mid.x - width / 2, y: mid.y }, { x: mid.x + width / 2, y: mid.y }];
     for (var p of points) {
       ys = [p.y, gapY(p.y, 0), gapY(p.y, 1)];
       for (j = 0; j < ys.length; j += 1) {
@@ -240,10 +234,11 @@
   }
 
   /* Edge line + hit area; its label lives in a top layer so nodes never cover it. */
-  function buildEdge(svg, edge, source, target, names, taken) {
-    var shape = curve(source, target);
+  function buildEdge(svg, edge, source, target, names, taken, lane) {
+    var shape = wire(source, target, lane);
+    var family = source.label === "Body" || source.label === "Motherboard" ? target.label : source.label;
     var group = svgEl(svg, "g", {
-      "class": "kw-edge", tabindex: 0,
+      "class": "kw-edge label-" + family, tabindex: 0,
       "aria-label": names[edge.source] + " " + edge.type + " " + names[edge.target]
     });
     var labelWidth = Math.round(edge.type.length * 5.8 + 14);
@@ -268,7 +263,7 @@
   }
 
   function buildNode(svg, node, index) {
-    var rx = node.role === "reference" ? 20 : 9;
+    var rx = node.role === "reference" ? 12 : 2;
     var role = node.role || "kit";
     var group = svgEl(svg, "g", {
       "class": "kw-node label-" + node.label + " role-" + role +
@@ -369,10 +364,10 @@
       taken.push({ x: node.x, y: node.y, w: BOX_W, h: BOX_H });
       if (node.role === "fix") { taken.push({ x: node.x + BOX_W - 60, y: node.y - 8, w: 52, h: 16 }); }
     });
-    laid.edges.forEach(function (edge) {
+    laid.edges.forEach(function (edge, lane) {
       var source = byKey[edge.source], target = byKey[edge.target], built;
       if (!source || !target) { return; }
-      built = buildEdge(svg, edge, source, target, names, taken);
+      built = buildEdge(svg, edge, source, target, names, taken, lane);
       memo.edges[edge.key] = built.group;
       memo.labels[edge.key] = built.label;
       memo.layers.edges.appendChild(built.group);
