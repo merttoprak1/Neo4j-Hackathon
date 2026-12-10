@@ -10,6 +10,9 @@
   <script src="/static/motion.js"></script>
 </head>
 <body data-domain="pc">
+  <canvas id="ice" class="ice-canvas" aria-hidden="true"></canvas>
+  <div class="loader" id="loader" aria-hidden="true"><span class="loader-num" id="loader-num">99</span><span class="loader-label">Reading the graph</span></div>
+  <nav class="ruler" id="ruler" aria-label="Sections on this page"></nav>
   <!-- Icon set: drawn for KITWISE, inline so the page works offline. -->
   <svg class="icon-sprite" aria-hidden="true" focusable="false">
     <symbol id="i-logo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3l3.2 5.6M21 12h-6.4M16.5 19.8L13.3 14.2M7.5 19.8l3.2-5.6M3 12h6.4M7.5 4.2l3.2 5.6"/></symbol>
@@ -117,11 +120,10 @@
             <span class="live-dot" aria-hidden="true"></span><span id="store-badge-text">Opening the local graph…</span>
           </p>
         </div>
-        <section class="bench-hero" id="bench-hero" data-bench="pc" aria-hidden="true">
-          <canvas class="bench-canvas"></canvas>
-          <div class="bench-scan"></div>
+        <section class="bench-hero" id="bench-hero" data-ruler="Bench" data-bench="pc" aria-hidden="true">
+          <svg class="bench-ring" viewBox="0 0 150 150" focusable="false"><circle cx="75" cy="75" r="62" pathLength="1" transform="rotate(-90 75 75)"/><text x="75" y="79">TESTED</text></svg>
           <div class="bench-count"><span class="bench-num" id="bench-num">1805</span><span class="bench-label" id="bench-label">nodes in data/pc.rl</span></div>
-          <svg class="bench-parts" viewBox="0 -30 900 270" preserveAspectRatio="xMaxYMid meet" focusable="false">
+          <svg class="bench-parts" data-under-ice viewBox="0 -30 900 270" preserveAspectRatio="xMaxYMid meet" focusable="false">
 <path class="bench-axis" d="M0 105H900"/>
 <g class="bp" data-part="cpu" transform="translate(26 30)"><use href="#d-cpu" width="110" height="76" stroke-width="0.8"/><g class="bp-tag" transform="translate(0 -24)"><rect width="86" height="18"/><circle cx="10" cy="9" r="4.2"/><text x="20" y="13.5">CH1 · CPU</text></g></g>
 <g class="bp" data-part="cooler" transform="translate(168 30)"><use href="#d-cooler" width="110" height="76" stroke-width="0.8"/><g class="bp-tag" transform="translate(0 -24)"><rect width="118" height="18"/><circle cx="10" cy="9" r="4.2"/><text x="20" y="13.5">CH5 · COOLING</text></g></g>
@@ -184,10 +186,10 @@
               <div><h2>Something went wrong</h2><p id="error-text">The request failed.</p></div>
             </div>
             <div id="report" class="report" hidden>
-              <article id="verdict" class="card verdict"></article>
+              <article id="verdict" class="card verdict" data-ruler="Verdict"></article>
               <section id="ask-seller" class="card action-card" hidden></section>
-              <div id="bodies" class="bodies"></div>
-              <section id="graph-view" class="card graph-card" aria-labelledby="graph-heading">
+              <div id="bodies" class="bodies" data-ruler="Checks"></div>
+              <section id="graph-view" class="card graph-card" data-ruler="Graph" aria-labelledby="graph-heading">
                 <div class="card-head">
                   <div>
                     <h2 id="graph-heading"><svg class="icon"><use href="#i-graph"></use></svg>How the graph decided</h2>
@@ -212,7 +214,7 @@
                   <li><span class="role-sample reference" aria-hidden="true"></span>Spec</li>
                 </ul>
               </section>
-              <div class="action-grid">
+              <div class="action-grid" data-ruler="Fixes">
                 <section id="fixes" class="card action-card" hidden></section>
                 <section id="wont-work" class="card action-card" hidden></section>
                 <section id="suggestions" class="card action-card" hidden></section>

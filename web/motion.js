@@ -13,6 +13,20 @@
   }
   document.documentElement.classList.add("motion");
 
+  /* The opening count (bench.js runs it), once a visit: the page stays hidden until it ends,
+     and shows anyway after four seconds if bench.js never runs. */
+  var first = true;
+  try {
+    first = !window.sessionStorage.getItem("kitwise-opened");
+    window.sessionStorage.setItem("kitwise-opened", "1");
+  } catch (error) {
+    first = false;
+  }
+  if (first) {
+    document.documentElement.classList.add("is-loading");
+    window.setTimeout(function () { document.documentElement.classList.remove("is-loading"); }, 4000);
+  }
+
   function all(selector, root) {
     return Array.prototype.slice.call((root || document).querySelectorAll(selector));
   }

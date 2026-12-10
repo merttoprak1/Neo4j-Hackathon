@@ -130,7 +130,7 @@ class WebAssetTests(unittest.TestCase):
         """Every @font-face points at a file in web/fonts, served as woff2; nothing leaves the folder."""
         css = (WEB / "styles.css").read_text(encoding="utf-8")
         urls = re.findall(r'url\("(/static/fonts/[^"]+)"\)', css)
-        self.assertGreaterEqual(len(urls), 8)
+        self.assertGreaterEqual(len(urls), 2)
         self.assertEqual(css.count("@font-face"), len(urls))
         for url in urls:
             status, content_type, body = handle(object(), "GET", url)
@@ -138,10 +138,10 @@ class WebAssetTests(unittest.TestCase):
                 self.assertEqual((status, content_type), (200, "font/woff2"))
                 self.assertEqual(body[:4], b"wOF2")
         for path in ("/static/fonts/missing.woff2", "/static/fonts/../app.js", "/static/fonts/%2e%2e%2fapp.js",
-                     "/static/fonts/Barlow-OFL.txt", "/static/fonts/sub/x.woff2"):
+                     "/static/fonts/GoogleSansFlex-OFL.txt", "/static/fonts/sub/x.woff2"):
             with self.subTest(path=path):
                 self.assertEqual(handle(object(), "GET", path)[0], 404)
         self.assertEqual(handle(object(), "POST", urls[0])[0], 405)
-        for family in ("Barlow", "B612Mono"):
+        for family in ("GoogleSansFlex", "GoogleSansCode"):
             license_text = (WEB / "fonts" / (family + "-OFL.txt")).read_text(encoding="utf-8")
             self.assertIn("SIL OPEN FONT LICENSE", license_text.upper())
