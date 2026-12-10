@@ -309,6 +309,7 @@
       (report.bodies || []).forEach(function (board) {
         (board.requirements || []).forEach(function (req, index) {
           var item = el("li", "ch st-" + req.status);
+          item.setAttribute("data-requirement", req.requirement || "");
           item.title = (REQ_LABELS[req.requirement] || req.requirement) + ": " + ((STATUS[req.status] || {}).word || req.status);
           item.appendChild(el("span", "ch-code", "CH" + (index + 1)));
           item.appendChild(el("span", "lamp st-" + req.status));

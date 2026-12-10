@@ -52,6 +52,8 @@
   --on-tape: #0f1112;
   --display: #101514;     /* the readout window */
   --on-display: #e8efe9;
+  --hero-base: #bfc9c3;   /* the bench light strip */
+  --hero-light: #fbfdfb;
 
   --ok: #11823f;
   --warn: #9a5b00;
@@ -116,6 +118,8 @@
     --focus: #6ea2ff;
     --display: #0a0e0e;
     --on-display: #e8efe9;
+    --hero-base: #0d1415;
+    --hero-light: #3e5f58;
     --ok: #43d27d;
     --warn: #ffbe47;
     --missing: #ff6b5f;
@@ -149,6 +153,8 @@
   --focus: #6ea2ff;
   --display: #0a0e0e;
   --on-display: #e8efe9;
+  --hero-base: #0d1415;
+  --hero-light: #3e5f58;
   --ok: #43d27d;
   --warn: #ffbe47;
   --missing: #ff6b5f;
@@ -775,6 +781,52 @@ kbd {
 .select-wrap select { width: 100%; min-height: 38px; padding: 0 34px 0 10px; border: 1.5px solid var(--rule); border-radius: 0; background: var(--surface); appearance: none; font: 600 15px var(--cond); letter-spacing: .04em; }
 .select-wrap .icon { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); pointer-events: none; }
 .privacy-note { font-size: 13px; color: var(--muted); }
+
+/* ---------------------------------------------------------------- the bench light (bench.js) */
+.bench-hero {
+  position: relative;
+  height: 268px;
+  margin: 0 0 18px;
+  border: 2px solid var(--rule);
+  background: var(--hero-base);
+  overflow: hidden;
+  isolation: isolate;
+}
+.bench-hero.no-gl { background: radial-gradient(120% 140% at 62% 50%, var(--hero-light), var(--hero-base) 62%); }
+.bench-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.bench-count { position: absolute; left: 20px; bottom: 14px; z-index: 3; display: grid; gap: 4px; pointer-events: none; }
+.bench-num { font: 700 120px/.86 var(--mono); letter-spacing: -.05em; color: var(--text); font-variant-numeric: tabular-nums; }
+.bench-label { max-width: 26ch; font: 600 14px/1.25 var(--cond); letter-spacing: .1em; text-transform: uppercase; color: var(--text-2); }
+.bench-parts { position: absolute; right: 14px; top: 8px; bottom: 8px; z-index: 2; width: min(66%, 900px); height: calc(100% - 16px); overflow: visible; }
+.bench-hero.is-liquid .bench-num, .bench-hero.is-liquid .bench-parts { filter: url(#liquid); }
+.bench-axis { fill: none; stroke: var(--text-2); stroke-width: 1; stroke-dasharray: 7 6; opacity: .5; }
+.bp { --c: var(--lamp-off); color: var(--text); }
+.bp use { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; transition: stroke .2s; }
+.bp.st-OK { --c: var(--lamp-ok); }
+.bp.st-WARN { --c: var(--lamp-warn); color: var(--warn); }
+.bp.st-MISSING { --c: var(--lamp-missing); color: var(--missing); }
+.bp.st-MISSING use { stroke-dasharray: 5 4; }
+.bp.st-UNKNOWN { --c: var(--lamp-unknown); color: var(--unknown); }
+.bp.st-UNKNOWN use { stroke-dasharray: 1.5 3.5; }
+.bp-tag rect { fill: var(--tape); }
+.bp-tag circle { fill: var(--c); stroke: rgb(0 0 0 / 35%); stroke-width: 1; }
+.bp-tag text { font: 600 12.5px var(--cond); letter-spacing: .08em; fill: var(--on-tape); }
+.bench-scan {
+  position: absolute; top: 0; bottom: 0; left: 0; z-index: 1;
+  width: 18%;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--tape) 28%, transparent) 86%, var(--tape) 88%, transparent 90%);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-110%);
+}
+.motion .bench-hero.is-scanning .bench-scan { opacity: 1; animation: sweep 1000ms linear infinite; }
+@keyframes sweep { from { transform: translateX(-110%); } to { transform: translateX(620%); } }
+@media (max-width: 760px) {
+  .bench-hero { height: 300px; }
+  .bench-parts { left: 8px; right: 8px; top: 6px; width: auto; height: 62%; }
+  .bench-num { font-size: 72px; }
+  .bench-count { left: 14px; bottom: 12px; }
+}
 
 /* ---------------------------------------------------------------- results: states */
 .results { position: relative; min-width: 0; }

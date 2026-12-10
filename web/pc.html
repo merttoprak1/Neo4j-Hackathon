@@ -60,6 +60,8 @@
     <symbol id="i-fan" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><circle cx="12" cy="12" r="1.6"/><path d="M12 10.4c0-3 1.2-4.6 3.2-4.6 1.4 0 2 1.3 1.4 2.4-.8 1.4-2.6 2-4.6 2.2M13.6 12c3 0 4.6 1.2 4.6 3.2 0 1.4-1.3 2-2.4 1.4-1.4-.8-2-2.6-2.2-4.6M12 13.6c0 3-1.2 4.6-3.2 4.6-1.4 0-2-1.3-1.4-2.4.8-1.4 2.6-2 4.6-2.2M10.4 12c-3 0-4.6-1.2-4.6-3.2 0-1.4 1.3-2 2.4-1.4 1.4.8 2 2.6 2.2 4.6"/></symbol>
     <symbol id="i-tower" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="1.5"/><path d="M9 6.5h6M9 9.5h6"/><circle cx="12" cy="16" r="2"/></symbol>
     <symbol id="i-board" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="1.5"/><rect x="7" y="7" width="5" height="5"/><path d="M14.5 7h3M14.5 9.5h3M7 15h10.5M7 17.5h10.5"/></symbol>
+    <!-- Liquid distortion for the bench counter and drawing (bench.js animates the scale down to 0). -->
+    <filter id="liquid" x="-10%" y="-25%" width="120%" height="150%"><feTurbulence type="fractalNoise" baseFrequency="0.008 0.045" numOctaves="2" seed="7" result="noise"/><feDisplacementMap id="liquid-map" in="SourceGraphic" in2="noise" scale="0" xChannelSelector="R" yChannelSelector="G"/></filter>
     <!-- Part drawings: line art drawn for KITWISE (64 x 44 units). -->
     <symbol id="d-body" viewBox="0 0 64 44"><path d="M5 15h15l3-6h14l3 6h19a2 2 0 0 1 2 2v21a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V17a2 2 0 0 1 2-2z"/><path d="M48 15v25M25 12h10"/><rect x="50" y="11" width="6" height="4"/><circle cx="29" cy="28" r="9"/><circle cx="29" cy="28" r="6"/><circle cx="10" cy="20" r="1.2"/></symbol>
     <symbol id="d-lens" viewBox="0 0 64 44"><rect x="6" y="14" width="4" height="16"/><rect x="10" y="11" width="34" height="22" rx="1"/><path d="M44 11l8-3v28l-8-3M20 11v22M23 11v22M26 11v22M29 11v22M36 11v22"/><path d="M52 12c2 4 2 16 0 20"/></symbol>
@@ -115,6 +117,22 @@
             <span class="live-dot" aria-hidden="true"></span><span id="store-badge-text">Opening the local graph…</span>
           </p>
         </div>
+        <section class="bench-hero" id="bench-hero" data-bench="pc" aria-hidden="true">
+          <canvas class="bench-canvas"></canvas>
+          <div class="bench-scan"></div>
+          <div class="bench-count"><span class="bench-num" id="bench-num">1805</span><span class="bench-label" id="bench-label">nodes in data/pc.rl</span></div>
+          <svg class="bench-parts" viewBox="0 -30 900 270" preserveAspectRatio="xMaxYMid meet" focusable="false">
+<path class="bench-axis" d="M0 105H900"/>
+<g class="bp" data-part="cpu" transform="translate(26 30)"><use href="#d-cpu" width="110" height="76" stroke-width="0.8"/><g class="bp-tag" transform="translate(0 -24)"><rect width="86" height="18"/><circle cx="10" cy="9" r="4.2"/><text x="20" y="13.5">CH1 · CPU</text></g></g>
+<g class="bp" data-part="cooler" transform="translate(168 30)"><use href="#d-cooler" width="110" height="76" stroke-width="0.8"/><g class="bp-tag" transform="translate(0 -24)"><rect width="118" height="18"/><circle cx="10" cy="9" r="4.2"/><text x="20" y="13.5">CH5 · COOLING</text></g></g>
+<g class="bp" data-part="ram" transform="translate(26 156)"><use href="#d-ram" width="110" height="76" stroke-width="0.8"/><g class="bp-tag" transform="translate(0 -24)"><rect width="86" height="18"/><circle cx="10" cy="9" r="4.2"/><text x="20" y="13.5">CH2 · RAM</text></g></g>
+<g class="bp" data-part="storage" transform="translate(168 156)"><use href="#d-storage" width="110" height="76" stroke-width="0.8"/><g class="bp-tag" transform="translate(0 -24)"><rect width="118" height="18"/><circle cx="10" cy="9" r="4.2"/><text x="20" y="13.5">CH4 · STORAGE</text></g></g>
+<g class="bp" data-part="board" transform="translate(316 22)"><use href="#d-board" width="236" height="162" stroke-width="0.38"/></g>
+<g class="bp" data-part="gpu" transform="translate(588 30)"><use href="#d-gpu" width="124" height="86" stroke-width="0.72"/><g class="bp-tag" transform="translate(0 -24)"><rect width="124" height="18"/><circle cx="10" cy="9" r="4.2"/><text x="20" y="13.5">CH3 · GRAPHICS</text></g></g>
+<g class="bp" data-part="psu" transform="translate(746 30)"><use href="#d-psu" width="110" height="76" stroke-width="0.8"/><g class="bp-tag" transform="translate(0 -24)"><rect width="102" height="18"/><circle cx="10" cy="9" r="4.2"/><text x="20" y="13.5">CH7 · POWER</text></g></g>
+<g class="bp" data-part="case" transform="translate(746 156)"><use href="#d-case" width="110" height="76" stroke-width="0.8"/><g class="bp-tag" transform="translate(0 -24)"><rect width="96" height="18"/><circle cx="10" cy="9" r="4.2"/><text x="20" y="13.5">CH6 · CASE</text></g></g>
+          </svg>
+        </section>
         <div class="layout">
           <aside class="sidebar" aria-label="Listings">
             <div class="segmented" role="tablist" aria-label="Listing source">
@@ -246,5 +264,6 @@
   <!-- pc.js first: it sets the PC graph columns that graph.js reads when it loads. -->
   <script src="/static/pc.js"></script>
   <script src="/static/graph.js"></script>
+  <script src="/static/bench.js"></script>
 </body>
 </html>

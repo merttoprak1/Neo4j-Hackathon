@@ -66,7 +66,7 @@ def _export_reports(output: Path, camera: Store, pc: Store) -> None:
 def _export_web(output: Path) -> None:
     static = output / "static"
     static.mkdir()
-    for asset in ("app.js", "pc.js", "graph.js", "motion.js", "pages-demo.js"):
+    for asset in ("app.js", "pc.js", "graph.js", "motion.js", "bench.js", "pages-demo.js"):
         shutil.copyfile(WEB / asset, static / asset)
     shutil.copytree(WEB / "fonts", static / "fonts")
     css = (WEB / "styles.css").read_text(encoding="utf-8")

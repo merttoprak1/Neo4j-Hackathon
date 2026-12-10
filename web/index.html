@@ -60,6 +60,8 @@
     <symbol id="i-fan" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><circle cx="12" cy="12" r="1.6"/><path d="M12 10.4c0-3 1.2-4.6 3.2-4.6 1.4 0 2 1.3 1.4 2.4-.8 1.4-2.6 2-4.6 2.2M13.6 12c3 0 4.6 1.2 4.6 3.2 0 1.4-1.3 2-2.4 1.4-1.4-.8-2-2.6-2.2-4.6M12 13.6c0 3-1.2 4.6-3.2 4.6-1.4 0-2-1.3-1.4-2.4.8-1.4 2.6-2 4.6-2.2M10.4 12c-3 0-4.6-1.2-4.6-3.2 0-1.4 1.3-2 2.4-1.4 1.4.8 2 2.6 2.2 4.6"/></symbol>
     <symbol id="i-tower" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="1.5"/><path d="M9 6.5h6M9 9.5h6"/><circle cx="12" cy="16" r="2"/></symbol>
     <symbol id="i-board" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="1.5"/><rect x="7" y="7" width="5" height="5"/><path d="M14.5 7h3M14.5 9.5h3M7 15h10.5M7 17.5h10.5"/></symbol>
+    <!-- Liquid distortion for the bench counter and drawing (bench.js animates the scale down to 0). -->
+    <filter id="liquid" x="-10%" y="-25%" width="120%" height="150%"><feTurbulence type="fractalNoise" baseFrequency="0.008 0.045" numOctaves="2" seed="7" result="noise"/><feDisplacementMap id="liquid-map" in="SourceGraphic" in2="noise" scale="0" xChannelSelector="R" yChannelSelector="G"/></filter>
     <!-- Part drawings: line art drawn for KITWISE (64 x 44 units). -->
     <symbol id="d-body" viewBox="0 0 64 44"><path d="M5 15h15l3-6h14l3 6h19a2 2 0 0 1 2 2v21a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V17a2 2 0 0 1 2-2z"/><path d="M48 15v25M25 12h10"/><rect x="50" y="11" width="6" height="4"/><circle cx="29" cy="28" r="9"/><circle cx="29" cy="28" r="6"/><circle cx="10" cy="20" r="1.2"/></symbol>
     <symbol id="d-lens" viewBox="0 0 64 44"><rect x="6" y="14" width="4" height="16"/><rect x="10" y="11" width="34" height="22" rx="1"/><path d="M44 11l8-3v28l-8-3M20 11v22M23 11v22M26 11v22M29 11v22M36 11v22"/><path d="M52 12c2 4 2 16 0 20"/></symbol>
@@ -217,6 +219,20 @@
             <span class="live-dot" aria-hidden="true"></span><span id="store-badge-text">Opening the local graph…</span>
           </p>
         </div>
+        <section class="bench-hero" id="bench-hero" data-bench="camera" aria-hidden="true">
+          <canvas class="bench-canvas"></canvas>
+          <div class="bench-scan"></div>
+          <div class="bench-count"><span class="bench-num" id="bench-num">1743</span><span class="bench-label" id="bench-label">nodes in data/kitwise.rl</span></div>
+          <svg class="bench-parts" viewBox="0 -30 900 270" preserveAspectRatio="xMaxYMid meet" focusable="false">
+<path class="bench-axis" d="M0 99.5H575"/>
+<g class="bp" data-part="lens" transform="translate(30 48)"><use href="#d-lens" width="150" height="103" stroke-width="0.6" transform="translate(150 0) scale(-1 1)"/><g class="bp-tag" transform="translate(0 -24)"><rect width="96" height="18"/><circle cx="10" cy="9" r="4.2"/><text x="20" y="13.5">CH1 · LENS</text></g></g>
+<g class="bp" data-part="adapter" transform="translate(196 65)"><use href="#d-adapter" width="100" height="69" stroke-width="0.9"/><g class="bp-tag" transform="translate(0 -24)"><rect width="116" height="18"/><circle cx="10" cy="9" r="4.2"/><text x="20" y="13.5">CH1 · ADAPTER</text></g></g>
+<g class="bp" data-part="body" transform="translate(318 -1)"><use href="#d-body" width="230" height="158" stroke-width="0.4"/></g>
+<g class="bp" data-part="battery" transform="translate(606 30)"><use href="#d-battery" width="100" height="69" stroke-width="0.9"/><g class="bp-tag" transform="translate(0 -24)"><rect width="116" height="18"/><circle cx="10" cy="9" r="4.2"/><text x="20" y="13.5">CH2 · BATTERY</text></g></g>
+<g class="bp" data-part="charger" transform="translate(748 30)"><use href="#d-charger" width="100" height="69" stroke-width="0.9"/><g class="bp-tag" transform="translate(0 -24)"><rect width="118" height="18"/><circle cx="10" cy="9" r="4.2"/><text x="20" y="13.5">CH3 · CHARGER</text></g></g>
+<g class="bp" data-part="card" transform="translate(616 160)"><use href="#d-card" width="80" height="55" stroke-width="1.1"/><g class="bp-tag" transform="translate(0 -24)"><rect width="92" height="18"/><circle cx="10" cy="9" r="4.2"/><text x="20" y="13.5">CH4 · CARD</text></g></g>
+          </svg>
+        </section>
         <div class="layout">
       <aside class="sidebar" aria-label="Listings">
         <div class="segmented" role="tablist" aria-label="Listing source">
@@ -746,5 +762,6 @@ relate / kitwise-demo</pre>
 
   <script src="/static/graph.js"></script>
   <script src="/static/app.js"></script>
+  <script src="/static/bench.js"></script>
 </body>
 </html>

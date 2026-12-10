@@ -10,7 +10,7 @@ from kitwise.server import handle
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "web"
-FILES = ("index.html", "app.js", "graph.js", "motion.js", "styles.css")
+FILES = ("index.html", "app.js", "graph.js", "motion.js", "bench.js", "styles.css")
 ALLOWED_HTTP = 'xmlns="http://www.w3.org/2000/svg"'
 
 
@@ -60,6 +60,8 @@ class WebAssetTests(unittest.TestCase):
             "/static/graph.js",
             "/static/styles.css",
             "/static/motion.js",
+            "/static/bench.js",
+            'id="bench-hero"',
             'id="verdict"',
             'id="listings-input"',
             'id="graph-view"',
@@ -112,7 +114,8 @@ class WebAssetTests(unittest.TestCase):
             self.assertNotIn(removed, text.lower())
 
     def test_static_graph_route(self) -> None:
-        for path in ("/", "/index.html", "/static/app.js", "/static/graph.js", "/static/motion.js", "/static/styles.css"):
+        for path in ("/", "/index.html", "/static/app.js", "/static/graph.js", "/static/motion.js", "/static/bench.js",
+                     "/static/styles.css"):
             status, content_type, body = handle(object(), "GET", path)
             self.assertEqual(status, 200, path)
             self.assertTrue(body, path)

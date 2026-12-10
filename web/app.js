@@ -1271,6 +1271,7 @@
       (body.requirements || []).forEach(function (req, index) {
         var name = REQ_LABELS[req.requirement] || req.requirement;
         var item = el("li", "ch st-" + req.status);
+        item.setAttribute("data-requirement", req.requirement || "");
         item.title = (many ? (body.name || "") + " · " : "") + name + ": " + ((STATUS[req.status] || {}).word || req.status);
         item.appendChild(el("span", "ch-code", "CH" + (index + 1)));
         item.appendChild(el("span", "lamp st-" + req.status));

@@ -54,6 +54,7 @@ _PAGES = {
     "/static/pc.js": (_WEB / "pc.js", _JS),
     "/static/graph.js": (_WEB / "graph.js", _JS),
     "/static/motion.js": (_WEB / "motion.js", _JS),
+    "/static/bench.js": (_WEB / "bench.js", _JS),
     "/static/styles.css": (_WEB / "styles.css", _CSS),
 }
 
