@@ -10,7 +10,7 @@ from kitwise.server import handle
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "web"
-FILES = ("index.html", "app.js", "graph.js", "motion.js", "bench.js", "styles.css")
+FILES = ("index.html", "app.js", "graph.js", "motion.js", "stage.js", "feel.js", "styles.css")
 ALLOWED_HTTP = 'xmlns="http://www.w3.org/2000/svg"'
 
 
@@ -60,7 +60,8 @@ class WebAssetTests(unittest.TestCase):
             "/static/graph.js",
             "/static/styles.css",
             "/static/motion.js",
-            "/static/bench.js",
+            "/static/stage.js",
+            "/static/feel.js",
             'id="bench-hero"',
             'id="verdict"',
             'id="listings-input"',
@@ -114,8 +115,8 @@ class WebAssetTests(unittest.TestCase):
             self.assertNotIn(removed, text.lower())
 
     def test_static_graph_route(self) -> None:
-        for path in ("/", "/index.html", "/static/app.js", "/static/graph.js", "/static/motion.js", "/static/bench.js",
-                     "/static/styles.css"):
+        for path in ("/", "/index.html", "/static/app.js", "/static/graph.js", "/static/motion.js", "/static/stage.js",
+                     "/static/feel.js", "/static/styles.css"):
             status, content_type, body = handle(object(), "GET", path)
             self.assertEqual(status, 200, path)
             self.assertTrue(body, path)
@@ -138,10 +139,10 @@ class WebAssetTests(unittest.TestCase):
                 self.assertEqual((status, content_type), (200, "font/woff2"))
                 self.assertEqual(body[:4], b"wOF2")
         for path in ("/static/fonts/missing.woff2", "/static/fonts/../app.js", "/static/fonts/%2e%2e%2fapp.js",
-                     "/static/fonts/GoogleSansFlex-OFL.txt", "/static/fonts/sub/x.woff2"):
+                     "/static/fonts/Archivo-OFL.txt", "/static/fonts/sub/x.woff2"):
             with self.subTest(path=path):
                 self.assertEqual(handle(object(), "GET", path)[0], 404)
         self.assertEqual(handle(object(), "POST", urls[0])[0], 405)
-        for family in ("GoogleSansFlex", "GoogleSansCode"):
+        for family in ("Archivo", "GoogleSansCode"):
             license_text = (WEB / "fonts" / (family + "-OFL.txt")).read_text(encoding="utf-8")
             self.assertIn("SIL OPEN FONT LICENSE", license_text.upper())

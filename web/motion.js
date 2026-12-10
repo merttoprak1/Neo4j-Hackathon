@@ -2,7 +2,8 @@
    - self-test: when a report arrives, the channel lamps blink once in order and settle;
    - continuity test: when a path is shown, the graph lights it one wire at a time;
    - strip readout: the printed path under a check appears link by link.
-   Nothing waits on purpose, nothing bounces. Off when the reader prefers reduced motion (html.motion is never set). */
+   Loaded in the head, so it also sets the opening flags before the page paints.
+   Off when the reader prefers reduced motion (html.motion is never set). */
 (function () {
   "use strict";
 
@@ -13,19 +14,33 @@
   }
   document.documentElement.classList.add("motion");
 
-  /* The opening count (bench.js runs it), once a visit: the page stays hidden until it ends,
-     and shows anyway after four seconds if bench.js never runs. */
+  /* The opening (feel.js runs it): the self-test count once a visit, or the curtain still down when
+     the last page left through one. If stage.js and feel.js never start, everything is shown in place
+     after four seconds (html.is-static drops every hidden starting state). */
+  var html = document.documentElement;
   var first = true;
+  var curtain = "";
   try {
     first = !window.sessionStorage.getItem("kitwise-opened");
     window.sessionStorage.setItem("kitwise-opened", "1");
+    curtain = window.sessionStorage.getItem("kitwise-curtain") || "";
+    window.sessionStorage.removeItem("kitwise-curtain");
   } catch (error) {
     first = false;
   }
-  if (first) {
-    document.documentElement.classList.add("is-loading");
-    window.setTimeout(function () { document.documentElement.classList.remove("is-loading"); }, 4000);
+  if (curtain) {
+    html.classList.add("is-curtained");
+    html.setAttribute("data-curtain", curtain);
+  } else if (first) {
+    html.classList.add("is-intro");
   }
+  window.setTimeout(function () {
+    html.classList.remove("is-intro", "is-curtained");
+    html.classList.add("is-ready");
+    if (!html.classList.contains("kinetic")) {
+      html.classList.add("is-static");
+    }
+  }, 4000);
 
   function all(selector, root) {
     return Array.prototype.slice.call((root || document).querySelectorAll(selector));
