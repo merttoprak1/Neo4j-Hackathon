@@ -1,5 +1,12 @@
 # KITWISE
 
+<h3 align="center"><a href="https://kitwiseapp.netlify.app">Try it live: kitwiseapp.netlify.app</a></h3>
+<p align="center">Paste your own listings and get an answer. Nothing to install, no account.</p>
+
+<p align="center">
+  <a href="https://kitwiseapp.netlify.app"><img src="docs/kitwise-site.jpg" alt="The KITWISE website: Will these used parts work together?" width="100%"></a>
+</p>
+
 Check whether used camera gear or PC parts will work together before you buy. KITWISE shows what fits, what’s missing, the lowest-cost fix in its catalog, and what to ask the seller.
 
 **[Try the camera demo](https://merttoprak1.github.io/Neo4j-Hackathon/#kit=kit-d)** · [Try the PC demo](https://merttoprak1.github.io/Neo4j-Hackathon/pc.html#kit=pc-e) · [Watch the walkthrough](https://youtu.be/Wz1324iPt4Y) · [Run locally](#setup-and-run)
@@ -20,7 +27,9 @@ Cypher can follow an EF lens through an adapter to a Canon RF body, then use the
 
 ## Setup and run
 
-The [online demo](https://merttoprak1.github.io/Neo4j-Hackathon/) includes 8 camera kits and 6 PC builds. To check your own listings, run locally with Python 3.9 or newer (64-bit on Windows).
+The [online demo](https://merttoprak1.github.io/Neo4j-Hackathon/) includes 8 camera kits and 6 PC builds. To check your own listings without installing anything, use [kitwiseapp.netlify.app](https://kitwiseapp.netlify.app). It runs the same engine and graphs in your browser, so the text you paste stays on your device.
+
+To run KITWISE locally, you need Python 3.9 or newer (64-bit on Windows).
 
 ```bash
 python3 start.py
@@ -215,7 +224,7 @@ The tests cover parser output, graph verdicts and costs, and recommendations. Th
 
 - KITWISE checks a curated catalog. Missing model numbers, BIOS versions, and accessory details may need seller confirmation.
 - Prices are estimated ranges from [US used-market sources](docs/price-sources.md): 240 of 310 camera products and 230 of 343 PC parts use market data, and the rest are marked as estimates. The app can show a partial total when it cannot read a listing price.
-- The online demo uses prepared kits. Run locally to check new listings.
+- The GitHub Pages demo uses prepared kits. Check new listings at [kitwiseapp.netlify.app](https://kitwiseapp.netlify.app) or locally.
 
 ## License
 
