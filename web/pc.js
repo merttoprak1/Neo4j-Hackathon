@@ -27,6 +27,11 @@
     motherboard: "board", cpu: "cpu", memory: "ram", gpu: "gpu", storage: "drive", cooler: "fan", "case": "tower",
     psu: "plug"
   };
+  /* Line drawings in the page's sprite (#d-...), one per kind of part. */
+  var KIND_DRAWINGS = {
+    motherboard: "board", cpu: "cpu", memory: "ram", gpu: "gpu", storage: "storage", cooler: "cooler", "case": "case",
+    psu: "psu"
+  };
   var STATUS = {
     OK: { icon: "check-circle", word: "OK" },
     WARN: { icon: "alert", word: "Warning" },
@@ -69,6 +74,18 @@
     svg.setAttribute("class", "icon" + (className ? " " + className : ""));
     svg.setAttribute("aria-hidden", "true");
     use.setAttribute("href", "#i-" + name);
+    svg.appendChild(use);
+    return svg;
+  }
+
+  function drawing(name) {
+    var svg = document.createElementNS(SVG_NS, "svg");
+    var use = document.createElementNS(SVG_NS, "use");
+    svg.setAttribute("class", "drawing");
+    svg.setAttribute("viewBox", "0 0 64 44");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    use.setAttribute("href", "#d-" + name);
     svg.appendChild(use);
     return svg;
   }
@@ -236,12 +253,13 @@
     host.appendChild(head);
   }
 
-  function statTile(label, value, note, extra, high) {
-    var tile = el("div", "stat" + (extra ? " " + extra : ""));
-    tile.appendChild(el("p", "stat-label", label));
-    tile.appendChild(el("p", "stat-value", high == null ? money(value) : moneyRange(value, high)));
-    if (note) { tile.appendChild(el("p", "stat-note", note)); }
-    return tile;
+  /* One cell of the spec plate under the readout. */
+  function plateCell(label, value, note, extra) {
+    var cell = el("div", "plate-cell" + (extra ? " " + extra : ""));
+    cell.appendChild(el("dt", null, label));
+    cell.appendChild(el("dd", null, value));
+    if (note) { cell.appendChild(el("small", null, note)); }
+    return cell;
   }
 
   function allRequirements(report) {
@@ -252,63 +270,68 @@
     var host = $("verdict");
     var cost = report.cost || {};
     var verdict = report.verdict || "";
-    var top = el("div", "verdict-top");
-    var main = el("div", "verdict-main");
-    var badge = el("span", "verdict-badge");
+    var head = el("div", "ro-head");
+    var main = el("div", "ro-main");
+    var readout = el("div", "ro-window st-" + verdict);
     var words = el("div");
-    var stats = el("div", "stat-row");
+    var plate = el("dl", "plate");
     var reqs = allRequirements(report);
     var fixes = (report.fixes || []).length;
-    var progress, bar, working;
+    var list, working;
     host.className = "card verdict st-" + verdict;
     host.textContent = "";
-    top.appendChild(el("p", "eyebrow", (report.kit && report.kit.name) || "Your listings"));
-    top.appendChild(withIcon(el("span", "chip-soft"), "database", "Checked in the graph"));
-    if (!cost.complete) { top.appendChild(withIcon(el("span", "chip-soft"), "info", "Not final: unknowns or unpriced listings")); }
-    host.appendChild(top);
-    badge.setAttribute("aria-hidden", "true");
-    badge.appendChild(icon(VERDICT_ICONS[verdict] || "help"));
-    main.appendChild(badge);
-    words.appendChild(el("p", "verdict-label", VERDICT_WORDS[verdict] || verdict));
+    head.appendChild(el("p", "eyebrow", (report.kit && report.kit.name) || "Your listings"));
+    head.appendChild(el("span", "chip-soft", "Checked in the graph"));
+    if (!cost.complete) { head.appendChild(el("span", "chip-soft", "Not final: unknowns or unpriced listings")); }
+    host.appendChild(head);
+    readout.setAttribute("aria-hidden", "true");
+    readout.appendChild(el("span", "lamp st-" + verdict));
+    readout.appendChild(el("span", "ro-word", (VERDICT_WORDS[verdict] || verdict).toUpperCase()));
+    main.appendChild(readout);
+    words.appendChild(el("p", "verdict-label visually-hidden", VERDICT_WORDS[verdict] || verdict));
     words.appendChild(el("h2", "verdict-headline", report.headline || ""));
     main.appendChild(words);
     host.appendChild(main);
-    stats.appendChild(statTile("Listed", cost.listed_total_usd, plural((report.listings || []).length, "listing", "listings") +
+    plate.appendChild(plateCell("Listed", money(cost.listed_total_usd), plural((report.listings || []).length, "listing", "listings") +
       (cost.unpriced_listings ? " · " + cost.unpriced_listings + " unpriced" : "")));
-    stats.appendChild(statTile("To complete", cost.fixes_low_usd, fixes ? plural(fixes, "part", "parts") + " to buy" : "Nothing to buy",
-      null, cost.fixes_high_usd));
-    stats.appendChild(statTile("Estimated", cost.estimated_low_usd, cost.complete ? "Build total" : "Not final", "is-total",
-      cost.estimated_high_usd));
+    plate.appendChild(plateCell("To complete", moneyRange(cost.fixes_low_usd, cost.fixes_high_usd),
+      fixes ? plural(fixes, "part", "parts") + " to buy" : "Nothing to buy"));
+    plate.appendChild(plateCell("Estimated", moneyRange(cost.estimated_low_usd, cost.estimated_high_usd),
+      cost.complete ? "Build total" : "Not final", "is-total"));
     if (Number(cost.avoidable_spend_usd) > 0) {
-      stats.appendChild(statTile("Avoidable", cost.avoidable_spend_usd, "Spent on parts that won't work", "is-avoid"));
+      plate.appendChild(plateCell("Avoidable", money(cost.avoidable_spend_usd), "Spent on parts that won't work", "is-avoid"));
     }
-    host.appendChild(stats);
+    host.appendChild(plate);
     if (reqs.length) {
-      progress = el("div", "verdict-progress");
-      bar = el("div", "checks-bar");
-      bar.setAttribute("aria-hidden", "true");
-      reqs.forEach(function (req) {
-        var seg = el("span", "st-" + req.status);
-        seg.title = (REQ_LABELS[req.requirement] || req.requirement) + ": " + ((STATUS[req.status] || {}).word || req.status);
-        bar.appendChild(seg);
-      });
+      list = el("ol", "channels");
       working = reqs.filter(function (req) { return req.status === "OK" || req.status === "WARN"; }).length;
-      progress.appendChild(bar);
-      progress.appendChild(el("span", null, working + " of " + reqs.length + " checks work"));
-      host.appendChild(progress);
+      list.setAttribute("aria-label", working + " of " + reqs.length + " checks work");
+      (report.bodies || []).forEach(function (board) {
+        (board.requirements || []).forEach(function (req, index) {
+          var item = el("li", "ch st-" + req.status);
+          item.setAttribute("data-requirement", req.requirement || "");
+          item.title = (REQ_LABELS[req.requirement] || req.requirement) + ": " + ((STATUS[req.status] || {}).word || req.status);
+          item.appendChild(el("span", "ch-code", "CH" + (index + 1)));
+          item.appendChild(el("span", "lamp st-" + req.status));
+          item.appendChild(el("span", "ch-name", REQ_LABELS[req.requirement] || req.requirement));
+          list.appendChild(item);
+        });
+      });
+      list.appendChild(el("li", "ch-sum", working + " of " + reqs.length + " work"));
+      host.appendChild(list);
     }
     host.style.animation = "none";
     void host.offsetWidth;
     host.style.animation = "";
   }
 
-  function renderRequirement(requirement) {
+  function renderRequirement(requirement, index) {
     var row = el("div", "req st-" + requirement.status);
     var head = el("div", "req-head");
     var label = el("span", "req-name");
     var proof = evidenceButton(requirement.evidence);
-    var foot, callout, text;
-    label.appendChild(icon(REQ_ICONS[requirement.requirement] || "info"));
+    var foot, callout, text, fix = requirement.fix;
+    head.appendChild(el("span", "ch-code", "CH" + (index + 1)));
     label.appendChild(document.createTextNode(REQ_LABELS[requirement.requirement] || requirement.requirement));
     head.appendChild(label);
     head.appendChild(statusChip(requirement.status));
@@ -320,9 +343,10 @@
     if (requirement.fix && requirement.fix.label) {
       callout = el("div", "fix-callout");
       text = el("p", "fix-text");
-      callout.appendChild(icon("cart"));
+      callout.appendChild(drawing(KIND_DRAWINGS[fix.kind] || "board"));
       text.appendChild(el("small", null, "Cheapest fix"));
-      text.appendChild(document.createTextNode(requirement.fix.label));
+      text.appendChild(el("span", "fix-name", fix.name || fix.label));
+      if (fix.name && fix.label) { text.appendChild(el("span", "fix-why", fix.label)); }
       callout.appendChild(text);
       callout.appendChild(el("span", "price", moneyRange(requirement.fix.used_price_low_usd, requirement.fix.used_price_high_usd) + (requirement.fix.price_basis === "estimate" ? " est." : "")));
       row.appendChild(callout);
@@ -348,24 +372,24 @@
       var reqs = board.requirements || [];
       var attention = reqs.filter(function (req) { return req.status !== "OK"; }).length;
       mark.setAttribute("aria-hidden", "true");
-      mark.appendChild(icon("board"));
+      mark.appendChild(drawing("board"));
       text.appendChild(el("h3", null, board.name || "Motherboard"));
       text.appendChild(el("p", null, plural(reqs.length, "check", "checks") + " · " + (attention ? attention + " need attention" : "all clear")));
       title.appendChild(mark);
       title.appendChild(text);
       head.appendChild(title);
       card.appendChild(head);
-      reqs.forEach(function (requirement) { grid.appendChild(renderRequirement(requirement)); });
+      reqs.forEach(function (requirement, index) { grid.appendChild(renderRequirement(requirement, index)); });
       card.appendChild(grid);
       host.appendChild(card);
     });
   }
 
-  function actionRow(iconName, tone, title, sub, text) {
+  function actionRow(iconName, tone, title, sub, text, art) {
     var row = el("li", "row");
     var mark = el("span", "row-icon" + (tone ? " " + tone : ""));
     var body = el("div", "row-body");
-    mark.appendChild(icon(iconName));
+    mark.appendChild(art ? drawing(art) : icon(iconName));
     if (sub) { body.appendChild(el("p", "row-sub", sub)); }
     body.appendChild(el("p", "row-title", title || ""));
     if (text) { body.appendChild(el("p", "row-text", text)); }
@@ -384,7 +408,7 @@
     if (!fixes.length) { return; }
     cardHead(host, "cart", "Cheapest fixes", "Each fix fits the parts listed and the fixes before it");
     fixes.forEach(function (fix) {
-      var item = actionRow(KIND_ICONS[fix.kind] || "cart", "", fix.name, null, fix.label);
+      var item = actionRow(KIND_ICONS[fix.kind] || "cart", "", fix.name, null, fix.label, KIND_DRAWINGS[fix.kind]);
       item.row.appendChild(el("span", "price", moneyRange(fix.used_price_low_usd, fix.used_price_high_usd) + (fix.price_basis === "estimate" ? " est." : "")));
       list.appendChild(item.row);
     });
@@ -407,7 +431,7 @@
     items.forEach(function (item) {
       var ids = item.listing_ids || [];
       var built = actionRow(KIND_ICONS[item.kind] || "x-circle", "c-missing", item.name,
-        ids.length ? (ids.length === 1 ? "Listing " : "Listings ") + ids.join(", ") : null, item.detail);
+        ids.length ? (ids.length === 1 ? "Listing " : "Listings ") + ids.join(", ") : null, item.detail, KIND_DRAWINGS[item.kind]);
       var proof = evidenceButton(item.evidence);
       var actions;
       if (proof) {

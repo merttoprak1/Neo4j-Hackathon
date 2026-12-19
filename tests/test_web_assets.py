@@ -10,20 +10,20 @@ from kitwise.server import handle
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "web"
-FILES = ("index.html", "app.js", "graph.js", "motion.js", "styles.css")
+FILES = ("index.html", "app.js", "graph.js", "motion.js", "stage.js", "feel.js", "styles.css")
 ALLOWED_HTTP = 'xmlns="http://www.w3.org/2000/svg"'
 
 
 class WebAssetTests(unittest.TestCase):
     def test_motion_is_opt_in(self) -> None:
-        """Motion never hides content on its own: every hidden start sits under html.motion, which
+        """Every animation motion.js triggers (self-test, continuity trace) sits under html.motion, which
         motion.js sets only when the reader has not asked for reduced motion."""
         script = (WEB / "motion.js").read_text(encoding="utf-8")
         self.assertIn("prefers-reduced-motion: reduce", script)
         self.assertIn('classList.add("motion")', script)
         css = (WEB / "styles.css").read_text(encoding="utf-8")
-        rules = re.findall(r"^([^{}@\n/]*\.(?:rv|rv-line|is-set|is-printed)\b[^{]*)\{", css, re.M)
-        self.assertGreaterEqual(len(rules), 8)
+        rules = re.findall(r"^([^{}@\n/]*\.(?:is-selftest|is-tracing)\b[^{]*)\{", css, re.M)
+        self.assertGreaterEqual(len(rules), 6)
         for rule in rules:
             for selector in rule.split(","):
                 with self.subTest(selector=selector.strip()):
@@ -35,16 +35,11 @@ class WebAssetTests(unittest.TestCase):
         defined = set(re.findall(r"function ([A-Za-z]\w*)\(", script))
         code = re.sub(r'"(?:[^"\\\n]|\\.)*"|\'(?:[^\'\\\n]|\\.)*\'', '""', script)  # string literals out
         called = set(re.findall(r"(?<![.\w])([a-z]\w*)\(", code))
-        builtins = {"function", "if", "for", "while", "switch", "return", "typeof", "parseInt", "parseFloat", "String",
-                    "Number", "all", "later", "make", "fn", "then", "pair"}
-        # Nested helpers, plus a function passed in (drawGraph) and one held for later (waiting)
-        local = {"frame", "walk", "draw", "finish", "check", "busy", "reset", "xOf", "fillFromReport", "pasted",
-                 "pastedIfCardsChange", "selectedKit", "firstOpen", "stage", "unfold", "buildPanel", "setStep",
-                 "drawGraph", "waiting"}
+        builtins = {"function", "if", "for", "while", "switch", "return", "typeof", "String", "Number"}
         for name in sorted(called - builtins):
             with self.subTest(name=name):
-                self.assertIn(name, defined | local)
-        for name in ("setWords", "staggerOnce", "watchGraph", "countUp", "countMoney", "watchPreview", "stageReports", "start"):
+                self.assertIn(name, defined)
+        for name in ("selfTest", "traceGraph", "traceStrip", "start"):
             self.assertIn(name, defined)
 
     def test_web_files_exist(self) -> None:
@@ -65,6 +60,9 @@ class WebAssetTests(unittest.TestCase):
             "/static/graph.js",
             "/static/styles.css",
             "/static/motion.js",
+            "/static/stage.js",
+            "/static/feel.js",
+            'id="bench-hero"',
             'id="verdict"',
             'id="listings-input"',
             'id="graph-view"',
@@ -117,7 +115,8 @@ class WebAssetTests(unittest.TestCase):
             self.assertNotIn(removed, text.lower())
 
     def test_static_graph_route(self) -> None:
-        for path in ("/", "/index.html", "/static/app.js", "/static/graph.js", "/static/motion.js", "/static/styles.css"):
+        for path in ("/", "/index.html", "/static/app.js", "/static/graph.js", "/static/motion.js", "/static/stage.js",
+                     "/static/feel.js", "/static/styles.css"):
             status, content_type, body = handle(object(), "GET", path)
             self.assertEqual(status, 200, path)
             self.assertTrue(body, path)
@@ -132,7 +131,7 @@ class WebAssetTests(unittest.TestCase):
         """Every @font-face points at a file in web/fonts, served as woff2; nothing leaves the folder."""
         css = (WEB / "styles.css").read_text(encoding="utf-8")
         urls = re.findall(r'url\("(/static/fonts/[^"]+)"\)', css)
-        self.assertGreaterEqual(len(urls), 9)
+        self.assertGreaterEqual(len(urls), 2)
         self.assertEqual(css.count("@font-face"), len(urls))
         for url in urls:
             status, content_type, body = handle(object(), "GET", url)
@@ -140,10 +139,10 @@ class WebAssetTests(unittest.TestCase):
                 self.assertEqual((status, content_type), (200, "font/woff2"))
                 self.assertEqual(body[:4], b"wOF2")
         for path in ("/static/fonts/missing.woff2", "/static/fonts/../app.js", "/static/fonts/%2e%2e%2fapp.js",
-                     "/static/fonts/Newsreader-OFL.txt", "/static/fonts/sub/x.woff2"):
+                     "/static/fonts/Archivo-OFL.txt", "/static/fonts/sub/x.woff2"):
             with self.subTest(path=path):
                 self.assertEqual(handle(object(), "GET", path)[0], 404)
         self.assertEqual(handle(object(), "POST", urls[0])[0], 405)
-        for family in ("Newsreader", "IBMPlexSans", "IBMPlexMono"):
+        for family in ("Archivo", "GoogleSansCode"):
             license_text = (WEB / "fonts" / (family + "-OFL.txt")).read_text(encoding="utf-8")
             self.assertIn("SIL OPEN FONT LICENSE", license_text.upper())

@@ -10,6 +10,19 @@
   <script src="/static/motion.js"></script>
 </head>
 <body data-domain="pc">
+  <div class="gridlines" aria-hidden="true"></div>
+  <div class="intro" id="intro" aria-hidden="true">
+    <p class="intro-label"><span>KITWISE</span><span>Self-test · reading the graph</span></p>
+    <p class="intro-num" id="intro-num">000</p>
+    <div class="intro-bar"><i id="intro-bar"></i></div>
+  </div>
+  <div class="curtain" id="curtain" aria-hidden="true"><span class="curtain-word" id="curtain-word">KITWISE</span></div>
+  <div class="hud" aria-hidden="true">
+    <div class="hud-bar"><i id="hud-bar"></i></div>
+    <div class="hud-rail"><i id="hud-fill"></i></div>
+    <p class="hud-chip hud-pct"><span id="hud-pct">000</span>%</p>
+    <p class="hud-chip hud-chapter"><span id="hud-no">00</span> / <span id="hud-total">00</span><span class="hud-name" id="hud-name"></span></p>
+  </div>
   <!-- Icon set: drawn for KITWISE, inline so the page works offline. -->
   <svg class="icon-sprite" aria-hidden="true" focusable="false">
     <symbol id="i-logo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3l3.2 5.6M21 12h-6.4M16.5 19.8L13.3 14.2M7.5 19.8l3.2-5.6M3 12h6.4M7.5 4.2l3.2 5.6"/></symbol>
@@ -60,6 +73,21 @@
     <symbol id="i-fan" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><circle cx="12" cy="12" r="1.6"/><path d="M12 10.4c0-3 1.2-4.6 3.2-4.6 1.4 0 2 1.3 1.4 2.4-.8 1.4-2.6 2-4.6 2.2M13.6 12c3 0 4.6 1.2 4.6 3.2 0 1.4-1.3 2-2.4 1.4-1.4-.8-2-2.6-2.2-4.6M12 13.6c0 3-1.2 4.6-3.2 4.6-1.4 0-2-1.3-1.4-2.4.8-1.4 2.6-2 4.6-2.2M10.4 12c-3 0-4.6-1.2-4.6-3.2 0-1.4 1.3-2 2.4-1.4 1.4.8 2 2.6 2.2 4.6"/></symbol>
     <symbol id="i-tower" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="1.5"/><path d="M9 6.5h6M9 9.5h6"/><circle cx="12" cy="16" r="2"/></symbol>
     <symbol id="i-board" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="1.5"/><rect x="7" y="7" width="5" height="5"/><path d="M14.5 7h3M14.5 9.5h3M7 15h10.5M7 17.5h10.5"/></symbol>
+    <!-- Part drawings: line art drawn for KITWISE (64 x 44 units). -->
+    <symbol id="d-body" viewBox="0 0 64 44"><path d="M5 15h15l3-6h14l3 6h19a2 2 0 0 1 2 2v21a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V17a2 2 0 0 1 2-2z"/><path d="M48 15v25M25 12h10"/><rect x="50" y="11" width="6" height="4"/><circle cx="29" cy="28" r="9"/><circle cx="29" cy="28" r="6"/><circle cx="10" cy="20" r="1.2"/></symbol>
+    <symbol id="d-lens" viewBox="0 0 64 44"><rect x="6" y="14" width="4" height="16"/><rect x="10" y="11" width="34" height="22" rx="1"/><path d="M44 11l8-3v28l-8-3M20 11v22M23 11v22M26 11v22M29 11v22M36 11v22"/><path d="M52 12c2 4 2 16 0 20"/></symbol>
+    <symbol id="d-adapter" viewBox="0 0 64 44"><rect x="12" y="9" width="5" height="26"/><rect x="17" y="12" width="30" height="20"/><rect x="47" y="11" width="5" height="22"/><path d="M25 22h14M35 18l4 4-4 4"/></symbol>
+    <symbol id="d-battery" viewBox="0 0 64 44"><rect x="8" y="10" width="44" height="24" rx="2"/><path d="M52 15h3v4h-3M52 25h3v4h-3M14 16h20M14 21h13M44 14v16"/></symbol>
+    <symbol id="d-charger" viewBox="0 0 64 44"><rect x="10" y="16" width="40" height="20" rx="3"/><path d="M14 16v-6h32v6M50 22h7M50 30h7M16 12h18"/><circle cx="17" cy="29" r="1.6"/></symbol>
+    <symbol id="d-card" viewBox="0 0 64 44"><path d="M20 4h20l8 8v28H20z"/><path d="M24 4v6M28 4v6M32 4v6M36 4v6M20 18h-2v7h2M25 30h14"/></symbol>
+    <symbol id="d-cpu" viewBox="0 0 64 44"><rect x="18" y="8" width="28" height="28" rx="1.5"/><rect x="24" y="14" width="16" height="16"/><path d="M22 8V5M27 8V5M32 8V5M37 8V5M42 8V5M22 36v3M27 36v3M32 36v3M37 36v3M42 36v3M18 12h-3M18 17h-3M18 22h-3M18 27h-3M18 32h-3M46 12h3M46 17h3M46 22h3M46 27h3M46 32h3M21 33l3-3"/></symbol>
+    <symbol id="d-ram" viewBox="0 0 64 44"><path d="M4 12h56v17H34v-3h-3v3H4z"/><rect x="8" y="15" width="8" height="7"/><rect x="19" y="15" width="8" height="7"/><rect x="37" y="15" width="8" height="7"/><rect x="48" y="15" width="8" height="7"/><path d="M7 32h53" stroke-dasharray="1.5 1.5"/></symbol>
+    <symbol id="d-gpu" viewBox="0 0 64 44"><path d="M7 10H3v26h4"/><rect x="7" y="10" width="52" height="22" rx="2"/><circle cx="23" cy="21" r="7"/><circle cx="43" cy="21" r="7"/><path d="M23 14v14M16 21h14M43 14v14M36 21h14M16 32v4h24v-4"/></symbol>
+    <symbol id="d-psu" viewBox="0 0 64 44"><rect x="8" y="8" width="48" height="28" rx="2"/><circle cx="26" cy="22" r="10"/><circle cx="26" cy="22" r="2"/><path d="M26 12v20M16 22h20M19 15l14 14M33 15L19 29"/><rect x="44" y="13" width="6" height="5"/><path d="M44 27h6v4h-6z"/></symbol>
+    <symbol id="d-case" viewBox="0 0 64 44"><rect x="20" y="2" width="26" height="40" rx="1.5"/><rect x="24" y="8" width="14" height="22"/><circle cx="42" cy="7" r="1.2"/><path d="M24 35h14M24 38h14"/></symbol>
+    <symbol id="d-cooler" viewBox="0 0 64 44"><rect x="12" y="6" width="22" height="30"/><path d="M12 10h22M12 14h22M12 18h22M12 22h22M12 26h22M12 30h22M18 36v5M28 36v5"/><rect x="36" y="8" width="17" height="26" rx="2"/><circle cx="44.5" cy="21" r="6"/></symbol>
+    <symbol id="d-board" viewBox="0 0 64 44"><rect x="8" y="2" width="48" height="40" rx="1"/><rect x="15" y="8" width="13" height="13"/><path d="M35 7v15M39 7v15M43 7v15M47 7v15M14 28h30M14 34h30"/><circle cx="50" cy="36" r="2"/></symbol>
+    <symbol id="d-storage" viewBox="0 0 64 44"><path d="M6 16h48v12H6z"/><path d="M54 19h3v6h-3"/><rect x="12" y="19" width="10" height="6"/><rect x="25" y="19" width="10" height="6"/><path d="M6 18.5h-2v7h2"/></symbol>
   </svg>
 
   <a class="skip-link" href="#main">Skip to content</a>
@@ -71,8 +99,8 @@
       </a>
       <nav class="site-nav" id="site-nav" aria-label="Main">
         <a class="nav-link" href="/#/">Home</a>
-        <a class="nav-link mobile-only" href="/#/check">Check a camera kit</a>
-        <a class="nav-link is-active" href="/pc" aria-current="page">Check a PC</a>
+        <a class="nav-link mobile-only" href="/#/check">Test a camera kit</a>
+        <a class="nav-link is-active" href="/pc" aria-current="page">Test a PC build</a>
         <a class="nav-link" href="/#/how">How it works</a>
         <a class="nav-link" href="/#/guide">Guide</a>
       </nav>
@@ -81,7 +109,7 @@
           <svg class="icon icon-sun"><use href="#i-sun"></use></svg>
           <svg class="icon icon-moon"><use href="#i-moon"></use></svg>
         </button>
-        <a class="btn btn-primary btn-sm nav-cta" href="/#/check">Check a camera kit<svg class="icon"><use href="#i-arrow-right"></use></svg></a>
+        <a class="btn btn-primary btn-sm nav-cta magnetic" href="/#/check">Test a camera kit<svg class="icon"><use href="#i-arrow-right"></use></svg></a>
         <button type="button" id="menu-toggle" class="icon-btn menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="site-nav">
           <svg class="icon icon-menu"><use href="#i-menu"></use></svg>
           <svg class="icon icon-close"><use href="#i-x"></use></svg>
@@ -93,13 +121,28 @@
       <div class="view" data-view="check">
         <div class="page-head">
           <div>
-            <h1 tabindex="-1">Check used PC parts</h1>
+            <h1 tabindex="-1" data-split>Test a PC build</h1>
             <p class="tagline">Will this processor, motherboard, RAM, graphics card, cooler, case and power supply work together? Answers from a graph, not a guess. <a href="/#/check">Checking a camera kit instead?</a></p>
           </div>
           <p id="store-badge" class="store-pill" title="The local Relate store every answer comes from">
             <span class="live-dot" aria-hidden="true"></span><span id="store-badge-text">Opening the local graph…</span>
           </p>
         </div>
+        <section class="bench-hero" id="bench-hero" data-chapter="Bench" data-bench="pc" aria-hidden="true">
+          <span class="bench-stamp">Tested</span>
+          <div class="bench-count"><span class="bench-num" id="bench-num">1805</span><span class="bench-label" id="bench-label">nodes in data/pc.rl</span></div>
+          <svg class="bench-parts" viewBox="0 -30 900 270" preserveAspectRatio="xMaxYMid meet" focusable="false">
+<path class="bench-axis" d="M0 105H900"/>
+<g class="bp" data-part="cpu" transform="translate(26 30)"><use href="#d-cpu" width="110" height="76" stroke-width="0.8"/><g class="bp-tag" transform="translate(0 -24)"><rect width="86" height="18"/><circle cx="10" cy="9" r="4.2"/><text x="20" y="13.5">CH1 · CPU</text></g></g>
+<g class="bp" data-part="cooler" transform="translate(168 30)"><use href="#d-cooler" width="110" height="76" stroke-width="0.8"/><g class="bp-tag" transform="translate(0 -24)"><rect width="118" height="18"/><circle cx="10" cy="9" r="4.2"/><text x="20" y="13.5">CH5 · COOLING</text></g></g>
+<g class="bp" data-part="ram" transform="translate(26 156)"><use href="#d-ram" width="110" height="76" stroke-width="0.8"/><g class="bp-tag" transform="translate(0 -24)"><rect width="86" height="18"/><circle cx="10" cy="9" r="4.2"/><text x="20" y="13.5">CH2 · RAM</text></g></g>
+<g class="bp" data-part="storage" transform="translate(168 156)"><use href="#d-storage" width="110" height="76" stroke-width="0.8"/><g class="bp-tag" transform="translate(0 -24)"><rect width="118" height="18"/><circle cx="10" cy="9" r="4.2"/><text x="20" y="13.5">CH4 · STORAGE</text></g></g>
+<g class="bp" data-part="board" transform="translate(316 22)"><use href="#d-board" width="236" height="162" stroke-width="0.38"/></g>
+<g class="bp" data-part="gpu" transform="translate(588 30)"><use href="#d-gpu" width="124" height="86" stroke-width="0.72"/><g class="bp-tag" transform="translate(0 -24)"><rect width="124" height="18"/><circle cx="10" cy="9" r="4.2"/><text x="20" y="13.5">CH3 · GRAPHICS</text></g></g>
+<g class="bp" data-part="psu" transform="translate(746 30)"><use href="#d-psu" width="110" height="76" stroke-width="0.8"/><g class="bp-tag" transform="translate(0 -24)"><rect width="102" height="18"/><circle cx="10" cy="9" r="4.2"/><text x="20" y="13.5">CH7 · POWER</text></g></g>
+<g class="bp" data-part="case" transform="translate(746 156)"><use href="#d-case" width="110" height="76" stroke-width="0.8"/><g class="bp-tag" transform="translate(0 -24)"><rect width="96" height="18"/><circle cx="10" cy="9" r="4.2"/><text x="20" y="13.5">CH6 · CASE</text></g></g>
+          </svg>
+        </section>
         <div class="layout">
           <aside class="sidebar" aria-label="Listings">
             <div class="segmented" role="tablist" aria-label="Listing source">
@@ -135,10 +178,14 @@
           <section class="results" id="results" aria-label="Results">
             <div id="empty-state" class="state-card empty-state">
               <div class="empty-art" aria-hidden="true">
-                <span class="n n1"></span><span class="n n2"></span><span class="n n3"></span><span class="n n4"></span>
-                <svg class="icon"><use href="#i-graph"></use></svg>
+                <svg class="exploded" viewBox="0 0 600 210" focusable="false">
+                  <path class="axis" d="M0 108H600"/>
+                  <use class="part" href="#d-cpu" x="0" y="44" width="128" height="88" stroke-width=".7"/>
+                  <use class="part" href="#d-ram" x="132" y="56" width="128" height="88" stroke-width=".7"/>
+                  <use class="part" href="#d-board" x="300" y="0" width="288" height="198" stroke-width=".32"/>
+                </svg>
               </div>
-              <h2>Check a PC build before you buy</h2>
+              <h2>Put a build on the bench</h2>
               <p data-local-only>Pick a demo build or paste listings. KITWISE follows the real connections — sockets, chipsets and BIOS support, RAM types, board sizes, card lengths, cooler heights and power — and tells you what works, what's missing and what to ask the seller.</p>
               <p data-demo-only>Pick a demo build to see which parts fit, which parts are missing, and how the graph reached its verdict.</p>
             </div>
@@ -147,10 +194,10 @@
               <div><h2>Something went wrong</h2><p id="error-text">The request failed.</p></div>
             </div>
             <div id="report" class="report" hidden>
-              <article id="verdict" class="card verdict"></article>
+              <article id="verdict" class="card verdict" data-chapter="Verdict"></article>
               <section id="ask-seller" class="card action-card" hidden></section>
-              <div id="bodies" class="bodies"></div>
-              <section id="graph-view" class="card graph-card" aria-labelledby="graph-heading">
+              <div id="bodies" class="bodies" data-chapter="Checks"></div>
+              <section id="graph-view" class="card graph-card" data-chapter="Graph" aria-labelledby="graph-heading">
                 <div class="card-head">
                   <div>
                     <h2 id="graph-heading"><svg class="icon"><use href="#i-graph"></use></svg>How the graph decided</h2>
@@ -175,7 +222,7 @@
                   <li><span class="role-sample reference" aria-hidden="true"></span>Spec</li>
                 </ul>
               </section>
-              <div class="action-grid">
+              <div class="action-grid" data-chapter="Fixes">
                 <section id="fixes" class="card action-card" hidden></section>
                 <section id="wont-work" class="card action-card" hidden></section>
                 <section id="suggestions" class="card action-card" hidden></section>
@@ -186,7 +233,7 @@
       </div>
     </main>
 
-    <footer class="site-footer">
+    <footer class="site-footer" data-scene="ink">
       <div class="footer-grid">
         <div class="footer-brand">
           <a class="brand" href="/#/" aria-label="KITWISE home">
@@ -199,8 +246,8 @@
         <nav aria-label="Product">
           <p class="footer-title">Product</p>
           <ul>
-            <li><a href="/#/check">Check a camera kit</a></li>
-            <li><a href="/pc">Check a PC build</a></li>
+            <li><a href="/#/check">Test a camera kit</a></li>
+            <li><a href="/pc">Test a PC build</a></li>
             <li><a href="/#paste"><span data-local-only>Paste listings</span><span data-demo-only>Run locally</span></a></li>
             <li><a href="/#/how">How it works</a></li>
             <li><a href="/#/guide">Guide</a></li>
@@ -219,6 +266,7 @@
         <p><svg class="icon"><use href="#i-database"></use></svg><span>Every answer comes from <code>data/kitwise.rl</code> (cameras) or <code>data/pc.rl</code> (PC parts) through Relate, offline. Prices are used-price ranges from US listings collected on 29 November 2026, not live quotes. Facts are curated for this demo; verify before buying.</span></p>
         <p>An entry for the Relate by Neo4j Hackathon.</p>
       </div>
+      <div class="footer-mark" aria-hidden="true"><span>KITWISE</span></div>
     </footer>
   </div>
 
@@ -227,5 +275,7 @@
   <!-- pc.js first: it sets the PC graph columns that graph.js reads when it loads. -->
   <script src="/static/pc.js"></script>
   <script src="/static/graph.js"></script>
+  <script src="/static/stage.js"></script>
+  <script src="/static/feel.js"></script>
 </body>
 </html>

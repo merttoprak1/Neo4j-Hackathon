@@ -1,5 +1,12 @@
 # KITWISE
 
+<h3 align="center"><a href="https://kitwiseapp.netlify.app">Try it live: kitwiseapp.netlify.app</a></h3>
+<p align="center">Paste your own listings and get an answer. Nothing to install, no account.</p>
+
+<p align="center">
+  <a href="https://kitwiseapp.netlify.app"><img src="docs/kitwise-site.jpg" alt="The KITWISE website: Will these used parts work together?" width="100%"></a>
+</p>
+
 Check whether used camera gear or PC parts will work together before you buy. KITWISE shows what fits, what’s missing, the lowest-cost fix in its catalog, and what to ask the seller.
 
 **[Try the camera demo](https://merttoprak1.github.io/Neo4j-Hackathon/#kit=kit-d)** · [Try the PC demo](https://merttoprak1.github.io/Neo4j-Hackathon/pc.html#kit=pc-e) · [Watch the walkthrough](https://youtu.be/Wz1324iPt4Y) · [Run locally](#setup-and-run)
@@ -20,7 +27,9 @@ Cypher can follow an EF lens through an adapter to a Canon RF body, then use the
 
 ## Setup and run
 
-The [online demo](https://merttoprak1.github.io/Neo4j-Hackathon/) includes 8 camera kits and 6 PC builds. To check your own listings, run locally with Python 3.9 or newer (64-bit on Windows).
+The [online demo](https://merttoprak1.github.io/Neo4j-Hackathon/) includes 8 camera kits and 6 PC builds. To check your own listings without installing anything, use [kitwiseapp.netlify.app](https://kitwiseapp.netlify.app). It runs the same engine and graphs in your browser, so the text you paste stays on your device.
+
+To run KITWISE locally, you need Python 3.9 or newer (64-bit on Windows).
 
 ```bash
 python3 start.py
@@ -82,16 +91,23 @@ flowchart LR
   SensorFormat -- IMAGE_CIRCLE_COVERS --> SensorFormat
   Body -- USES_BATTERY --> BatteryStandard
   Battery -- IS_STANDARD --> BatteryStandard
+  Body -- SUPPORTS_BATTERY --> Battery
   Charger -- CHARGES --> BatteryStandard
   Body -- ACCEPTS_CARD --> CardFormat
   MemoryCard -- IS_FORMAT --> CardFormat
   MemoryCard -- RATED --> SpeedClass
   Body -- NEEDS_FOR_4K --> SpeedClass
   SpeedClass -- MEETS --> SpeedClass
+  Product -- MADE_BY --> Brand
   Kit -- INCLUDES --> Listing
   Listing -- OFFERS --> Product
+  Listing -- HAS_UNRESOLVED --> UnresolvedMention
+  UnresolvedMention -- CANDIDATE --> Product
+  UnresolvedMention -- SUGGESTED --> Product
   Alias -- ALIAS_OF --> Product
 ```
+
+`Product` stands for every part label: Body, Lens, Adapter, Battery, Charger and MemoryCard. In kit-b, an EF lens fits the RF-mount EOS R6 only through an adapter, which is the cheapest fix:
 
 ```mermaid
 flowchart LR
@@ -99,6 +115,52 @@ flowchart LR
   ADP["Canon Mount Adapter EF-EOS R<br/>cheapest fix, ~$75–105"] -- FITS_BODY_MOUNT --> RF
   ADP -- ACCEPTS_LENS_MOUNT --> EF(["Canon EF"])
   L50["Canon EF 50mm f/1.8 STM"] -- HAS_MOUNT --> EF
+```
+
+</details>
+
+<details>
+<summary>PC graph model and the AM5 chip on an AM4 board</summary>
+
+```mermaid
+flowchart LR
+  Cpu -- USES_SOCKET --> Socket
+  Motherboard -- USES_SOCKET --> Socket
+  Motherboard -- HAS_CHIPSET --> Chipset
+  Chipset -- FOR_SOCKET --> Socket
+  Cpu -- OF_GENERATION --> CpuGeneration
+  Chipset -- SUPPORTS_GENERATION --> CpuGeneration
+  Motherboard -- BIOS_READY_FOR --> CpuGeneration
+  Cpu -- SHIPS_WITH --> Cooler
+  Cooler -- FITS_SOCKET --> Socket
+  Motherboard -- USES_MEMORY --> MemoryType
+  Memory -- IS_MEMORY_TYPE --> MemoryType
+  Motherboard -- HAS_FORM_FACTOR --> FormFactor
+  Case -- FITS_BOARD --> FormFactor
+  Case -- FITS_PSU --> PsuFormFactor
+  Psu -- HAS_PSU_FORM_FACTOR --> PsuFormFactor
+  Gpu -- USES_CHIP --> GpuChip
+  Motherboard -- HAS_STORAGE_PORT --> StorageInterface
+  Storage -- USES_INTERFACE --> StorageInterface
+  Product -- MADE_BY --> Brand
+  Kit -- INCLUDES --> Listing
+  Listing -- OFFERS --> Product
+  Listing -- HAS_UNRESOLVED --> UnresolvedMention
+  UnresolvedMention -- CANDIDATE --> Product
+  UnresolvedMention -- SUGGESTED --> Product
+  Alias -- ALIAS_OF --> Product
+```
+
+`Product` stands for Cpu, Motherboard, Memory, Gpu, Psu, Case, Cooler and Storage. `SUPPORTS_GENERATION.bios_update` is true when the chipset launched before the processor generation, and `FITS_SOCKET.mounting_kit` is true when older cooler boxes lack the bracket for that socket. Sizes (card length, cooler height, radiator, wattage) are node properties that Cypher compares. In pc-b, an AM5 processor and DDR5 RAM are listed with an AM4, DDR4 board:
+
+```mermaid
+flowchart LR
+  B550["MSI MAG B550 Tomahawk"] -- USES_SOCKET --> AM4(["AMD AM4"])
+  X3D["AMD Ryzen 7 7800X3D<br/>won't work"] -- USES_SOCKET --> AM5(["AMD AM5"])
+  R3600["AMD Ryzen 5 3600<br/>cheapest fix, ~$60–70"] -- USES_SOCKET --> AM4
+  B550 -- USES_MEMORY --> DDR4(["DDR4"])
+  TZ5["G.Skill Trident Z5 RGB 32GB DDR5<br/>won't work"] -- IS_MEMORY_TYPE --> DDR5(["DDR5"])
+  VZ["TeamGroup T-Force Vulcan Z 16GB DDR4<br/>cheapest fix, ~$65–90"] -- IS_MEMORY_TYPE --> DDR4
 ```
 
 </details>
@@ -161,9 +223,29 @@ The tests cover parser output, graph verdicts and costs, and recommendations. Th
 ## Limitations
 
 - KITWISE checks a curated catalog. Missing model numbers, BIOS versions, and accessory details may need seller confirmation.
-- Prices are estimated ranges from [US used-market sources](docs/price-sources.md). The app can show a partial total when it cannot read a listing price.
-- The online demo uses prepared kits. Run locally to check new listings.
+- Prices are estimated ranges from [US used-market sources](docs/price-sources.md): 240 of 310 camera products and 230 of 343 PC parts use market data, and the rest are marked as estimates. The app can show a partial total when it cannot read a listing price.
+- The GitHub Pages demo uses prepared kits. Check new listings at [kitwiseapp.netlify.app](https://kitwiseapp.netlify.app) or locally.
 
 ## License
 
 [Apache License 2.0](LICENSE). The bundled fonts use SIL Open Font License 1.1.
+
+## For coding agents
+
+<details>
+<summary>MCP configuration, tools and the Bolt login</summary>
+
+Claude Code reads [`.mcp.json`](.mcp.json) from the repo root. It starts `relate serve` on `./data/kitwise.rl` with `--read-only` and `--mcp stdio`, and sets `DO_NOT_TRACK=1`. The server speaks stdio to the agent and binds no public host. For Codex, add the same server to your own Codex configuration:
+
+```toml
+[mcp_servers.kitwise-graph]
+command = "relate"
+args = ["serve", "--database", "/ABSOLUTE/PATH/TO/repo/data/kitwise.rl", "--read-only", "--mcp", "stdio"]
+env = { DO_NOT_TRACK = "1" }
+```
+
+In read-only mode the server exposes two tools: `read_cypher` (`{"statement": str, "parameters": object}`) and `get_schema` (`{"sample_size": int}`). The agent reads the graph; it does not decide compatibility.
+
+For Neo4j Browser, start `bash scripts/serve_bolt.sh` and connect to `bolt://localhost:7687` as `relate` / `kitwise-demo`. Never pass `--host 0.0.0.0`: `serve` has no TLS.
+
+</details>
